@@ -10,8 +10,8 @@ use crate::json::{now, read_value, write_json};
 use crate::paths::Paths;
 use crate::state::{self, UPDATE_REQUEST};
 
-pub const LATEST: &str = "https://github.com/Banzamel/AchajaVA/releases/latest/download/latest.json";
-pub const RELEASES: &str = "https://github.com/Banzamel/AchajaVA/releases";
+pub const LATEST: &str = "https://github.com/Banzamel/achaja-va/releases/latest/download/latest.json";
+pub const RELEASES: &str = "https://github.com/Banzamel/achaja-va/releases";
 
 #[derive(Debug, Subcommand)]
 pub enum UpdateCmd {

@@ -21,7 +21,7 @@
     "active": true,
     "targets": ["nsis"],
     "publisher": "Banzamel",
-    "homepage": "https://github.com/Banzamel/AchajaVA",
+    "homepage": "https://github.com/Banzamel/achaja-va",
     "copyright": "© Rafał Polak (Banzamel), MIT License",
     "category": "Utility",
     "shortDescription": "Achaja - voice assistant for Claude Code",
@@ -46,7 +46,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDhGOThGMTBCREU0RjJFNzEKUldSeExrL2VDL0dZajV6ZmpNWW5na1FpY2ZRZTNhcGdUVUtrZGpDR1lmaGkvY3JnV2R6OG9pd2QK",
-      "endpoints": ["https://github.com/Banzamel/AchajaVA/releases/latest/download/latest.json"],
+      "endpoints": ["https://github.com/Banzamel/achaja-va/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }
     }
   }

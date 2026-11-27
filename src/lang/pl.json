@@ -177,7 +177,7 @@
   "upd.checking": "Sprawdzam aktualizacje…",
 
   "quit.ask": "Zakończyć Achaję? Nasłuch i ukryta sesja Claude zostaną zamknięte.",
-  "about.text": "Achaja {version}\nGłosowa asystentka dla Claude Code.\n\ngithub.com/Banzamel/AchajaVA",
+  "about.text": "Achaja {version}\nGłosowa asystentka dla Claude Code.\n\ngithub.com/Banzamel/achaja-va",
 
   "set.title": "Achaja — ustawienia",
   "set.title_short": "Ustawienia",

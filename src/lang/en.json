@@ -177,7 +177,7 @@
   "upd.checking": "Checking for updates…",
 
   "quit.ask": "Quit Achaja? The listener and the hidden Claude session will be closed.",
-  "about.text": "Achaja {version}\nA voice assistant for Claude Code.\n\ngithub.com/Banzamel/AchajaVA",
+  "about.text": "Achaja {version}\nA voice assistant for Claude Code.\n\ngithub.com/Banzamel/achaja-va",
 
   "set.title": "Achaja — settings",
   "set.title_short": "Settings",

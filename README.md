@@ -8,7 +8,7 @@ Say the wake word, speak your request, finish with the end word — and listen t
 
 **Setup takes about 10 minutes:** download the installer, click through the settings, say "Achaja".
 
-⭐ **[Star it](https://github.com/Banzamel/AchajaVA)** to follow new releases — installed copies update themselves.
+⭐ **[Star it](https://github.com/Banzamel/achaja-va)** to follow new releases — installed copies update themselves.
 
 ## Is this for me?
 
@@ -20,7 +20,7 @@ Yes, if you want to talk to your computer the way you would talk to an assistant
 
 ### Your first five minutes
 
-1. Download **`AchajaSetup-<version>.exe`** from [Releases](https://github.com/Banzamel/AchajaVA/releases) and run it (SmartScreen: *More info → Run anyway* — the installer is not code-signed yet).
+1. Download **`AchajaSetup-<version>.exe`** from [Releases](https://github.com/Banzamel/achaja-va/releases) and run it (SmartScreen: *More info → Run anyway* — the installer is not code-signed yet).
 2. Click through the installer (it follows the language of Windows, which also becomes Achaja's first language — Polish or English); Achaja starts.
 3. Achaja opens on its settings wizard: download the speech model, choose the microphone and the output, add project folders, mail accounts and your Home Assistant address — every step except the model can be skipped and changed later.
 4. Save, and Achaja starts listening (later: **Achaja** in the Start menu). Say **"Achaja"**, wait for *"Słucham"* and the beep, then say: *"what time is it in Tokyo — execute"*.
@@ -114,7 +114,7 @@ Settings for the window live under `app` in `config.json` (`hide_console`, `show
 
 ## Install
 
-Download `AchajaSetup-<version>.exe` from [Releases](https://github.com/Banzamel/AchajaVA/releases) and run it. It:
+Download `AchajaSetup-<version>.exe` from [Releases](https://github.com/Banzamel/achaja-va/releases) and run it. It:
 
 - installs for the current user only (no administrator rights) into `C:\Banzamel\Achaja` (or the folder you choose — never inside your user profile); **everything Achaja writes stays in that folder** (`data\`), nothing goes to `%APPDATA%` or `%LOCALAPPDATA%`;
 - replaces an installed Python version of Achaja (0.13 or older), keeping its folder, settings, mail accounts, Home Assistant token, plan and speech model — and Python Achaja updates itself into this version;
@@ -288,7 +288,7 @@ Achaja runs on your PC and controls it by voice, so the rules are strict and enf
 - **Secrets stay local.** `config.json`, `.mcp.json`, `state/` (tokens, logs, transcripts) and `.claude/settings*.json` are git-ignored; the Home Assistant token is never printed.
 - **Only its own window.** The listener writes keystrokes only into the console of the Claude Code session it manages.
 
-Found a security hole? Please [report it privately](https://github.com/Banzamel/AchajaVA/security/advisories/new), not in a public issue.
+Found a security hole? Please [report it privately](https://github.com/Banzamel/achaja-va/security/advisories/new), not in a public issue.
 
 ## FAQ
 
@@ -367,7 +367,7 @@ The tag starts the *Build & release* workflow: tests, the signed installer (`TAU
 
 ## Who made this
 
-Rafał Polak ([@Banzamel](https://github.com/Banzamel)). Questions and ideas: [open an issue](https://github.com/Banzamel/AchajaVA/issues).
+Rafał Polak ([@Banzamel](https://github.com/Banzamel)). Questions and ideas: [open an issue](https://github.com/Banzamel/achaja-va/issues).
 
 ## License
 

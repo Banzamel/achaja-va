@@ -27,7 +27,7 @@ const latest = {
   platforms: {
     'windows-x86_64': {
       signature: fs.readFileSync(`${built}.sig`, 'utf8').trim(),
-      url: `https://github.com/Banzamel/AchajaVA/releases/download/v${version}/${setupName}`,
+      url: `https://github.com/Banzamel/achaja-va/releases/download/v${version}/${setupName}`,
     },
   },
 };

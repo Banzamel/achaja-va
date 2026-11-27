@@ -6,13 +6,13 @@
   "type": "module",
   "author": "Rafał Polak (Banzamel)",
   "license": "MIT",
-  "homepage": "https://github.com/Banzamel/AchajaVA#readme",
+  "homepage": "https://github.com/Banzamel/achaja-va#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Banzamel/AchajaVA.git"
+    "url": "https://github.com/Banzamel/achaja-va.git"
   },
   "bugs": {
-    "url": "https://github.com/Banzamel/AchajaVA/issues"
+    "url": "https://github.com/Banzamel/achaja-va/issues"
   },
   "private": true,
   "scripts": {

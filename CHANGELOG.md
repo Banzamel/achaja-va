@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- The repository is now `github.com/Banzamel/achaja-va` (was `AchajaVA`); updates, About and release links use the new address. Installed versions keep updating through GitHub's redirect.
+
 ## [0.16.1] - 2026-11-20
 
 - **Project agents reach what Achaja reaches:** Claude in Chrome, the claude.ai connectors (Gmail, Calendar, Drive…) and your plugins, connected before the agent's first step; the agent also starts with Remote Control as "Agent: <project>". Turn Chrome or Remote Control off with `agents.chrome` / `agents.remote_control` in `config.json`.
@@ -149,7 +151,7 @@ GitHub release description.
 - **New: a stuck agent stops itself.** A project agent that shows no progress for 45 minutes (`agents.hang_minutes`) is stopped and Achaja tells you it hung, instead of waiting forever. Agents also can no longer read or change Achaja's own files (tokens and logs in `state/`, settings, `config.json`).
 - **New: no silent answers.** If a reply comes without its spoken summary, Achaja adds one before it speaks; an empty reply is announced (*“I didn't get an answer”*) instead of silence.
 - **New: “what's new” after an update.** The first start of a new version says so and lists the changes in the chat window.
-- Includes the security fixes from [0.8.3](https://github.com/Banzamel/AchajaVA/releases/tag/v0.8.3); the mail fence now also removes hidden Unicode characters (text direction controls, zero-width and tag characters).
+- Includes the security fixes from [0.8.3](https://github.com/Banzamel/achaja-va/releases/tag/v0.8.3); the mail fence now also removes hidden Unicode characters (text direction controls, zero-width and tag characters).
 
 ## [0.8.3] - 2026-11-03
 
@@ -164,7 +166,7 @@ GitHub release description.
 
 *﻿# Achaja 0.8.2 — restored mail stays restored*
 
-- **Fixed: a mail you restored from spam went straight back to spam** ([#3](https://github.com/Banzamel/AchajaVA/issues/3), thanks @mattabate). When you said *“that wasn't spam”*, Achaja moved the message back to the inbox — where the server gives it a new number, so the mail watcher took it for new mail, classified it again and the same rule sent it back to spam seconds later. Now the watcher checks its log first: a message you corrected keeps your choice and is not judged again. The same goes for moving a mail to *important* and for dragging a message back to the inbox in your mail program.
+- **Fixed: a mail you restored from spam went straight back to spam** ([#3](https://github.com/Banzamel/achaja-va/issues/3), thanks @mattabate). When you said *“that wasn't spam”*, Achaja moved the message back to the inbox — where the server gives it a new number, so the mail watcher took it for new mail, classified it again and the same rule sent it back to spam seconds later. Now the watcher checks its log first: a message you corrected keeps your choice and is not judged again. The same goes for moving a mail to *important* and for dragging a message back to the inbox in your mail program.
 
 ## [0.8.1] - 2026-10-29
 
@@ -283,28 +285,28 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/AchajaVA/compare/v0.16.1...HEAD
-[0.16.1]: https://github.com/Banzamel/AchajaVA/compare/v0.16.0...v0.16.1
-[0.16.0]: https://github.com/Banzamel/AchajaVA/compare/v0.15.0...v0.16.0
-[0.15.0]: https://github.com/Banzamel/AchajaVA/compare/v0.14.0...v0.15.0
-[0.14.0]: https://github.com/Banzamel/AchajaVA/compare/v0.13.2...v0.14.0
-[0.13.2]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.13.2
-[0.13.1]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.13.1
-[0.13.0]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.13.0
-[0.12.0]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.12.0
-[0.11.2]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.11.2
-[0.11.1]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.11.1
-[0.11.0]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.11.0
-[0.10.2]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.10.2
-[0.10.1]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.10.1
-[0.10.0]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.10.0
-[0.9.0]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.9.0
-[0.8.3]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.8.3
-[0.8.2]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.8.2
-[0.8.1]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.8.1
-[0.8.0]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.8.0
-[0.7.2]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.7.2
-[0.7.1]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.7.1
-[0.6.0]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.6.0
-[0.5.0]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.5.0
-[0.4.0]: https://github.com/Banzamel/AchajaVA/releases/tag/v0.4.0
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.16.1...HEAD
+[0.16.1]: https://github.com/Banzamel/achaja-va/compare/v0.16.0...v0.16.1
+[0.16.0]: https://github.com/Banzamel/achaja-va/compare/v0.15.0...v0.16.0
+[0.15.0]: https://github.com/Banzamel/achaja-va/compare/v0.14.0...v0.15.0
+[0.14.0]: https://github.com/Banzamel/achaja-va/compare/v0.13.2...v0.14.0
+[0.13.2]: https://github.com/Banzamel/achaja-va/releases/tag/v0.13.2
+[0.13.1]: https://github.com/Banzamel/achaja-va/releases/tag/v0.13.1
+[0.13.0]: https://github.com/Banzamel/achaja-va/releases/tag/v0.13.0
+[0.12.0]: https://github.com/Banzamel/achaja-va/releases/tag/v0.12.0
+[0.11.2]: https://github.com/Banzamel/achaja-va/releases/tag/v0.11.2
+[0.11.1]: https://github.com/Banzamel/achaja-va/releases/tag/v0.11.1
+[0.11.0]: https://github.com/Banzamel/achaja-va/releases/tag/v0.11.0
+[0.10.2]: https://github.com/Banzamel/achaja-va/releases/tag/v0.10.2
+[0.10.1]: https://github.com/Banzamel/achaja-va/releases/tag/v0.10.1
+[0.10.0]: https://github.com/Banzamel/achaja-va/releases/tag/v0.10.0
+[0.9.0]: https://github.com/Banzamel/achaja-va/releases/tag/v0.9.0
+[0.8.3]: https://github.com/Banzamel/achaja-va/releases/tag/v0.8.3
+[0.8.2]: https://github.com/Banzamel/achaja-va/releases/tag/v0.8.2
+[0.8.1]: https://github.com/Banzamel/achaja-va/releases/tag/v0.8.1
+[0.8.0]: https://github.com/Banzamel/achaja-va/releases/tag/v0.8.0
+[0.7.2]: https://github.com/Banzamel/achaja-va/releases/tag/v0.7.2
+[0.7.1]: https://github.com/Banzamel/achaja-va/releases/tag/v0.7.1
+[0.6.0]: https://github.com/Banzamel/achaja-va/releases/tag/v0.6.0
+[0.5.0]: https://github.com/Banzamel/achaja-va/releases/tag/v0.5.0
+[0.4.0]: https://github.com/Banzamel/achaja-va/releases/tag/v0.4.0
