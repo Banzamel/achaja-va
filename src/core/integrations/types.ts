@@ -34,5 +34,6 @@ export interface LocalServer {
 export interface Integrations {
   inventory: { at: number; servers: McpServer[] };
   local: LocalServer[];
+  disabled: string[];
   connect_url: string;
 }

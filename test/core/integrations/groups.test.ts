@@ -26,6 +26,7 @@ const data = (): Integrations => ({
     { name: 'home-assistant', kind: 'http', url: 'http://ha', command: '', args: [], headers: [], env: [], enabled: true },
     { name: 'off-one', kind: 'stdio', url: '', command: 'npx', args: [], headers: [], env: [], enabled: false },
   ],
+  disabled: [],
   connect_url: 'https://claude.ai/settings/connectors',
 });
 
@@ -37,6 +38,7 @@ describe('integrations rows', () => {
     expect(rows.find((r) => r.key === 'slack')?.state).toBe('absent');
     expect(connected(data(), 'atlassian')).toBe(true);
     expect(connected(null, 'atlassian')).toBe(false);
+    expect(knownRows([server('claude.ai Slack', 'disabled', 'slack')], ['claude.ai Slack'])[3]).toMatchObject({ state: 'off', server: 'claude.ai Slack' });
   });
 
   it('joins own servers with what Claude Code reports', () => {

@@ -1,5 +1,6 @@
-//! The picture behind Achaja's glass panels: the desktop wallpaper (read, never changed) or an
-//! image the user picked. The window draws it shifted by its own place on the screen, so it looks
+//! The picture behind Achaja's glass panels: the generated night sky of the approved design
+//! (drawn by the window, no file), the desktop wallpaper (read, never changed) or an image the
+//! user picked. The window draws it shifted by its own place on the screen, so it looks
 //! like the desktop shows through - without the icons and windows a real transparency would show
 //! (Windows 10 has no Mica). Only the file the settings point at can be read through here.
 
@@ -7,10 +8,13 @@ use std::path::PathBuf;
 
 use crate::config::Config;
 
-/// "wallpaper" (the desktop's), "image" (app.background_image) or "solid".
+pub const MODES: &[&str] = &["space", "wallpaper", "image", "solid"];
+
+/// "space" (the design's sky), "wallpaper" (the desktop's), "image" (app.background_image) or
+/// "solid".
 pub fn mode(cfg: &Config) -> String {
-    let m = cfg.str_or("app.background", "wallpaper");
-    if ["wallpaper", "image", "solid"].contains(&m.as_str()) { m } else { "wallpaper".into() }
+    let m = cfg.str_or("app.background", "space");
+    if MODES.contains(&m.as_str()) { m } else { "space".into() }
 }
 
 #[cfg(windows)]
@@ -71,6 +75,7 @@ mod tests {
         assert_eq!(current(&cfg), Some(img.clone()));
         assert_eq!(bytes(&cfg), Some(b"jpg".to_vec()));
         assert_eq!(current(&Config::new(json!({"app": {"background": "solid"}}))), None);
-        assert_eq!(mode(&Config::new(json!({"app": {"background": "neon"}}))), "wallpaper");
+        assert_eq!(mode(&Config::new(json!({"app": {"background": "neon"}}))), "space");
+        assert_eq!(current(&Config::new(json!({}))), None, "the sky needs no file");
     }
 }

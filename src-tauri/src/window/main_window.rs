@@ -37,6 +37,10 @@ pub fn create(app: &AppHandle, st: &AppState, visible: bool) -> tauri::Result<()
             }
         }
     }
+    // the approved look fills the screen; app.fullscreen = false gives a normal window
+    if st.cfg().bool_or("app.fullscreen", true) {
+        let _ = w.set_fullscreen(true);
+    }
     // shown by the page once its first frame is drawn (no white flash); hidden when --minimized
     st.visible.store(visible, std::sync::atomic::Ordering::Relaxed);
     if !visible {
@@ -47,7 +51,7 @@ pub fn create(app: &AppHandle, st: &AppState, visible: bool) -> tauri::Result<()
 
 pub fn save_geometry(app: &AppHandle, st: &AppState) {
     let Some(w) = app.get_webview_window(LABEL) else { return };
-    if w.is_maximized().unwrap_or(false) || w.is_minimized().unwrap_or(false) {
+    if w.is_maximized().unwrap_or(false) || w.is_minimized().unwrap_or(false) || w.is_fullscreen().unwrap_or(false) {
         return;
     }
     if let (Ok(p), Ok(s)) = (w.outer_position(), w.outer_size()) {

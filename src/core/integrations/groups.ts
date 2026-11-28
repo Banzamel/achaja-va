@@ -25,15 +25,19 @@ export interface KnownRow {
   label: string;
   state: State;
   tools: number;
+  // the server's name (for switching it off in Achaja), null when the account has none
+  server: string | null;
 }
 
 // One row per known connector; of two servers of one kind (Atlassian MCP and Rovo) the connected
 // one counts.
-export function knownRows(servers: McpServer[]): KnownRow[] {
+export function knownRows(servers: McpServer[], disabled: string[] = []): KnownRow[] {
   return KNOWN.map(({ key, label }) => {
     const mine = servers.filter((s) => s.known === key);
-    const best = mine.find((s) => s.status === 'connected') ?? mine[0];
-    return { key, label, state: stateOf(best?.status), tools: best?.tools.length ?? 0 };
+    const off = mine.find((s) => disabled.includes(s.name));
+    const best = mine.find((s) => s.status === 'connected') ?? off ?? mine[0];
+    const state: State = off && !mine.some((s) => s.status === 'connected') ? 'off' : stateOf(best?.status);
+    return { key, label, state, tools: best?.tools.length ?? 0, server: best?.name ?? null };
   });
 }
 

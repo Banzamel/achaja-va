@@ -32,7 +32,7 @@ pub fn run(args: &[String]) {
             settings::mail_test, settings::ha_test, settings::ha_phones, settings::phone_connectors, settings::phone_overview, settings::model_status, settings::model_download,
             system::edit_config, system::backup_now, system::open_backups, system::open_url,
             system::update_check, system::update_install,
-            integrations::integrations, integrations::mcp_save, integrations::mcp_remove, integrations::mcp_enable, integrations::session_restart, integrations::news_overview,
+            integrations::integrations, integrations::mcp_save, integrations::mcp_remove, integrations::mcp_enable, integrations::session_restart, integrations::connector_switch, integrations::news_overview,
             look::look_info, look::wallpaper_bytes,
         ])
         .run(tauri::generate_context!());

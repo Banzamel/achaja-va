@@ -2,7 +2,7 @@
 // once per change of its stamp) and where it goes so it lines up with the desktop behind the
 // window. Re-checked every minute (a new wallpaper) and whenever the window moves or resizes.
 import { backdropBox, uiScale, type Look } from '../../core/look/look.ts';
-import { commands, insideTauri, onWindowPlace, setPageZoom, windowGeometry } from '../../platform/index.ts';
+import { commands, insideTauri, isFullscreen, onWindowPlace, setFullscreen, setPageZoom, windowGeometry } from '../../platform/index.ts';
 import { Store } from '../../shared/lib/Store.ts';
 
 export interface LookState {
@@ -10,12 +10,13 @@ export interface LookState {
   url: string | null;
   box: { left: number; top: number; width: number; height: number } | null;
   zoom: number;
+  fullscreen: boolean;
 }
 
 const RECHECK_MS = 60_000;
 
 export class LookService {
-  readonly store = new Store<LookState>({ look: null, url: null, box: null, zoom: 1 });
+  readonly store = new Store<LookState>({ look: null, url: null, box: null, zoom: 1, fullscreen: false });
 
   private stamp = '';
   private started = false;
@@ -27,6 +28,12 @@ export class LookService {
     await this.refresh();
     window.setInterval(() => void this.refresh(), RECHECK_MS);
     window.addEventListener('resize', () => this.schedulePlace());
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'F11') {
+        e.preventDefault();
+        void this.toggleFullscreen();
+      }
+    });
     await onWindowPlace(() => this.schedulePlace());
   }
 
@@ -40,10 +47,15 @@ export class LookService {
     await this.place();
   }
 
+  async toggleFullscreen() {
+    await setFullscreen(!this.store.get().fullscreen).catch(() => undefined);
+    this.schedulePlace();
+  }
+
   private async applyZoom() {
     const { look, zoom } = this.store.get();
     // the width the page would have at zoom 1
-    const next = uiScale(window.innerWidth * zoom, look?.ui_scale ?? 'auto');
+    const next = uiScale(window.innerWidth * zoom, window.devicePixelRatio / zoom, look?.ui_scale ?? 'auto');
     if (Math.abs(next - zoom) < 0.01) return;
     this.store.set({ zoom: next });
     await setPageZoom(next).catch(() => undefined);
@@ -69,6 +81,7 @@ export class LookService {
   }
 
   private async place() {
+    this.store.set({ fullscreen: await isFullscreen().catch(() => false) });
     const g = await windowGeometry(this.store.get().zoom).catch(() => null);
     if (g) this.store.set({ box: backdropBox(g) });
   }

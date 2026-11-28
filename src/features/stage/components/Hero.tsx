@@ -20,7 +20,8 @@ export function Hero() {
   const status = key === 'busy' ? t('st.busy_for', { time }).trim() : t(`st.${key}`);
   const dim = ['paused', 'off', 'closed', 'error'].includes(key);
   const live = tick ? liveText(key, tick) : { kind: 'none', text: '' };
-  const liveLine = live.kind === 'dictation' ? (live.text ? `„${live.text}”` : t('live.rec', { end: info?.hint_words.end ?? '' })) : live.text;
+  // the activity ("Pondering…") is already the state line; only dictation gets its own line
+  const liveLine = live.kind === 'dictation' ? (live.text ? `„${live.text}”` : t('live.rec', { end: info?.hint_words.end ?? '' })) : '';
   return (
     <div className="hero">
       <button
@@ -39,7 +40,7 @@ export function Hero() {
         <span className="state-dot" style={{ background: color }} />
         <b>{status}</b>
       </div>
-      <HintChip />
+      {key === 'rec' ? <HintChip /> : null}
       {liveLine ? <div className="hero-live glass">{liveLine}</div> : null}
     </div>
   );

@@ -52,6 +52,14 @@ export async function setPageZoom(factor: number) {
   if (insideTauri()) await getCurrentWebview().setZoom(factor);
 }
 
+export async function isFullscreen(): Promise<boolean> {
+  return insideTauri() ? getCurrentWindow().isFullscreen() : false;
+}
+
+export async function setFullscreen(on: boolean) {
+  if (insideTauri()) await getCurrentWindow().setFullscreen(on);
+}
+
 export async function pickImage(): Promise<string | null> {
   const picked = await open({ multiple: false, filters: [{ name: 'Obraz', extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp'] }] });
   return typeof picked === 'string' ? picked : null;

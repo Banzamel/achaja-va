@@ -24,12 +24,14 @@ pub struct LookForm {
     pub background_image: String,
     /// "auto" or a factor such as "1.25".
     pub ui_scale: String,
+    /// The window fills the screen (F11 switches).
+    pub fullscreen: bool,
     pub quick_actions: Vec<QuickAction>,
 }
 
 impl Default for LookForm {
     fn default() -> Self {
-        LookForm { background: "wallpaper".into(), background_image: String::new(), ui_scale: "auto".into(), quick_actions: defaults("pl") }
+        LookForm { background: "space".into(), background_image: String::new(), ui_scale: "auto".into(), fullscreen: true, quick_actions: defaults("pl") }
     }
 }
 
@@ -57,6 +59,7 @@ pub fn load(cfg: &Config) -> LookForm {
         background: crate::wallpaper::mode(cfg),
         background_image: cfg.str_or("app.background_image", ""),
         ui_scale: cfg.str_or("app.ui_scale", "auto"),
+        fullscreen: cfg.bool_or("app.fullscreen", true),
         quick_actions: quick.unwrap_or_else(|| defaults(cfg.lang2())),
     }
 }
@@ -64,7 +67,8 @@ pub fn load(cfg: &Config) -> LookForm {
 pub fn apply(cfg: &mut Value, f: &LookForm) {
     let scale = if f.ui_scale.trim().parse::<f64>().is_ok_and(|s| (0.75..=2.5).contains(&s)) { f.ui_scale.trim().to_string() } else { "auto".to_string() };
     let mut app = cfg["app"].as_object().cloned().unwrap_or_default();
-    app.insert("background".into(), json!(if ["wallpaper", "image", "solid"].contains(&f.background.as_str()) { f.background.as_str() } else { "wallpaper" }));
+    app.insert("background".into(), json!(if crate::wallpaper::MODES.contains(&f.background.as_str()) { f.background.as_str() } else { "space" }));
+    app.insert("fullscreen".into(), json!(f.fullscreen));
     app.insert("background_image".into(), json!(f.background_image.trim()));
     app.insert("ui_scale".into(), json!(scale));
     app.insert("quick_actions".into(), json!(clean(f.quick_actions.clone())));

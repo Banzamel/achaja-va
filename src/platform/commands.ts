@@ -97,6 +97,7 @@ export const commands = {
   mcpSave: (server: LocalServer, old: string | null) => invoke<void>('mcp_save', { server, old }),
   mcpRemove: (name: string) => invoke<void>('mcp_remove', { name }),
   mcpEnable: (name: string, enabled: boolean) => invoke<void>('mcp_enable', { name, enabled }),
+  connectorSwitch: (server: string, off: boolean) => invoke<void>('connector_switch', { server, off }),
   sessionRestart: () => invoke<void>('session_restart'),
   lookInfo: () => invoke<Look>('look_info'),
   wallpaperBytes: () => invoke<ArrayBuffer>('wallpaper_bytes'),

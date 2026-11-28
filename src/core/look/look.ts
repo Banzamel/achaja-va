@@ -9,19 +9,23 @@ export interface QuickAction {
 }
 
 export interface Look {
-  background: 'wallpaper' | 'image' | 'solid';
+  background: 'space' | 'wallpaper' | 'image' | 'solid';
   stamp: string;
   ui_scale: string;
+  fullscreen: boolean;
   quick_actions: QuickAction[];
 }
 
-// 1920 CSS px wide -> 1, 2560 -> 1.25, 3840 -> 1.75 (the 2K / 4K layouts of the approved design);
-// a fixed factor from the settings wins.
-export function uiScale(cssWidth: number, setting: string): number {
+// The page zoom. The design wants everything 1x on a 1920 px wide screen, 1.25x at 2560 and
+// 1.75x at 3840 (physical pixels); Windows' own display scaling (devicePixelRatio) already gives
+// part of that, so the page adds only the rest - never less than what Windows chose.
+// A fixed factor from the settings wins.
+export function uiScale(cssWidth: number, pixelRatio: number, setting: string): number {
   const fixed = Number(setting);
   if (setting !== 'auto' && Number.isFinite(fixed) && fixed >= 0.75 && fixed <= 2.5) return fixed;
-  const s = 1 + (cssWidth - 1920) * 0.000390625;
-  return Math.round(Math.min(1.75, Math.max(1, s)) * 100) / 100;
+  const ratio = pixelRatio > 0 ? pixelRatio : 1;
+  const wanted = Math.min(1.75, Math.max(1, 1 + (cssWidth * ratio - 1920) * 0.000390625));
+  return Math.round(Math.min(1.75, Math.max(1, wanted / ratio)) * 100) / 100;
 }
 
 export interface Geometry {

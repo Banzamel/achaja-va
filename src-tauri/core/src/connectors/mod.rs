@@ -10,6 +10,7 @@ mod local_tests;
 pub mod run;
 pub mod scope;
 pub mod secrets;
+pub mod switch;
 
 pub use run::{ask, probe, Answer, Ask};
 

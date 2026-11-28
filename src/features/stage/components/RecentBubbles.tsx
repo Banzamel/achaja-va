@@ -9,13 +9,12 @@ export function RecentBubbles({ messages, onOpen }: { messages: Message[]; onOpe
   const recent = recentMessages(messages, 4);
   return (
     <div className="recent">
-      {recent.length === 0 ? <div className="recent-empty muted">{t('chat.empty')}</div> : null}
       {recent.map((m, i) => (
         <div key={i} className={`recent-msg glass ${m.mine ? 'mine' : ''} ${m.note ? 'note' : ''}`}>
           {m.text}
         </div>
       ))}
-      <button type="button" className="recent-more" onClick={onOpen}>{t('stage.all')} ›</button>
+      {recent.length ? <button type="button" className="recent-more" onClick={onOpen}>{t('stage.all')} ›</button> : null}
     </div>
   );
 }

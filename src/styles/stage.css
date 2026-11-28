@@ -13,7 +13,7 @@
 .glass { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 16px; }
 :root[data-glass='on'] body { background: #000; }
 :root[data-glass='on'] .glass {
-  background: color-mix(in srgb, var(--c-surface) 62%, transparent);
+  background: color-mix(in srgb, var(--c-surface) 50%, transparent);
   border-color: color-mix(in srgb, var(--c-border) 70%, transparent);
   backdrop-filter: blur(14px) saturate(1.15);
 }
@@ -107,3 +107,82 @@
   .hero-bars i, .hero-orb::after { animation: none !important; }
   .drawer { transition: none; }
 }
+
+/* ---- full-screen layout of the approved design (base 16 px, the page zoom does 2K / 4K) ---- */
+.window { font-size: 16px; }
+.backdrop-sky { position: absolute; inset: -3%; filter: blur(10px);
+  background:
+    radial-gradient(50% 55% at 50% 42%, #2b2142, transparent 70%),
+    radial-gradient(40% 45% at 12% 88%, #1b2032, transparent 70%),
+    radial-gradient(120% 70% at 50% 142%, #1b2032 0 48%, transparent 49%),
+    linear-gradient(180deg, #0a0c13, #1b2032); }
+:root[data-theme='light'] .backdrop-sky { background:
+    radial-gradient(50% 55% at 50% 42%, #e4ddf3, transparent 70%),
+    radial-gradient(40% 45% at 12% 88%, #c4cadc, transparent 70%),
+    linear-gradient(180deg, #d3d8e5, #c4cadc); }
+.backdrop-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.topbar { display: flex; align-items: center; gap: 18px; padding: 22px 42px 0; }
+.top-brand { display: flex; align-items: center; gap: 11px; font: 700 19px "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: 0.14em; }
+.top-brand img { width: 34px; height: 34px; }
+.top-brand small { display: block; font: 500 10px "Segoe UI", sans-serif; letter-spacing: 0.14em; color: var(--c-muted); text-transform: uppercase; }
+.top-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.top-chip { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; padding: 5px 14px; border-radius: 999px !important; color: var(--c-muted); white-space: nowrap; font-family: inherit; cursor: default; }
+button.top-chip { cursor: pointer; }
+.top-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-green); }
+.top-chip.warn i { background: var(--c-orange); }
+.top-clock { display: flex; flex-direction: column; align-items: flex-end; font: 500 27px/1.05 "Cascadia Mono", Consolas, monospace; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.top-clock small { font: 11px "Segoe UI", sans-serif; color: var(--c-muted); letter-spacing: 0.02em; }
+.top-buttons { display: flex; gap: 8px; align-items: center; }
+.top-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px !important; color: var(--c-text); cursor: pointer; font-size: 15px; }
+.top-btn:hover { border-color: var(--c-accent) !important; }
+.top-btn.close:hover { background: #c42b1c !important; color: #fff; border-color: #c42b1c !important; }
+.top-buttons .menu-anchor .btn-ghost { width: 40px; height: 40px; }
+
+.shell { gap: 48px; padding: 26px 42px 34px; }
+.shell-side { width: 240px; padding: 22px 16px 16px; }
+.side-hello { padding: 0 8px 14px; display: flex; flex-direction: column; }
+.side-hello b { font: 700 25px/1.15 "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+.side-views { font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--c-muted); font-weight: 600; padding: 0 12px 6px; }
+.shell-today { width: 272px; }
+@media (min-width: 1900px) { .shell-today { width: 528px; } }
+
+/* the stage at the design's sizes */
+.stage { gap: 22px; padding: 0; overflow: visible; }
+.hero-orb { width: 176px; height: 176px; }
+.hero-bars { height: 54px; }
+.hero-name { font-size: 67px; }
+.hero-status { font-size: 18px; }
+.status-col { width: 224px; gap: 16px; }
+.recent { max-width: 672px; }
+.recent-msg { font-size: 15px; padding: 10px 16px; }
+
+.ask { width: 100%; max-width: 736px; display: flex; flex-direction: column; align-items: center; gap: 11px; }
+.ask-chips { display: flex; gap: 8px; justify-content: center; min-height: 0; }
+.ask-chips:empty { display: none; }
+.ask-bar { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 16px !important;
+  border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-border)) !important; box-shadow: 0 0 38px color-mix(in srgb, var(--c-accent) 16%, transparent); }
+.ask-mic { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: var(--c-text); cursor: pointer; }
+.ask-mic:hover { background: var(--c-hover); }
+.ask-mic.rec { background: var(--c-red); color: #fff; }
+.ask-input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--c-text); font: 17px "Segoe UI", sans-serif; padding: 8px 6px; user-select: text; }
+.ask-input::placeholder { color: var(--c-muted); }
+.ask-go { flex: none; border: 0; border-radius: 11px; background: var(--c-accent); color: var(--c-on-accent); font: 600 16px "Segoe UI", sans-serif; padding: 11px 21px; cursor: pointer; }
+.ask-go:disabled { opacity: 0.55; cursor: default; }
+.ask-go:hover:not(:disabled) { background: var(--c-accent-hover); }
+
+/* quick commands: smaller, as in the design */
+.quick { gap: 16px; }
+.quick-tile { width: 128px; padding: 14px 8px 12px; gap: 7px; font-size: 14px; border-radius: 14px !important; }
+
+/* sections slide in from the right over the stage */
+.section-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(640px, 100%); z-index: 6; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px;
+  border-radius: 16px !important; transform: translateX(110%); opacity: 0; pointer-events: none; transition: transform 0.28s ease, opacity 0.2s ease; }
+.section-drawer.wide { width: min(980px, 100%); }
+.section-drawer.open { transform: none; opacity: 1; pointer-events: auto; }
+:root[data-glass='on'] .section-drawer.glass { background: color-mix(in srgb, var(--c-surface) 94%, transparent); }
+.section-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+.section-body .settings { flex: 1; min-height: 0; background: transparent; }
+.stage-main { position: relative; }
+.drawer { opacity: 0; pointer-events: none; transition: transform 0.28s ease, opacity 0.2s ease; border-radius: 16px !important; }
+.drawer.open { opacity: 1; pointer-events: auto; }

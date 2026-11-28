@@ -61,9 +61,10 @@ export interface SettingsForm {
 
 // The window's look (config.json app.background, background_image, ui_scale, quick_actions).
 export interface LookForm {
-  background: 'wallpaper' | 'image' | 'solid';
+  background: 'space' | 'wallpaper' | 'image' | 'solid';
   background_image: string;
   ui_scale: string;
+  fullscreen: boolean;
   quick_actions: QuickAction[];
 }
 

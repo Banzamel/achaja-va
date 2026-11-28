@@ -1,6 +1,6 @@
 // Quick commands under the conversation: a spoken command as a button (sent to Achaja as if said),
-// pausing the listener and showing the console; "+ Customize" opens the settings, where the set is
-// edited. Different from the sections on the left: those are views, these do something.
+// pausing the listener and showing the console (the set is edited in Settings → Look). Different
+// from the sections on the left: those are views, these do something.
 import { quickRequest, type QuickAction } from '../../../core/look/look.ts';
 import { commands } from '../../../platform/index.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
@@ -31,15 +31,11 @@ export function QuickTiles() {
         const label = a.kind === 'pause' && tick?.paused ? t('btn.resume') : a.label;
         return (
           <button type="button" key={i} className="quick-tile glass" onClick={() => run(a)} title={a.kind === 'say' ? a.text : label}>
-            <Icon name={icon} size={26} />
+            <Icon name={icon} size={22} />
             <span>{label}</span>
           </button>
         );
       })}
-      <button type="button" className="quick-tile glass custom" onClick={() => svc.setTab('settings')}>
-        <Icon name="plus" size={22} />
-        <span>{t('stage.customize')}</span>
-      </button>
     </div>
   );
 }

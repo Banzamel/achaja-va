@@ -5,12 +5,13 @@ import { pickImage } from '../../../platform/index.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
+import { Check } from '../../../shared/ui/Check.tsx';
 import { Field } from '../../../shared/ui/Field.tsx';
 import { SelectField } from '../../../shared/ui/SelectField.tsx';
 import { QuickActionsEditor } from '../components/QuickActionsEditor.tsx';
 import { SettingsService } from '../SettingsService.ts';
 
-const BACKGROUNDS: LookForm['background'][] = ['wallpaper', 'image', 'solid'];
+const BACKGROUNDS: LookForm['background'][] = ['space', 'wallpaper', 'image', 'solid'];
 const SCALES = ['auto', '1', '1.25', '1.5', '1.75', '2'];
 
 export function LookPage() {
@@ -37,6 +38,7 @@ export function LookPage() {
         ) : null}
       </div>
       <div className="muted small">{t(`look.bg_${l.background}_hint`)}</div>
+      <Check label={t('look.fullscreen')} checked={l.fullscreen} onChange={(fullscreen) => set({ fullscreen })} />
       <fieldset className="card group">
         <legend>{t('look.quick')}</legend>
         <div className="muted small">{t('look.quick_hint')}</div>

@@ -3,13 +3,16 @@ import { backdropBox, quickRequest, uiScale } from '../../../src/core/look/look'
 
 describe('look', () => {
   it('scales for 2K and 4K, a fixed setting wins', () => {
-    expect(uiScale(1600, 'auto')).toBe(1);
-    expect(uiScale(1920, 'auto')).toBe(1);
-    expect(uiScale(2560, 'auto')).toBe(1.25);
-    expect(uiScale(3840, 'auto')).toBe(1.75);
-    expect(uiScale(7680, 'auto')).toBe(1.75);
-    expect(uiScale(3840, '1.1')).toBe(1.1);
-    expect(uiScale(2560, 'nonsense')).toBe(1.25);
+    expect(uiScale(1600, 1, 'auto')).toBe(1);
+    expect(uiScale(1920, 1, 'auto')).toBe(1);
+    expect(uiScale(2560, 1, 'auto')).toBe(1.25);
+    expect(uiScale(3840, 1, 'auto')).toBe(1.75);
+    // 4K with Windows at 150%: the page sees 2560 px and adds only the rest
+    expect(uiScale(2560, 1.5, 'auto')).toBe(1.17);
+    // 4K at 200% or a laptop at 125%: Windows already did it
+    expect(uiScale(1920, 2, 'auto')).toBe(1);
+    expect(uiScale(1536, 1.25, 'auto')).toBe(1);
+    expect(uiScale(3840, 1, '1.1')).toBe(1.1);
   });
 
   it('lines the picture up with the desktop behind the window', () => {

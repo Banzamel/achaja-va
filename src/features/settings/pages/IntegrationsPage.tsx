@@ -31,7 +31,7 @@ export function IntegrationsPage() {
         <Button variant="key" onClick={refresh}>{t('btn.refresh')}</Button>
         <Button variant="key" onClick={restart}>{t('int.restart')}</Button>
       </div>
-      <KnownConnectors data={data} onRefresh={refresh} />
+      <KnownConnectors data={data} onRefresh={refresh} onStatus={setStatus} />
       <WorkNews data={data} />
       <LocalServers data={data} onChanged={refresh} onStatus={setStatus} />
       {others.length ? (
