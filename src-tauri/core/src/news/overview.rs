@@ -29,6 +29,8 @@ pub struct Overview {
     pub recent: Vec<Recent>,
     /// My open Jira issues from the last check: key, title, due.
     pub open_issues: Vec<Issue>,
+    /// When the quiet hours start ("22:00"), empty when there are none - for the day's timeline.
+    pub quiet_from: String,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -36,6 +38,16 @@ pub struct Issue {
     pub key: String,
     pub title: String,
     pub due: String,
+}
+
+/// The start of the one quiet-hours range: mail.quiet_hours, or the end of news.voice_hours.
+pub fn quiet_from(cfg: &Config) -> String {
+    let quiet = cfg.str_or("mail.quiet_hours", "");
+    if let Some((from, _)) = quiet.split_once('-').filter(|(a, b)| !a.trim().is_empty() && !b.trim().is_empty()) {
+        return from.trim().to_string();
+    }
+    let speak = cfg.str_or("news.voice_hours", "");
+    speak.split_once('-').map(|(_, to)| to.trim().to_string()).unwrap_or_default()
 }
 
 pub fn from(cfg: &Config, st: &Value) -> Overview {
@@ -59,6 +71,7 @@ pub fn from(cfg: &Config, st: &Value) -> Overview {
         morning_at: f.morning_at,
         last_check: st["last_check"].as_f64().unwrap_or(0.0),
         recent,
+        quiet_from: quiet_from(cfg),
         open_issues: st["jira_open"].as_array().cloned().unwrap_or_default().iter().take(6).map(|i| Issue { key: s(&i["key"]), title: s(&i["title"]), due: s(&i["due"]) }).collect(),
     }
 }

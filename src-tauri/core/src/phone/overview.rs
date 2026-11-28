@@ -22,6 +22,8 @@ pub struct Overview {
     pub pending: usize,
     /// The next calendar event the reminders know of (title, RFC 3339 start, place).
     pub next_event: Option<Event>,
+    /// Today's events the reminders know of (the next hours), soonest first - the day's timeline.
+    pub events_today: Vec<Event>,
     /// Important mail sorted today by the watcher (the Today panel's mail card).
     pub mail_important: usize,
 }
@@ -31,6 +33,22 @@ pub struct Event {
     pub title: String,
     pub start: String,
     pub location: String,
+}
+
+/// Today's events, soonest first.
+fn events_today(st: &Value) -> Vec<Event> {
+    let today = chrono::Local::now().date_naive();
+    let s = |v: &Value| v.as_str().unwrap_or("").to_string();
+    let mut list: Vec<(chrono::DateTime<chrono::FixedOffset>, Event)> = st["cal_events"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|e| chrono::DateTime::parse_from_rfc3339(e["start"].as_str()?).ok().map(|t| (t, Event { title: s(&e["title"]), start: s(&e["start"]), location: s(&e["location"]) })))
+        .filter(|(t, _)| t.with_timezone(&chrono::Local).date_naive() == today)
+        .collect();
+    list.sort_by_key(|(t, _)| *t);
+    list.into_iter().map(|(_, e)| e).collect()
 }
 
 /// The soonest event that has not started yet.
@@ -59,6 +77,7 @@ pub fn from(cfg: &Config, st: &Value) -> Overview {
         last_check: st["last_check"].as_f64().unwrap_or(0.0),
         pending: st["pending"].as_array().map_or(0, Vec::len),
         next_event: next_event(st),
+        events_today: events_today(st),
         mail_important: 0,
     }
 }

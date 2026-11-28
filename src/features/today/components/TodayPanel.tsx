@@ -1,6 +1,7 @@
 // The Today column, laid out as in the approved design: work news, the next calendar event and
-// today's plan always; on wide screens also my Jira issues, Slack, the Claude limit, important
+// the day's timeline (plan, events, deadlines, limits, quiet hours) always; on wide screens also my Jira issues, Slack, the Claude limit, important
 // mail and the agents at work (two columns). Refreshed every minute while shown.
+import { timeline } from '../../../core/today/timeline.ts';
 import { todayPlan } from '../../../core/today/today.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { usePoll } from '../../../shared/hooks/usePoll.ts';
@@ -29,6 +30,19 @@ export function TodayPanel() {
   const working = s.agents.filter((a) => a.working);
   const slackOk = s.connectors?.slack === 'connected';
   const loc = lang === 'en' ? 'en-GB' : 'pl-PL';
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const day = timeline(
+    {
+      now,
+      morningAt: news?.morning ? news.morning_at : null,
+      events: s.phone?.events_today ?? [],
+      plan,
+      dueToday: (news?.open_issues ?? []).filter((i) => i.due === todayIso),
+      limitReset: five?.resets_at ?? null,
+      quietFrom: news?.quiet_from ?? '',
+    },
+    { now: t('today.now'), morning: t('not.morning'), limit: t('today.limit_reset'), quiet: t('not.quiet_hours'), due: t('today.due_today') },
+  );
   return (
     <aside className="shell-today" aria-label={t('today.title')}>
       <TodayCard title={t('today.news')} pill={news?.recent.length ? String(news.recent.length) : undefined}>
@@ -56,12 +70,19 @@ export function TodayPanel() {
           <span className="today-sub">{t('today.no_event')}</span>
         )}
       </TodayCard>
-      <TodayCard title={t('today.plan')}>
-        {plan.length ? (
-          <ul className="today-list">{plan.map((i) => <li key={i.id}><span className="today-time">{i.time}</span><span className="ellipsis">{i.label}</span></li>)}</ul>
-        ) : (
-          <span className="today-sub">{t('today.plan_empty')}</span>
-        )}
+      <TodayCard title={t('today.timeline')}>
+        <ol className="tl">
+          {day.map((i, n) => (
+            <li key={`${i.time}${i.title}${n}`} className={i.now ? 'now' : ''}>
+              <time>{i.time}</time>
+              <span className="tl-pt" />
+              <span className="tl-text">
+                <b className="ellipsis">{i.title}</b>
+                {i.sub ? <small className="ellipsis">{i.sub}</small> : null}
+              </span>
+            </li>
+          ))}
+        </ol>
       </TodayCard>
       <TodayCard title={t('today.jira')} pill={news?.open_issues.length ? String(news.open_issues.length) : undefined} wide>
         {news?.open_issues.length ? (

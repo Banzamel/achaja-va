@@ -38,6 +38,7 @@ export interface PhoneOverview {
   last_check: number;
   pending: number;
   next_event: { title: string; start: string; location: string } | null;
+  events_today: { title: string; start: string; location: string }[];
   mail_important: number;
 }
 export interface NewsRecent { source: string; title: string; text: string; at: number }
@@ -52,6 +53,7 @@ export interface NewsOverview {
   last_check: number;
   recent: NewsRecent[];
   open_issues: { key: string; title: string; due: string }[];
+  quiet_from: string;
 }
 export interface Devices { input: string[]; output: string[] }
 export interface Speaker { name: string; host: string; model: string }
