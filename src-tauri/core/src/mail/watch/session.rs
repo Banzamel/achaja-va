@@ -28,14 +28,23 @@ pub async fn watch_account(ctx: Arc<Ctx>, a: Account) {
             Err(e) => {
                 let text = e.to_string();
                 ctx.log(&format!("[{}] blad: {text}", a.name));
-                ctx.set_status(&a.name, json!({"state": "error", "error": crate::text::truncate_chars(&text, 300)}));
+                ctx.set_status(
+                    &a.name,
+                    json!({"state": "error", "error": crate::text::truncate_chars(&text, 300)}),
+                );
                 let auth = text.to_lowercase().contains("authenticat") || text.to_lowercase().contains("login");
                 if auth && !spoken_auth {
                     spoken_auth = true;
                     ctx.queue_text(if ctx.lang() == "pl" {
-                        format!("Nie mogę zalogować się do poczty {}. Sprawdź hasło w konfiguracji.", a.name)
+                        format!(
+                            "Nie mogę zalogować się do poczty {}. Sprawdź hasło w konfiguracji.",
+                            a.name
+                        )
                     } else {
-                        format!("I can't log in to the mailbox {}. Check the password in the config.", a.name)
+                        format!(
+                            "I can't log in to the mailbox {}. Check the password in the config.",
+                            a.name
+                        )
                     });
                 }
                 tokio::time::sleep(Duration::from_secs(if auth { 1800 } else { backoff })).await;
@@ -46,12 +55,26 @@ pub async fn watch_account(ctx: Arc<Ctx>, a: Account) {
 }
 
 fn state_file(ctx: &Ctx, a: &Account) -> std::path::PathBuf {
-    ctx.paths.state().join("mail").join(format!("account-{}.json", a.safe_name()))
+    ctx.paths
+        .state()
+        .join("mail")
+        .join(format!("account-{}.json", a.safe_name()))
 }
 
-async fn plan_backlog(ctx: &Ctx, a: &Account, c: &mut Imap, st: &mut Value, days: Option<u64>, all: bool) -> crate::error::Result<()> {
+async fn plan_backlog(
+    ctx: &Ctx,
+    a: &Account,
+    c: &mut Imap,
+    st: &mut Value,
+    days: Option<u64>,
+    all: bool,
+) -> crate::error::Result<()> {
     let last = st["last_uid"].as_u64().unwrap_or(0) as u32;
-    let mut uids: Vec<u32> = if all { c.search("ALL").await? } else { c.search("UNSEEN").await? };
+    let mut uids: Vec<u32> = if all {
+        c.search("ALL").await?
+    } else {
+        c.search("UNSEEN").await?
+    };
     if let (false, Some(d)) = (all, days.filter(|d| *d > 0)) {
         let since = chrono::Local::now().date_naive() - chrono::Duration::days(d as i64);
         uids.extend(c.search(&format!("SINCE {}", imap_date(since))).await?);
@@ -62,14 +85,20 @@ async fn plan_backlog(ctx: &Ctx, a: &Account, c: &mut Imap, st: &mut Value, days
     st["backlog_total"] = json!(uids.len());
     st["backlog_started"] = json!(now());
     if !uids.is_empty() {
-        ctx.set_status(&a.name, json!({"state": "przeglada stara poczte", "backlog": uids.len()}));
+        ctx.set_status(
+            &a.name,
+            json!({"state": "przeglada stara poczte", "backlog": uids.len()}),
+        );
     }
     st["backlog"] = json!(uids);
     Ok(())
 }
 
 fn backlog(st: &Value) -> Vec<u32> {
-    st["backlog"].as_array().map(|a| a.iter().filter_map(|v| v.as_u64().map(|u| u as u32)).collect()).unwrap_or_default()
+    st["backlog"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|v| v.as_u64().map(|u| u as u32)).collect())
+        .unwrap_or_default()
 }
 
 async fn run(ctx: &Arc<Ctx>, a: &Account, spoken_auth: &mut bool) -> crate::error::Result<()> {
@@ -83,13 +112,34 @@ async fn run(ctx: &Arc<Ctx>, a: &Account, spoken_auth: &mut bool) -> crate::erro
         let existing = c.search("ALL").await?;
         st = json!({"uidvalidity": mailbox.uid_validity, "last_uid": existing.iter().max().copied().unwrap_or(0)});
         if a.b("scan_existing", true) {
-            plan_backlog(ctx, a, &mut c, &mut st, Some(a.n("scan_existing_days", 30.0) as u64), false).await?;
+            plan_backlog(
+                ctx,
+                a,
+                &mut c,
+                &mut st,
+                Some(a.n("scan_existing_days", 30.0) as u64),
+                false,
+            )
+            .await?;
         }
         write_json(&file, &st)?;
-        ctx.log(&format!("[{}] start od UID {}, stara poczta do przegladu: {}", a.name, st["last_uid"], backlog(&st).len()));
+        ctx.log(&format!(
+            "[{}] start od UID {}, stara poczta do przegladu: {}",
+            a.name,
+            st["last_uid"],
+            backlog(&st).len()
+        ));
     }
     let idle = c.has("IDLE");
-    ctx.log(&format!("[{}] polaczono ({})", a.name, if idle { "IDLE".into() } else { format!("odpytywanie co {} s", a.n("poll_seconds", 120.0)) }));
+    ctx.log(&format!(
+        "[{}] polaczono ({})",
+        a.name,
+        if idle {
+            "IDLE".into()
+        } else {
+            format!("odpytywanie co {} s", a.n("poll_seconds", 120.0))
+        }
+    ));
     let mut last_purge = 0.0;
     loop {
         // a rescan asked with `achaja mail rescan`
@@ -100,13 +150,22 @@ async fn run(ctx: &Arc<Ctx>, a: &Account, spoken_auth: &mut bool) -> crate::erro
             let days = r["days"].as_u64().or(Some(a.n("scan_existing_days", 30.0) as u64));
             plan_backlog(ctx, a, &mut c, &mut st, days, r["all"].as_bool().unwrap_or(false)).await?;
             write_json(&file, &st)?;
-            ctx.log(&format!("[{}] przeglad na zadanie: {} wiadomosci", a.name, backlog(&st).len()));
+            ctx.log(&format!(
+                "[{}] przeglad na zadanie: {} wiadomosci",
+                a.name,
+                backlog(&st).len()
+            ));
         }
         // new mail first, repeated until nothing new arrived meanwhile
         loop {
             c.session.noop().await.map_err(crate::mail::imap::err)?;
             let last = st["last_uid"].as_u64().unwrap_or(0) as u32;
-            let new: Vec<u32> = c.search(&format!("UID {}:*", last + 1)).await?.into_iter().filter(|u| *u > last).collect();
+            let new: Vec<u32> = c
+                .search(&format!("UID {}:*", last + 1))
+                .await?
+                .into_iter()
+                .filter(|u| *u > last)
+                .collect();
             if new.is_empty() {
                 break;
             }
@@ -122,7 +181,10 @@ async fn run(ctx: &Arc<Ctx>, a: &Account, spoken_auth: &mut bool) -> crate::erro
             let left: Vec<u32> = old.into_iter().skip(chunk.len()).collect();
             st["backlog"] = json!(left);
             write_json(&file, &st)?;
-            ctx.set_status(&a.name, json!({"state": "przeglada stara poczte", "backlog": left.len(), "last_check": now()}));
+            ctx.set_status(
+                &a.name,
+                json!({"state": "przeglada stara poczte", "backlog": left.len(), "last_check": now()}),
+            );
             if left.is_empty() {
                 super::handle::backlog_report(ctx, a, st["backlog_started"].as_f64().unwrap_or(0.0));
             }
@@ -132,11 +194,18 @@ async fn run(ctx: &Arc<Ctx>, a: &Account, spoken_auth: &mut bool) -> crate::erro
             last_purge = now();
             super::handle::purge(ctx, a, &mut c, &inbox).await?;
         }
-        ctx.set_status(&a.name, json!({"state": "czuwa", "last_check": now(), "error": null, "backlog": 0}));
+        ctx.set_status(
+            &a.name,
+            json!({"state": "czuwa", "last_check": now(), "error": null, "backlog": 0}),
+        );
         if idle {
             let name = a.name.clone();
             let paths = ctx.paths.clone();
-            c = c.idle(IDLE_RENEW, move || read_json::<Value>(&paths.state().join("mail").join("rescan.json"), json!({}))[&name].is_object()).await?;
+            c = c
+                .idle(IDLE_RENEW, move || {
+                    read_json::<Value>(&paths.state().join("mail").join("rescan.json"), json!({}))[&name].is_object()
+                })
+                .await?;
         } else {
             tokio::time::sleep(Duration::from_secs_f64(a.n("poll_seconds", 120.0))).await;
         }

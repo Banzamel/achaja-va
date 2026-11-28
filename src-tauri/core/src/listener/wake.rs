@@ -17,11 +17,19 @@ pub fn wake_heard(result: &Value, phrases: &[String], min_conf: f64, isolated: b
     let words = result["result"].as_array().cloned().unwrap_or_default();
     let sets: Vec<HashSet<&str>> = phrases.iter().map(|p| p.split_whitespace().collect()).collect();
     let common: HashSet<&str> = match sets.split_first() {
-        Some((first, rest)) => first.iter().filter(|w| rest.iter().all(|s| s.contains(*w))).copied().collect(),
+        Some((first, rest)) => first
+            .iter()
+            .filter(|w| rest.iter().all(|s| s.contains(*w)))
+            .copied()
+            .collect(),
         None => HashSet::new(),
     };
     for p in phrases {
-        let present = if isolated { text == p } else { format!(" {text} ").contains(&format!(" {p} ")) };
+        let present = if isolated {
+            text == p
+        } else {
+            format!(" {text} ").contains(&format!(" {p} "))
+        };
         if !present {
             continue;
         }
@@ -31,7 +39,11 @@ pub fn wake_heard(result: &Value, phrases: &[String], min_conf: f64, isolated: b
             .filter(|w| parts.contains(&w["word"].as_str().unwrap_or("")))
             .map(|w| {
                 let word = w["word"].as_str().unwrap_or("");
-                let need = if common.contains(word) { min_conf } else { min_conf / phrases.len() as f64 };
+                let need = if common.contains(word) {
+                    min_conf
+                } else {
+                    min_conf / phrases.len() as f64
+                };
                 w["conf"].as_f64().unwrap_or(0.0) >= need
             })
             .collect();
@@ -51,7 +63,9 @@ pub fn is_end_word(word: &str, ends: &[String], threshold: f64) -> bool {
 }
 
 pub fn ends_with(text: &str, ends: &[String], threshold: f64) -> bool {
-    text.split_whitespace().last().is_some_and(|w| is_end_word(w, ends, threshold))
+    text.split_whitespace()
+        .last()
+        .is_some_and(|w| is_end_word(w, ends, threshold))
 }
 
 #[cfg(test)]
@@ -69,7 +83,8 @@ mod tests {
         assert!(wake_heard(&r, &phrases(), 0.8, true));
         let weak = json!({"text": "aha ja", "result": [{"word": "aha", "conf": 0.4}, {"word": "ja", "conf": 0.5}]});
         assert!(!wake_heard(&weak, &phrases(), 0.8, true));
-        let crowd = json!({"text": "[unk] aha ja", "result": [{"word": "aha", "conf": 1.0}, {"word": "ja", "conf": 1.0}]});
+        let crowd =
+            json!({"text": "[unk] aha ja", "result": [{"word": "aha", "conf": 1.0}, {"word": "ja", "conf": 1.0}]});
         assert!(!wake_heard(&crowd, &phrases(), 0.8, true));
         assert!(wake_heard(&crowd, &phrases(), 0.8, false));
     }

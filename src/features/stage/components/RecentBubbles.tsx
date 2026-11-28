@@ -14,7 +14,11 @@ export function RecentBubbles({ messages, onOpen }: { messages: Message[]; onOpe
           {m.text}
         </div>
       ))}
-      {recent.length ? <button type="button" className="recent-more" onClick={onOpen}>{t('stage.all')} ›</button> : null}
+      {recent.length ? (
+        <button type="button" className="recent-more" onClick={onOpen}>
+          {t('stage.all')} ›
+        </button>
+      ) : null}
     </div>
   );
 }

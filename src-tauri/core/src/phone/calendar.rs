@@ -7,8 +7,8 @@
 use chrono::{DateTime, Local};
 use serde_json::{json, Value};
 
-use crate::connectors::{known::CALENDAR, Ask, Statuses};
 use super::{clean, Settings};
+use crate::connectors::{known::CALENDAR, Ask, Statuses};
 use crate::paths::Paths;
 use crate::tokens::ledger::{self, Entry};
 
@@ -22,24 +22,44 @@ fn schema() -> Value {
 
 /// (connector statuses, events starting in the next hours); None when it could not read them.
 pub fn fetch(paths: &Paths, s: &Settings, now: DateTime<Local>) -> (Statuses, Option<Vec<Value>>) {
-    let (from, to) = (now.to_rfc3339(), (now + chrono::Duration::hours(AHEAD_HOURS)).to_rfc3339());
+    let (from, to) = (
+        now.to_rfc3339(),
+        (now + chrono::Duration::hours(AHEAD_HOURS)).to_rfc3339(),
+    );
     let prompt = format!("List the events of all my calendars (list_calendars, then list_events for each) that start between {from} and {to}. Skip all-day events and events I declined. For each: id, title (short, as written), start as RFC 3339 with the UTC offset, location (a place name, or an empty string). Return the JSON.");
     let schema = schema();
-    let ask = Ask { model: &s.model, system: SYSTEM, prompt: &prompt, schema: &schema, parts: &[(CALENDAR, Some(&["list_calendars", "list_events", "get_event"]))] };
-    let Some(a) = crate::connectors::ask(paths, &ask) else { return (Statuses::new(), None) };
+    let ask = Ask {
+        model: &s.model,
+        system: SYSTEM,
+        prompt: &prompt,
+        schema: &schema,
+        parts: &[(CALENDAR, Some(&["list_calendars", "list_events", "get_event"]))],
+    };
+    let Some(a) = crate::connectors::ask(paths, &ask) else {
+        return (Statuses::new(), None);
+    };
     if a.result.is_object() {
         ledger::append(paths, &Entry::from_result("phone", "Kalendarz", &a.result, ""));
     }
-    (a.inventory.statuses(), a.output.and_then(|o| o["items"].as_array().cloned()))
+    (
+        a.inventory.statuses(),
+        a.output.and_then(|o| o["items"].as_array().cloned()),
+    )
 }
 
 fn start_of(e: &Value) -> Option<DateTime<Local>> {
-    chrono::DateTime::parse_from_rfc3339(e["start"].as_str()?).ok().map(|t| t.with_timezone(&Local))
+    chrono::DateTime::parse_from_rfc3339(e["start"].as_str()?)
+        .ok()
+        .map(|t| t.with_timezone(&Local))
 }
 
 /// The key a reminder is remembered by: the event and its start (a moved event counts again).
 pub fn key(e: &Value) -> String {
-    format!("{}|{}", e["id"].as_str().unwrap_or(""), e["start"].as_str().unwrap_or(""))
+    format!(
+        "{}|{}",
+        e["id"].as_str().unwrap_or(""),
+        e["start"].as_str().unwrap_or("")
+    )
 }
 
 /// Events to remind of now: starting within `minutes`, not started yet, not reminded yet.
@@ -58,7 +78,11 @@ pub fn alert(e: &Value, now: DateTime<Local>, lang: &str) -> Value {
     let start = start_of(e).unwrap_or(now);
     let left = ((start - now).num_seconds() as f64 / 60.0).round().max(1.0) as i64;
     let clock = start.format("%H:%M");
-    let at = if place.is_empty() { String::new() } else { format!(", {place}") };
+    let at = if place.is_empty() {
+        String::new()
+    } else {
+        format!(", {place}")
+    };
     if lang == "en" {
         json!({"title": format!("In {left} min: {title}"), "text": format!("{clock} {title}{at}"), "voice": format!("Reminder. In {left} minutes: {title}.")})
     } else {
@@ -73,7 +97,10 @@ mod tests {
 
     #[test]
     fn reminds_once_shortly_before() {
-        let now = Local.with_ymd_and_hms(2026, 11, 14, 14, 0, 0).single().expect("valid date");
+        let now = Local
+            .with_ymd_and_hms(2026, 11, 14, 14, 0, 0)
+            .single()
+            .expect("valid date");
         let at = |m: i64| (now + chrono::Duration::minutes(m)).to_rfc3339();
         let events = vec![
             json!({"id": "a", "title": "Rozmowa z Kasią", "start": at(14), "location": "Teams"}),

@@ -11,13 +11,22 @@ pub const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
 /// Markers of the Claude session that started us. Inherited, CLAUDE_CODE_CHILD_SESSION and the
 /// others switch off conversation saving in the claude we start (and --resume then fails).
 const CLAUDE_MARKERS: &[&str] = &[
-    "CLAUDECODE", "CLAUDE_PID", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID",
-    "CLAUDE_CODE_SESSION_ATTENDED", "CLAUDE_CODE_BRIDGE_SESSION_ID", "CLAUDE_CODE_MESSAGING_SOCKET",
-    "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_SSE_PORT",
+    "CLAUDECODE",
+    "CLAUDE_PID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SSE_PORT",
 ];
 
 pub fn clean_env() -> Vec<(String, String)> {
-    std::env::vars().filter(|(k, _)| !CLAUDE_MARKERS.contains(&k.to_uppercase().as_str())).collect()
+    std::env::vars()
+        .filter(|(k, _)| !CLAUDE_MARKERS.contains(&k.to_uppercase().as_str()))
+        .collect()
 }
 
 /// A command with no console window (a hidden child of a windowless app).
@@ -45,7 +54,11 @@ pub fn spawn_self(args: &[&str], cwd: &Path) -> std::io::Result<u32> {
     let exe = crate::paths::paths().exe.clone();
     #[allow(unused_mut)]
     let mut cmd = Command::new(exe);
-    cmd.args(args).current_dir(cwd).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    cmd.args(args)
+        .current_dir(cwd)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -93,7 +106,9 @@ pub fn pid_alive(pid: u32) -> bool {
 #[cfg(windows)]
 pub fn process_name(pid: u32) -> Option<String> {
     use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
     // SAFETY: the buffer outlives the call; the handle is closed.
     unsafe {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);

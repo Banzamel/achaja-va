@@ -4,15 +4,24 @@ import { watchWindow, windowState } from '../../../../src/shared/ui/titlebar/win
 
 describe('windowState', () => {
   it('has no border when maximized', () => {
-    expect(windowState({ maximized: true, outerWidth: 1936, innerWidth: 1920 })).toEqual({ maximized: true, border: 'none' });
+    expect(windowState({ maximized: true, outerWidth: 1936, innerWidth: 1920 })).toEqual({
+      maximized: true,
+      border: 'none',
+    });
   });
 
   it('leaves the border to Windows when the native frame is wider than the page', () => {
-    expect(windowState({ maximized: false, outerWidth: 1376, innerWidth: 1360 })).toEqual({ maximized: false, border: 'native' });
+    expect(windowState({ maximized: false, outerWidth: 1376, innerWidth: 1360 })).toEqual({
+      maximized: false,
+      border: 'native',
+    });
   });
 
   it('draws the border when the window has no frame', () => {
-    expect(windowState({ maximized: false, outerWidth: 1360, innerWidth: 1360 })).toEqual({ maximized: false, border: 'drawn' });
+    expect(windowState({ maximized: false, outerWidth: 1360, innerWidth: 1360 })).toEqual({
+      maximized: false,
+      border: 'drawn',
+    });
   });
 });
 
@@ -83,7 +92,13 @@ describe('watchWindow', () => {
 
   it('keeps quiet outside the app window', async () => {
     const frame = fakeFrame({ maximized: false, outerWidth: 0, innerWidth: 0 }).frame;
-    const broken: WindowFrame = { ...frame, measure: () => { throw new Error('no window'); }, onResized: () => Promise.reject(new Error('no window')) };
+    const broken: WindowFrame = {
+      ...frame,
+      measure: () => {
+        throw new Error('no window');
+      },
+      onResized: () => Promise.reject(new Error('no window')),
+    };
     const seen: unknown[] = [];
     const stop = watchWindow(broken, (s) => seen.push(s));
     await flush();

@@ -28,7 +28,9 @@ pub struct Answer {
 pub fn parse_stream(raw: &str) -> (Vec<inventory::Server>, Value) {
     let (mut servers, mut result) = (Vec::new(), Value::Null);
     for line in raw.lines() {
-        let Ok(ev) = serde_json::from_str::<Value>(line) else { continue };
+        let Ok(ev) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
         if ev["type"] == "system" && ev["subtype"] == "init" {
             servers = inventory::from_init(&ev);
         } else if ev["type"] == "result" {
@@ -40,11 +42,36 @@ pub fn parse_stream(raw: &str) -> (Vec<inventory::Server>, Value) {
 
 fn command(model: &str, system: &str, allowed: &[String], denied: &[String]) -> Option<std::process::Command> {
     let mut cmd = claude_command(&find_claude()?);
-    cmd.args(["-p", "--model", model, "--tools", "", "--permission-mode", "dontAsk", "--allowedTools", &allowed.join(","), "--disallowedTools", &denied.join(",")]);
-    cmd.args(["--setting-sources", "", "--settings", "{\"disableAllHooks\": true}", "--no-session-persistence", "--output-format", "stream-json", "--verbose"]);
+    cmd.args([
+        "-p",
+        "--model",
+        model,
+        "--tools",
+        "",
+        "--permission-mode",
+        "dontAsk",
+        "--allowedTools",
+        &allowed.join(","),
+        "--disallowedTools",
+        &denied.join(","),
+    ]);
+    cmd.args([
+        "--setting-sources",
+        "",
+        "--settings",
+        "{\"disableAllHooks\": true}",
+        "--no-session-persistence",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+    ]);
     cmd.args(["--system-prompt", system]);
-    cmd.env("ENABLE_TOOL_SEARCH", "false").env("MCP_CONNECTION_NONBLOCKING", "false");
-    cmd.current_dir(std::env::temp_dir()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+    cmd.env("ENABLE_TOOL_SEARCH", "false")
+        .env("MCP_CONNECTION_NONBLOCKING", "false");
+    cmd.current_dir(std::env::temp_dir())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
     Some(cmd)
 }
 
@@ -74,8 +101,14 @@ pub fn ask(paths: &Paths, a: &Ask) -> Option<Answer> {
         .ok()?;
     let (servers, result) = parse_stream(&String::from_utf8_lossy(&out.stdout));
     let inventory = inventory::save(paths, servers);
-    let output = (result.is_object() && result["is_error"] != json!(true)).then(|| result["structured_output"].clone()).filter(|v| !v.is_null());
-    Some(Answer { inventory, output, result })
+    let output = (result.is_object() && result["is_error"] != json!(true))
+        .then(|| result["structured_output"].clone())
+        .filter(|v| !v.is_null());
+    Some(Answer {
+        inventory,
+        output,
+        result,
+    })
 }
 
 /// The account's servers without a model call: the init event comes before any request, and
@@ -85,7 +118,9 @@ pub fn probe(paths: &Paths, refresh: bool) -> Inventory {
     if !refresh && now() - cached.at < PROBE_TTL {
         return cached;
     }
-    let Some(mut cmd) = command("haiku", "Reply OK.", &[], &[]) else { return cached };
+    let Some(mut cmd) = command("haiku", "Reply OK.", &[], &[]) else {
+        return cached;
+    };
     let Ok(mut child) = cmd.spawn() else { return cached };
     if let Some(mut i) = child.stdin.take() {
         let _ = i.write_all(b"OK"); // dropped here: stdin closes

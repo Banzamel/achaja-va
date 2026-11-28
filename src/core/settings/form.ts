@@ -21,7 +21,18 @@ export function setPhoneMode(mode: PhoneMode): { push: boolean; voice: boolean }
 }
 
 export function newAccount(): AccountForm {
-  return { key: '', name: '', user: '', host: '', port: 993, security: 'ssl', display_name: '', signature: '', password: '', has_password: false };
+  return {
+    key: '',
+    name: '',
+    user: '',
+    host: '',
+    port: 993,
+    security: 'ssl',
+    display_name: '',
+    signature: '',
+    password: '',
+    has_password: false,
+  };
 }
 
 export function portFor(security: string): number {

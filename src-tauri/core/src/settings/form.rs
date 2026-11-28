@@ -107,7 +107,11 @@ pub struct SettingsForm {
 }
 
 fn first_output(cfg: &Config, kind: &str) -> Option<(String, Value)> {
-    cfg.get("voice.outputs")?.as_object()?.iter().find(|(_, v)| v["type"] == kind).map(|(n, v)| (n.clone(), v.clone()))
+    cfg.get("voice.outputs")?
+        .as_object()?
+        .iter()
+        .find(|(_, v)| v["type"] == kind)
+        .map(|(n, v)| (n.clone(), v.clone()))
 }
 
 fn joined(cfg: &Config, path: &str) -> String {
@@ -134,20 +138,30 @@ pub fn load(paths: &Paths, raw: &Value, editing: bool) -> SettingsForm {
             user: s(a, "user"),
             host: s(a, "host"),
             port: a["port"].as_u64().unwrap_or(993) as u16,
-            security: Some(s(a, "security")).filter(|x| !x.is_empty()).unwrap_or_else(|| "ssl".into()),
+            security: Some(s(a, "security"))
+                .filter(|x| !x.is_empty())
+                .unwrap_or_else(|| "ssl".into()),
             display_name: s(a, "display_name"),
             signature: s(a, "signature"),
             password: String::new(),
             has_password: !s(a, "password").is_empty(),
         })
         .collect::<Vec<_>>();
-    let announce = cfg.get("mail.announce").map(|_| cfg.strs("mail.announce")).unwrap_or_else(|| vec!["important".into(), "threat".into()]);
+    let announce = cfg
+        .get("mail.announce")
+        .map(|_| cfg.strs("mail.announce"))
+        .unwrap_or_else(|| vec!["important".into(), "threat".into()]);
     SettingsForm {
         language: cfg.language(),
         model: cfg.str_or("achaja.model", "sonnet"),
         effort: cfg.str_or("achaja.effort", "low"),
         theme: cfg.str_or("app.theme", "auto"),
-        app: AppFlags { update_check: flag("update_check"), update_install_on_quit: flag("update_install_on_quit"), close_to_tray: flag("close_to_tray"), show_console_on_prompt: flag("show_console_on_prompt") },
+        app: AppFlags {
+            update_check: flag("update_check"),
+            update_install_on_quit: flag("update_install_on_quit"),
+            close_to_tray: flag("close_to_tray"),
+            show_console_on_prompt: flag("show_console_on_prompt"),
+        },
         voice: VoiceForm {
             microphone: cfg.str_or("wake.microphone", ""),
             local_device: local.as_ref().map(|(_, v)| s(v, "device")).unwrap_or_default(),
@@ -155,7 +169,9 @@ pub fn load(paths: &Paths, raw: &Value, editing: bool) -> SettingsForm {
             cast_enabled: cast.is_some(),
             cast_name: cast.as_ref().map(|(_, v)| s(v, "name")).unwrap_or_default(),
             cast_host: cast.as_ref().map(|(_, v)| s(v, "host")).unwrap_or_default(),
-            default_cast: cast.as_ref().is_some_and(|(n, _)| cfg.str_or("voice.default_output", "") == *n),
+            default_cast: cast
+                .as_ref()
+                .is_some_and(|(n, _)| cfg.str_or("voice.default_output", "") == *n),
         },
         project_roots: cfg.strs("agents.project_roots"),
         ha: HaForm {

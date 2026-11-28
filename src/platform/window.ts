@@ -61,7 +61,10 @@ export async function setFullscreen(on: boolean) {
 }
 
 export async function pickImage(): Promise<string | null> {
-  const picked = await open({ multiple: false, filters: [{ name: 'Obraz', extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp'] }] });
+  const picked = await open({
+    multiple: false,
+    filters: [{ name: 'Obraz', extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp'] }],
+  });
   return typeof picked === 'string' ? picked : null;
 }
 

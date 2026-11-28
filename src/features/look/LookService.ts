@@ -2,7 +2,14 @@
 // once per change of its stamp) and where it goes so it lines up with the desktop behind the
 // window. Re-checked every minute (a new wallpaper) and whenever the window moves or resizes.
 import { backdropBox, uiScale, type Look } from '../../core/look/look.ts';
-import { commands, insideTauri, isFullscreen, onWindowPlace, setPageZoom, windowGeometry } from '../../platform/index.ts';
+import {
+  commands,
+  insideTauri,
+  isFullscreen,
+  onWindowPlace,
+  setPageZoom,
+  windowGeometry,
+} from '../../platform/index.ts';
 import { Store } from '../../shared/lib/Store.ts';
 
 export interface LookState {

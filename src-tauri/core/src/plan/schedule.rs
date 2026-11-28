@@ -13,8 +13,13 @@ fn err(text: &str) -> AppError {
 
 pub fn hhmm(text: &str) -> Result<(u32, u32)> {
     let t = text.trim();
-    let (h, m) = t.split_once([':', '.']).ok_or_else(|| err(&format!("Godzina w formacie GG:MM (jest: '{text}').")))?;
-    let (h, m): (u32, u32) = (h.parse().map_err(|_| err("Godzina w formacie GG:MM."))?, m.parse().map_err(|_| err("Godzina w formacie GG:MM."))?);
+    let (h, m) = t
+        .split_once([':', '.'])
+        .ok_or_else(|| err(&format!("Godzina w formacie GG:MM (jest: '{text}').")))?;
+    let (h, m): (u32, u32) = (
+        h.parse().map_err(|_| err("Godzina w formacie GG:MM."))?,
+        m.parse().map_err(|_| err("Godzina w formacie GG:MM."))?,
+    );
     if h > 23 || m > 59 || t.split_once([':', '.']).map_or(true, |(_, mm)| mm.len() != 2) {
         return Err(err(&format!("Godzina w formacie GG:MM (jest: '{text}').")));
     }
@@ -54,11 +59,37 @@ pub struct When {
 }
 
 fn day_index(word: &str) -> Option<u32> {
-    let key: String = word.to_lowercase().replace('ś', "s").replace('ą', "a").replace('ę', "e").chars().take(3).collect();
+    let key: String = word
+        .to_lowercase()
+        .replace('ś', "s")
+        .replace('ą', "a")
+        .replace('ę', "e")
+        .chars()
+        .take(3)
+        .collect();
     let key = key.trim_end_matches('.');
     let table = [
-        ("pon", 0), ("pn", 0), ("mon", 0), ("wt", 1), ("wto", 1), ("tue", 1), ("sr", 2), ("sro", 2), ("wed", 2), ("czw", 3),
-        ("thu", 3), ("pt", 4), ("pia", 4), ("fri", 4), ("sob", 5), ("so", 5), ("sat", 5), ("nd", 6), ("nie", 6), ("ndz", 6), ("sun", 6),
+        ("pon", 0),
+        ("pn", 0),
+        ("mon", 0),
+        ("wt", 1),
+        ("wto", 1),
+        ("tue", 1),
+        ("sr", 2),
+        ("sro", 2),
+        ("wed", 2),
+        ("czw", 3),
+        ("thu", 3),
+        ("pt", 4),
+        ("pia", 4),
+        ("fri", 4),
+        ("sob", 5),
+        ("so", 5),
+        ("sat", 5),
+        ("nd", 6),
+        ("nie", 6),
+        ("ndz", 6),
+        ("sun", 6),
     ];
     let find = |k: &str| table.iter().find(|(n, _)| *n == k).map(|(_, i)| *i);
     find(key).or_else(|| find(&key.chars().take(2).collect::<String>()))
@@ -69,7 +100,17 @@ pub fn parse_when(w: &When, now: NaiveDateTime) -> Result<(NaiveDateTime, Option
     if let Some(spec) = &w.in_ {
         let s = spec.to_lowercase();
         let re = regex::Regex::new(r"(\d+)\s*([dhm])")?;
-        let secs: i64 = re.captures_iter(&s).map(|c| c[1].parse::<i64>().unwrap_or(0) * match &c[2] { "d" => 86400, "h" => 3600, _ => 60 }).sum();
+        let secs: i64 = re
+            .captures_iter(&s)
+            .map(|c| {
+                c[1].parse::<i64>().unwrap_or(0)
+                    * match &c[2] {
+                        "d" => 86400,
+                        "h" => 3600,
+                        _ => 60,
+                    }
+            })
+            .sum();
         let rest = regex::Regex::new(r"[\d\sdhm]")?.replace_all(&s, "");
         if secs == 0 || !rest.is_empty() {
             return Err(err("--in w formacie 30m, 2h, 1d albo 1h30m."));
@@ -83,7 +124,8 @@ pub fn parse_when(w: &When, now: NaiveDateTime) -> Result<(NaiveDateTime, Option
             let cand = at(now, h, m);
             return Ok((if cand > now { cand } else { cand + Duration::days(1) }, None));
         }
-        let parsed = NaiveDateTime::parse_from_str(&t.replace('T', " "), "%Y-%m-%d %H:%M").map_err(|_| err("--at w formacie GG:MM albo 'RRRR-MM-DD GG:MM'."))?;
+        let parsed = NaiveDateTime::parse_from_str(&t.replace('T', " "), "%Y-%m-%d %H:%M")
+            .map_err(|_| err("--at w formacie GG:MM albo 'RRRR-MM-DD GG:MM'."))?;
         return Ok((parsed, None));
     }
     let repeat = if let Some(c) = &w.daily {
@@ -104,7 +146,9 @@ pub fn parse_when(w: &When, now: NaiveDateTime) -> Result<(NaiveDateTime, Option
 }
 
 pub fn describe_repeat(repeat: Option<&str>) -> String {
-    let Some(repeat) = repeat else { return "jednorazowo".into() };
+    let Some(repeat) = repeat else {
+        return "jednorazowo".into();
+    };
     let (kind, spec) = repeat.split_once(' ').unwrap_or((repeat, ""));
     match kind {
         "weekly" => {
@@ -118,11 +162,19 @@ pub fn describe_repeat(repeat: Option<&str>) -> String {
 }
 
 pub fn to_ts(t: NaiveDateTime) -> f64 {
-    Local.from_local_datetime(&t).earliest().map(|d| d.timestamp() as f64).unwrap_or(0.0)
+    Local
+        .from_local_datetime(&t)
+        .earliest()
+        .map(|d| d.timestamp() as f64)
+        .unwrap_or(0.0)
 }
 
 pub fn from_ts(ts: f64) -> NaiveDateTime {
-    Local.timestamp_opt(ts as i64, 0).earliest().map(|d| d.naive_local()).unwrap_or_default()
+    Local
+        .timestamp_opt(ts as i64, 0)
+        .earliest()
+        .map(|d| d.naive_local())
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -136,10 +188,22 @@ mod tests {
     #[test]
     fn repeats() {
         // 2026-11-06 is a Friday
-        assert_eq!(next_time("daily 08:00", t("2026-11-06 09:00")).unwrap(), t("2026-11-07 08:00"));
-        assert_eq!(next_time("weekdays 08:00", t("2026-11-06 09:00")).unwrap(), t("2026-11-09 08:00"));
-        assert_eq!(next_time("weekly 4 16:00", t("2026-11-06 15:00")).unwrap(), t("2026-11-06 16:00"));
-        assert_eq!(next_time("weekly 4 16:00", t("2026-11-06 17:00")).unwrap(), t("2026-11-13 16:00"));
+        assert_eq!(
+            next_time("daily 08:00", t("2026-11-06 09:00")).unwrap(),
+            t("2026-11-07 08:00")
+        );
+        assert_eq!(
+            next_time("weekdays 08:00", t("2026-11-06 09:00")).unwrap(),
+            t("2026-11-09 08:00")
+        );
+        assert_eq!(
+            next_time("weekly 4 16:00", t("2026-11-06 15:00")).unwrap(),
+            t("2026-11-06 16:00")
+        );
+        assert_eq!(
+            next_time("weekly 4 16:00", t("2026-11-06 17:00")).unwrap(),
+            t("2026-11-13 16:00")
+        );
     }
 
     #[test]
@@ -152,8 +216,21 @@ mod tests {
         };
         assert_eq!(w(|x| x.in_ = Some("1h30m".into())).0, t("2026-11-06 16:30"));
         assert_eq!(w(|x| x.at = Some("14:00".into())).0, t("2026-11-07 14:00"));
-        assert_eq!(w(|x| x.weekly = Some("pt 16:00".into())).1.as_deref(), Some("weekly 4 16:00"));
-        assert_eq!(w(|x| x.weekly = Some("środa 9:30".into())).1.as_deref(), Some("weekly 2 09:30"));
-        assert!(parse_when(&When { in_: Some("soon".into()), ..Default::default() }, now).is_err());
+        assert_eq!(
+            w(|x| x.weekly = Some("pt 16:00".into())).1.as_deref(),
+            Some("weekly 4 16:00")
+        );
+        assert_eq!(
+            w(|x| x.weekly = Some("środa 9:30".into())).1.as_deref(),
+            Some("weekly 2 09:30")
+        );
+        assert!(parse_when(
+            &When {
+                in_: Some("soon".into()),
+                ..Default::default()
+            },
+            now
+        )
+        .is_err());
     }
 }

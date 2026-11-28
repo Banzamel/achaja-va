@@ -50,17 +50,35 @@ impl Tokens {
     /// The API's `usage` object (transcript lines, the `usage` of a `claude -p` result).
     pub fn from_usage(u: &Value) -> Tokens {
         let split = &u["cache_creation"];
-        let (m5, h1) = (n(split, "ephemeral_5m_input_tokens"), n(split, "ephemeral_1h_input_tokens"));
+        let (m5, h1) = (
+            n(split, "ephemeral_5m_input_tokens"),
+            n(split, "ephemeral_1h_input_tokens"),
+        );
         // without the split every cache write counts as the cheaper five-minute one
         let rest = n(u, "cache_creation_input_tokens").saturating_sub(m5 + h1);
-        Tokens { input: n(u, "input_tokens"), output: n(u, "output_tokens"), cache_read: n(u, "cache_read_input_tokens"), cache_5m: m5 + rest, cache_1h: h1 }
+        Tokens {
+            input: n(u, "input_tokens"),
+            output: n(u, "output_tokens"),
+            cache_read: n(u, "cache_read_input_tokens"),
+            cache_5m: m5 + rest,
+            cache_1h: h1,
+        }
     }
 
     /// One model's entry of `modelUsage` in a `claude -p` result (camelCase).
     pub fn from_model_usage(u: &Value) -> Tokens {
-        let (m5, h1) = (n(u, "cacheCreationEphemeral5mInputTokens"), n(u, "cacheCreationEphemeral1hInputTokens"));
+        let (m5, h1) = (
+            n(u, "cacheCreationEphemeral5mInputTokens"),
+            n(u, "cacheCreationEphemeral1hInputTokens"),
+        );
         let rest = n(u, "cacheCreationInputTokens").saturating_sub(m5 + h1);
-        Tokens { input: n(u, "inputTokens"), output: n(u, "outputTokens"), cache_read: n(u, "cacheReadInputTokens"), cache_5m: m5 + rest, cache_1h: h1 }
+        Tokens {
+            input: n(u, "inputTokens"),
+            output: n(u, "outputTokens"),
+            cache_read: n(u, "cacheReadInputTokens"),
+            cache_5m: m5 + rest,
+            cache_1h: h1,
+        }
     }
 }
 
@@ -73,11 +91,32 @@ mod tests {
     fn reads_both_usage_shapes() {
         let api = json!({"input_tokens": 2, "output_tokens": 200, "cache_read_input_tokens": 30, "cache_creation_input_tokens": 50,
             "cache_creation": {"ephemeral_1h_input_tokens": 40, "ephemeral_5m_input_tokens": 0}});
-        assert_eq!(Tokens::from_usage(&api), Tokens { input: 2, output: 200, cache_read: 30, cache_5m: 10, cache_1h: 40 });
+        assert_eq!(
+            Tokens::from_usage(&api),
+            Tokens {
+                input: 2,
+                output: 200,
+                cache_read: 30,
+                cache_5m: 10,
+                cache_1h: 40
+            }
+        );
         let model = json!({"inputTokens": 1, "outputTokens": 4, "cacheReadInputTokens": 5, "cacheCreationInputTokens": 7, "cacheCreationEphemeral1hInputTokens": 7});
         let mut t = Tokens::from_model_usage(&model);
-        assert_eq!(t, Tokens { input: 1, output: 4, cache_read: 5, cache_5m: 0, cache_1h: 7 });
-        t.add(&Tokens { input: 1, ..Default::default() });
+        assert_eq!(
+            t,
+            Tokens {
+                input: 1,
+                output: 4,
+                cache_read: 5,
+                cache_5m: 0,
+                cache_1h: 7
+            }
+        );
+        t.add(&Tokens {
+            input: 1,
+            ..Default::default()
+        });
         assert_eq!(t.total(), 18);
     }
 }

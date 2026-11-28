@@ -38,10 +38,7 @@ pub enum NewsCmd {
     /// Godzina porannego przegladu: HH:MM albo off
     Morning { at: String },
     /// Wazne kanaly Slacka: list | add <kanal> | remove <kanal>
-    Channels {
-        action: String,
-        name: Option<String>,
-    },
+    Channels { action: String, name: Option<String> },
 }
 
 #[derive(Debug, Clone)]
@@ -85,18 +82,31 @@ pub fn settings(cfg: &Config) -> Settings {
 fn channels_cmd(paths: &Paths, action: &str, name: Option<String>) -> Result<()> {
     let mut raw = crate::config::load_raw(paths)?;
     let mut list = Config::new(raw.clone()).strs("news.slack_channels");
-    let name = name.map(|n| crate::settings::news_form::channels(&n)).unwrap_or_default();
+    let name = name
+        .map(|n| crate::settings::news_form::channels(&n))
+        .unwrap_or_default();
     match action {
         "add" => list.extend(name.into_iter().filter(|n| !list.contains(n)).collect::<Vec<_>>()),
         "remove" => list.retain(|c| !name.contains(c)),
         "list" => {}
-        _ => return Err(crate::error::AppError::msg("Uzyj: achaja news channels list | add <kanal> | remove <kanal>")),
+        _ => {
+            return Err(crate::error::AppError::msg(
+                "Uzyj: achaja news channels list | add <kanal> | remove <kanal>",
+            ))
+        }
     }
     if action != "list" {
         raw["news"]["slack_channels"] = serde_json::json!(list);
         crate::config::save_raw(paths, &raw)?;
     }
-    println!("Wazne kanaly Slacka: {}", if list.is_empty() { "(brak)".to_string() } else { list.iter().map(|c| format!("#{c}")).collect::<Vec<_>>().join(", ") });
+    println!(
+        "Wazne kanaly Slacka: {}",
+        if list.is_empty() {
+            "(brak)".to_string()
+        } else {
+            list.iter().map(|c| format!("#{c}")).collect::<Vec<_>>().join(", ")
+        }
+    );
     Ok(())
 }
 

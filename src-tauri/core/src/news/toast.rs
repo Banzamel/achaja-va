@@ -9,8 +9,16 @@ pub fn show(alert: &Value) {
     use tauri_winrt_notification::{Duration, Toast};
     let title = alert["title"].as_str().unwrap_or("Achaja");
     let text = alert["text"].as_str().unwrap_or("");
-    let app_id = if cfg!(debug_assertions) || std::env::var_os("ACHAJA_RESOURCES").is_some() { Toast::POWERSHELL_APP_ID } else { "pl.banzamel.achaja" };
-    let _ = Toast::new(app_id).title(title).text1(text).duration(Duration::Short).show();
+    let app_id = if cfg!(debug_assertions) || std::env::var_os("ACHAJA_RESOURCES").is_some() {
+        Toast::POWERSHELL_APP_ID
+    } else {
+        "pl.banzamel.achaja"
+    };
+    let _ = Toast::new(app_id)
+        .title(title)
+        .text1(text)
+        .duration(Duration::Short)
+        .show();
 }
 
 #[cfg(not(windows))]

@@ -18,7 +18,12 @@ fn http(name: &str) -> LocalServer {
         name: name.into(),
         kind: "http".into(),
         url: "https://mcp.example/api".into(),
-        headers: vec![Pair { key: "X-Api-Key".into(), value: "k-123".into(), secret: true, has_value: false }],
+        headers: vec![Pair {
+            key: "X-Api-Key".into(),
+            value: "k-123".into(),
+            secret: true,
+            has_value: false,
+        }],
         enabled: true,
         ..LocalServer::default()
     }
@@ -31,11 +36,16 @@ fn keeps_other_servers_and_hides_secrets() {
     save(&p, &http("tools"), None).unwrap();
     let raw = read_value(&p.mcp());
     assert_eq!(raw["mcpServers"]["home-assistant"]["timeout"], 5);
-    assert_eq!(raw["mcpServers"]["tools"]["headers"]["X-Api-Key"], "${ACHAJA_MCP_TOOLS_X_API_KEY}");
+    assert_eq!(
+        raw["mcpServers"]["tools"]["headers"]["X-Api-Key"],
+        "${ACHAJA_MCP_TOOLS_X_API_KEY}"
+    );
     assert!(!std::fs::read_to_string(p.mcp()).unwrap().contains("k-123"));
     let servers = list(&p);
     let tools = servers.iter().find(|s| s.name == "tools").unwrap();
-    assert!(tools.enabled && tools.headers[0].secret && tools.headers[0].has_value && tools.headers[0].value.is_empty());
+    assert!(
+        tools.enabled && tools.headers[0].secret && tools.headers[0].has_value && tools.headers[0].value.is_empty()
+    );
     let ha = servers.iter().find(|s| s.name == "home-assistant").unwrap();
     assert_eq!(ha.headers[0].value, "Bearer ${HA_TOKEN}");
     assert!(!ha.enabled, "not in enabledMcpjsonServers");

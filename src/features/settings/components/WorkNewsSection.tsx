@@ -36,19 +36,36 @@ export function WorkNewsSection({ data }: { data: Integrations | null }) {
           </SetRow>
           {slack && n.slack ? (
             <SetRow label={t('not.channels')} hint={t('not.channels_hint')}>
-              <input className="input" value={n.slack_channels} placeholder="dev, wdrozenia" aria-label={t('not.channels')} onChange={(e) => set({ slack_channels: e.target.value })} />
+              <input
+                className="input"
+                value={n.slack_channels}
+                placeholder="dev, wdrozenia"
+                aria-label={t('not.channels')}
+                onChange={(e) => set({ slack_channels: e.target.value })}
+              />
             </SetRow>
           ) : null}
           <SetRow label={t('not.speak_here')}>{toggle(t('not.speak_here'), n.voice, (voice) => set({ voice }))}</SetRow>
           <SetRow label={t('not.morning')} hint={t('not.morning_hint')}>
             <div className="set-inline">
-              <input className="input time" value={n.morning_at} aria-label={t('int.morning_at')} onChange={(e) => set({ morning_at: e.target.value })} />
+              <input
+                className="input time"
+                value={n.morning_at}
+                aria-label={t('int.morning_at')}
+                onChange={(e) => set({ morning_at: e.target.value })}
+              />
               {toggle(t('not.morning'), n.morning, (morning) => set({ morning }))}
             </div>
           </SetRow>
           <SetRow label={t('not.work_hours')} hint={t('adv.work_hint')}>
             <div className="set-inline">
-              <input className="input range" value={n.work_hours} placeholder="07:00-19:00" aria-label={t('not.work_hours')} onChange={(e) => set({ work_hours: e.target.value })} />
+              <input
+                className="input range"
+                value={n.work_hours}
+                placeholder="07:00-19:00"
+                aria-label={t('not.work_hours')}
+                onChange={(e) => set({ work_hours: e.target.value })}
+              />
               <span className="muted small">{t('not.weekdays')}</span>
               {toggle(t('not.weekdays'), n.work_days_only, (work_days_only) => set({ work_days_only }))}
             </div>

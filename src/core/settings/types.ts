@@ -21,8 +21,21 @@ export interface SettingsForm {
   model: string;
   effort: string;
   theme: string;
-  app: { update_check: boolean; update_install_on_quit: boolean; close_to_tray: boolean; show_console_on_prompt: boolean };
-  voice: { microphone: string; local_device: string; rate: string; cast_enabled: boolean; cast_name: string; cast_host: string; default_cast: boolean };
+  app: {
+    update_check: boolean;
+    update_install_on_quit: boolean;
+    close_to_tray: boolean;
+    show_console_on_prompt: boolean;
+  };
+  voice: {
+    microphone: string;
+    local_device: string;
+    rate: string;
+    cast_enabled: boolean;
+    cast_name: string;
+    cast_host: string;
+    default_cast: boolean;
+  };
   project_roots: string[];
   ha: {
     enabled: boolean;
@@ -88,7 +101,6 @@ export interface NewsForm {
 }
 
 export type PageKey = 'general' | 'integrations' | 'notifications' | 'summary';
-
 
 export const LANGUAGES: Record<string, string> = { pl: 'polski', en: 'English' };
 export const MODELS = ['sonnet', 'opus', 'haiku'];

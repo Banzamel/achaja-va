@@ -48,7 +48,11 @@ impl Entry {
 
     /// The model that wrote the most (the one a run is named by in the statistics).
     pub fn main_model(&self) -> &str {
-        self.models.iter().max_by_key(|(_, t)| t.output).map(|(m, _)| m.as_str()).unwrap_or("")
+        self.models
+            .iter()
+            .max_by_key(|(_, t)| t.output)
+            .map(|(m, _)| m.as_str())
+            .unwrap_or("")
     }
 
     /// From the final result of `claude -p --output-format json|stream-json`.
@@ -83,7 +87,10 @@ pub fn append(paths: &Paths, entry: &Entry) {
         let _ = append_line(&file, &line);
     }
     if std::fs::metadata(&file).map(|m| m.len()).unwrap_or(0) > MAX_BYTES {
-        let keep: Vec<String> = read(paths, now() - KEEP_DAYS * 86400.0).iter().filter_map(|e| serde_json::to_string(e).ok()).collect();
+        let keep: Vec<String> = read(paths, now() - KEEP_DAYS * 86400.0)
+            .iter()
+            .filter_map(|e| serde_json::to_string(e).ok())
+            .collect();
         let _ = write_text(&file, &(keep.join("\n") + "\n"));
     }
 }
@@ -91,7 +98,10 @@ pub fn append(paths: &Paths, entry: &Entry) {
 /// Entries from `since` on (a broken line is skipped).
 pub fn read(paths: &Paths, since: f64) -> Vec<Entry> {
     let text = crate::json::read_text(&paths.state_file(FILE)).unwrap_or_default();
-    text.lines().filter_map(|l| serde_json::from_str::<Entry>(l).ok()).filter(|e| e.at >= since).collect()
+    text.lines()
+        .filter_map(|l| serde_json::from_str::<Entry>(l).ok())
+        .filter(|e| e.at >= since)
+        .collect()
 }
 
 #[cfg(test)]
@@ -114,7 +124,13 @@ mod tests {
         // the time may differ in the last bits: serde_json parses floats fast, not bit-exact
         assert_eq!(back.len(), 1);
         assert!((back[0].at - e.at).abs() < 1e-3);
-        assert_eq!(Entry { at: e.at, ..back[0].clone() }, e);
+        assert_eq!(
+            Entry {
+                at: e.at,
+                ..back[0].clone()
+            },
+            e
+        );
         assert!(read(&paths, now() + 10.0).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }

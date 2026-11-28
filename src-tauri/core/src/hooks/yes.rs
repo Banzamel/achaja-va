@@ -10,11 +10,43 @@ use crate::text::fold;
 pub const SCHEDULED: &str = "[ZAPLANOWANE]";
 
 const YES: &[&str] = &[
-    "tak", "yes", "potwierdzam", "zgoda", "zgadzam", "dawaj", "jasne", "oczywiscie", "ok", "okej", "okay", "dobrze", "rob",
-    "zrob", "wyslij", "usun", "smialo", "sure", "confirm", "confirmed", "yep", "yeah", "go", "proceed", "send", "delete",
-    "do", "wypchnij", "push", "otworz", "zamknij", "instaluj", "zainstaluj",
+    "tak",
+    "yes",
+    "potwierdzam",
+    "zgoda",
+    "zgadzam",
+    "dawaj",
+    "jasne",
+    "oczywiscie",
+    "ok",
+    "okej",
+    "okay",
+    "dobrze",
+    "rob",
+    "zrob",
+    "wyslij",
+    "usun",
+    "smialo",
+    "sure",
+    "confirm",
+    "confirmed",
+    "yep",
+    "yeah",
+    "go",
+    "proceed",
+    "send",
+    "delete",
+    "do",
+    "wypchnij",
+    "push",
+    "otworz",
+    "zamknij",
+    "instaluj",
+    "zainstaluj",
 ];
-const NO: &[&str] = &["nie", "no", "not", "dont", "stop", "anuluj", "cancel", "czekaj", "wait", "nigdy", "never"];
+const NO: &[&str] = &[
+    "nie", "no", "not", "dont", "stop", "anuluj", "cancel", "czekaj", "wait", "nigdy", "never",
+];
 
 /// `ends`: the end words ("wykonaj") that may close a dictated prompt.
 pub fn is_yes(prompt: &str, ends: &[String]) -> bool {
@@ -30,11 +62,16 @@ pub fn is_yes(prompt: &str, ends: &[String]) -> bool {
             text = re.replace(text.trim(), "").into_owned();
         }
     }
-    let Some(re) = WORDS.get_or_init(|| Regex::new("[a-z]+").ok()).as_ref() else { return false };
+    let Some(re) = WORDS.get_or_init(|| Regex::new("[a-z]+").ok()).as_ref() else {
+        return false;
+    };
     let cleaned = text.replace('\'', "");
     let mut words: Vec<&str> = re.find_iter(&cleaned).map(|m| m.as_str()).collect();
     // Polish "no tak", "no dobrze"
-    if words.len() > 1 && ["no", "noo"].contains(&words[0]) && ["tak", "dobrze", "jasne", "dawaj", "okej", "ok"].contains(&words[1]) {
+    if words.len() > 1
+        && ["no", "noo"].contains(&words[0])
+        && ["tak", "dobrze", "jasne", "dawaj", "okej", "ok"].contains(&words[1])
+    {
         words.remove(0);
     }
     if words.is_empty() || words.len() > 12 || words.iter().any(|w| NO.contains(w)) {

@@ -21,7 +21,10 @@ pub fn block_on<T, F: Future<Output = Result<T>>>(fut: F) -> Result<T> {
 
 /// The multi-threaded runtime of a long-running command (mail watcher, phone alerts).
 pub fn multi_thread() -> Result<tokio::runtime::Runtime> {
-    tokio::runtime::Builder::new_multi_thread().enable_all().build().map_err(AppError::Io)
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(AppError::Io)
 }
 
 /// rustls needs one process-wide crypto provider; ring is the only one compiled in.

@@ -11,12 +11,17 @@ use crate::error::Result;
 use crate::json::{read_text, write_text};
 
 pub fn user_home() -> PathBuf {
-    std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_default()
+    std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map(PathBuf::from)
+        .unwrap_or_default()
 }
 
 /// ~/.claude (or CLAUDE_CONFIG_DIR).
 pub fn claude_home() -> PathBuf {
-    std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from).unwrap_or_else(|| user_home().join(".claude"))
+    std::env::var_os("CLAUDE_CONFIG_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| user_home().join(".claude"))
 }
 
 /// ~/.claude.json (inside CLAUDE_CONFIG_DIR when that is set).

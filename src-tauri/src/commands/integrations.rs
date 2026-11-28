@@ -27,8 +27,15 @@ pub struct Integrations {
 #[tauri::command]
 pub async fn integrations(st: St<'_>, refresh: bool) -> Result<Integrations> {
     let paths = st.paths.clone();
-    let inventory = tauri::async_runtime::spawn_blocking(move || probe(&paths, refresh)).await.map_err(|e| AppError::msg(e.to_string()))?;
-    Ok(Integrations { inventory, local: local::list(&st.paths), disabled: achaja_core::connectors::switch::disabled(&st.paths.data), connect_url: known::CONNECT_URL })
+    let inventory = tauri::async_runtime::spawn_blocking(move || probe(&paths, refresh))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?;
+    Ok(Integrations {
+        inventory,
+        local: local::list(&st.paths),
+        disabled: achaja_core::connectors::switch::disabled(&st.paths.data),
+        connect_url: known::CONNECT_URL,
+    })
 }
 
 #[tauri::command]

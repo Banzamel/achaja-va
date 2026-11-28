@@ -49,9 +49,7 @@ impl Config {
     /// A list of strings; a single string counts as a one-element list.
     pub fn strs(&self, path: &str) -> Vec<String> {
         match self.get(path) {
-            Some(Value::Array(items)) => {
-                items.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()
-            }
+            Some(Value::Array(items)) => items.iter().filter_map(|v| v.as_str().map(str::to_string)).collect(),
             Some(Value::String(s)) if !s.is_empty() => vec![s.clone()],
             _ => Vec::new(),
         }
@@ -59,7 +57,10 @@ impl Config {
 
     /// The first word of a list (e.g. the first end word), or the default.
     pub fn first(&self, path: &str, default: &str) -> String {
-        self.strs(path).into_iter().next().unwrap_or_else(|| default.to_string())
+        self.strs(path)
+            .into_iter()
+            .next()
+            .unwrap_or_else(|| default.to_string())
     }
 
     pub fn language(&self) -> String {

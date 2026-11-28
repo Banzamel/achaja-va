@@ -6,7 +6,10 @@ import { INITIAL_WINDOW_STATE, sameWindowState, watchWindow } from './windowStat
 
 export function useWindowState(frame: WindowFrame): WindowState {
   const [state, setState] = useState(INITIAL_WINDOW_STATE);
-  useEffect(() => watchWindow(frame, (next) => setState((prev) => (sameWindowState(prev, next) ? prev : next))), [frame]);
+  useEffect(
+    () => watchWindow(frame, (next) => setState((prev) => (sameWindowState(prev, next) ? prev : next))),
+    [frame],
+  );
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.windowBorder = state.border;

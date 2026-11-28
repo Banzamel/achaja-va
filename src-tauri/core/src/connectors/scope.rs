@@ -23,7 +23,11 @@ pub fn scope_of(inv: &Inventory, parts: &[Part]) -> Scope {
         let one = scope(inv, key, *only);
         allowed.extend(one.allowed);
         // the other connectors of this run are not "other servers"
-        denied.extend(one.denied.into_iter().filter(|d| !inv.servers.iter().any(|s| keys.contains(&s.known.as_deref().unwrap_or("")) && *d == s.prefix.trim_end_matches('_'))));
+        denied.extend(one.denied.into_iter().filter(|d| {
+            !inv.servers
+                .iter()
+                .any(|s| keys.contains(&s.known.as_deref().unwrap_or("")) && *d == s.prefix.trim_end_matches('_'))
+        }));
     }
     denied.sort();
     denied.dedup();
@@ -48,7 +52,12 @@ pub fn scope(inv: &Inventory, key: &str, only: Option<&[&str]>) -> Scope {
     if allowed.is_empty() {
         // not reported yet: the known reading tools under the server's usual name
         let k = known::get(key);
-        let prefixes: Vec<String> = if mine.is_empty() { k.map(|k| vec![prefix_of(&format!("claude.ai {}", fallback_name(k.key)))]).unwrap_or_default() } else { mine.iter().map(|s| s.prefix.clone()).collect() };
+        let prefixes: Vec<String> = if mine.is_empty() {
+            k.map(|k| vec![prefix_of(&format!("claude.ai {}", fallback_name(k.key)))])
+                .unwrap_or_default()
+        } else {
+            mine.iter().map(|s| s.prefix.clone()).collect()
+        };
         for p in &prefixes {
             for t in k.map_or(&[][..], |k| k.fallback).iter().filter(|t| wanted(t)) {
                 allowed.push(format!("{p}{t}"));
@@ -78,31 +87,67 @@ mod tests {
     use crate::connectors::inventory::Server;
 
     fn server(name: &str, tools: &[&str]) -> Server {
-        Server { name: name.into(), status: "connected".into(), prefix: prefix_of(name), tools: tools.iter().map(|t| t.to_string()).collect(), known: known::key_of(name).map(str::to_string), claude_ai: true }
+        Server {
+            name: name.into(),
+            status: "connected".into(),
+            prefix: prefix_of(name),
+            tools: tools.iter().map(|t| t.to_string()).collect(),
+            known: known::key_of(name).map(str::to_string),
+            claude_ai: true,
+        }
     }
 
     #[test]
     fn reading_tools_of_one_connector_only() {
-        let inv = Inventory { at: 1.0, servers: vec![server("claude.ai Slack", &["slack_read_channel", "slack_send_message"]), server("claude.ai Gmail", &["search_threads"])] };
+        let inv = Inventory {
+            at: 1.0,
+            servers: vec![
+                server("claude.ai Slack", &["slack_read_channel", "slack_send_message"]),
+                server("claude.ai Gmail", &["search_threads"]),
+            ],
+        };
         let s = scope(&inv, "slack", None);
         assert_eq!(s.allowed, vec!["mcp__claude_ai_Slack__slack_read_channel"]);
-        assert!(s.denied.contains(&"mcp__claude_ai_Slack__slack_send_message".to_string()));
+        assert!(s
+            .denied
+            .contains(&"mcp__claude_ai_Slack__slack_send_message".to_string()));
         assert!(s.denied.contains(&"mcp__claude_ai_Gmail".to_string()));
     }
 
     #[test]
     fn two_connectors_in_one_run() {
-        let inv = Inventory { at: 1.0, servers: vec![server("claude.ai Slack", &["slack_read_channel", "slack_send_message"]), server("claude.ai Atlassian MCP", &["getJiraIssue", "createJiraIssue"]), server("claude.ai Gmail", &["search_threads"])] };
+        let inv = Inventory {
+            at: 1.0,
+            servers: vec![
+                server("claude.ai Slack", &["slack_read_channel", "slack_send_message"]),
+                server("claude.ai Atlassian MCP", &["getJiraIssue", "createJiraIssue"]),
+                server("claude.ai Gmail", &["search_threads"]),
+            ],
+        };
         let s = scope_of(&inv, &[("slack", None), ("atlassian", Some(&["getJiraIssue"]))]);
-        assert_eq!(s.allowed, vec!["mcp__claude_ai_Slack__slack_read_channel", "mcp__claude_ai_Atlassian_MCP__getJiraIssue"]);
+        assert_eq!(
+            s.allowed,
+            vec![
+                "mcp__claude_ai_Slack__slack_read_channel",
+                "mcp__claude_ai_Atlassian_MCP__getJiraIssue"
+            ]
+        );
         assert!(s.denied.contains(&"mcp__claude_ai_Gmail".to_string()));
         assert!(!s.denied.contains(&"mcp__claude_ai_Slack".to_string()));
-        assert!(s.denied.contains(&"mcp__claude_ai_Atlassian_MCP__createJiraIssue".to_string()));
+        assert!(s
+            .denied
+            .contains(&"mcp__claude_ai_Atlassian_MCP__createJiraIssue".to_string()));
     }
 
     #[test]
     fn falls_back_before_the_first_report() {
         let s = scope(&Inventory::default(), "gmail", Some(&["search_threads", "get_thread"]));
-        assert_eq!(s.allowed, vec!["mcp__claude_ai_Gmail__search_threads", "mcp__claude_ai_Gmail__get_thread"]);
+        assert_eq!(
+            s.allowed,
+            vec![
+                "mcp__claude_ai_Gmail__search_threads",
+                "mcp__claude_ai_Gmail__get_thread"
+            ]
+        );
     }
 }

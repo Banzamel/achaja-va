@@ -40,7 +40,12 @@ mod tests {
     #[test]
     #[ignore]
     fn edge_service_returns_mp3() {
-        let mp3 = crate::runtime::block_on(super::synthesize("Dzień dobry, tu Achaja.", "pl-PL-ZofiaNeural", "+15%")).unwrap();
+        let mp3 = crate::runtime::block_on(super::synthesize(
+            "Dzień dobry, tu Achaja.",
+            "pl-PL-ZofiaNeural",
+            "+15%",
+        ))
+        .unwrap();
         assert!(mp3.len() > 2000, "{} bytes", mp3.len());
         assert!(mp3[0] == 0xFF || &mp3[..3] == b"ID3");
     }

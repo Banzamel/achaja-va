@@ -14,6 +14,9 @@ RUN curl -fsSL https://raw.githubusercontent.com/kichik/nsis/v311/Include/Win/Re
 RUN rustup target add x86_64-pc-windows-msvc \
  && cargo install --locked cargo-xwin
 
+# The formatter and linter for `npm run fmt` and the build's format check.
+RUN rustup component add rustfmt clippy
+
 ENV CARGO_TARGET_DIR=/target \
     XWIN_CACHE_DIR=/xwin
 WORKDIR /app

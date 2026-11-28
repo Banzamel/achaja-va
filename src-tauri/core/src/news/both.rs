@@ -40,18 +40,38 @@ pub fn prompt(s: &Settings, jira_since: f64, cloud_id: &str, slack_since: f64, s
     format!("JIRA: {}\n\nSLACK: {}\n\nReturn the JSON with both lists (an empty list when there is nothing); my open Jira issues go to \"jira_open\".", jira::task(jira_since, cloud_id), slack::task(s, slack_since, seen))
 }
 
-pub fn fetch(paths: &Paths, s: &Settings, lang: &str, jira_since: f64, cloud_id: &str, slack_since: f64, seen: &[String]) -> Option<Both> {
+pub fn fetch(
+    paths: &Paths,
+    s: &Settings,
+    lang: &str,
+    jira_since: f64,
+    cloud_id: &str,
+    slack_since: f64,
+    seen: &[String],
+) -> Option<Both> {
     let system = system(lang);
     let prompt = prompt(s, jira_since, cloud_id, slack_since, seen);
     let schema = schema();
-    let ask = Ask { model: &s.model, system: &system, prompt: &prompt, schema: &schema, parts: &[(ATLASSIAN, Some(jira::ONLY)), (SLACK, None)] };
+    let ask = Ask {
+        model: &s.model,
+        system: &system,
+        prompt: &prompt,
+        schema: &schema,
+        parts: &[(ATLASSIAN, Some(jira::ONLY)), (SLACK, None)],
+    };
     let a = crate::connectors::ask(paths, &ask)?;
     if a.result.is_object() {
         ledger::append(paths, &Entry::from_result("news", "Jira + Slack", &a.result, ""));
     }
     let out = a.output.unwrap_or(Value::Null);
     let list = |k: &str| out[k].as_array().cloned();
-    Some(Both { statuses: a.inventory.statuses(), cloud_id: out["cloud_id"].as_str().unwrap_or(cloud_id).to_string(), jira: list("jira"), jira_open: Some(out["jira_open"].clone()).filter(Value::is_array), slack: list("slack") })
+    Some(Both {
+        statuses: a.inventory.statuses(),
+        cloud_id: out["cloud_id"].as_str().unwrap_or(cloud_id).to_string(),
+        jira: list("jira"),
+        jira_open: Some(out["jira_open"].clone()).filter(Value::is_array),
+        slack: list("slack"),
+    })
 }
 
 #[cfg(test)]

@@ -39,18 +39,47 @@ export function AccountDialog({ account, onOk, onCancel }: Props) {
           <Field label={t('set.acc_name')} value={a.name} onChange={(name) => set({ name })} />
           <Field label={t('set.acc_user')} value={a.user} onChange={(user) => set({ user })} />
           <Field label={t('set.acc_host')} value={a.host} onChange={(host) => set({ host })} />
-          <Field label={t('set.acc_pass')} type="password" value={a.password} placeholder={a.has_password ? '••••••' : ''} onChange={(password) => set({ password })} />
-          <SelectField label={t('set.acc_sec')} value={a.security} options={['ssl', 'starttls'].map((v) => ({ value: v, label: v }))} onChange={(security) => set({ security, port: portFor(security) })} />
-          <Field label={t('set.acc_port')} value={String(a.port)} onChange={(p) => set({ port: Number(p.replace(/\D/g, '')) || 0 })} className="narrow" />
-          <Field label={t('set.acc_display')} value={a.display_name} onChange={(display_name) => set({ display_name })} />
+          <Field
+            label={t('set.acc_pass')}
+            type="password"
+            value={a.password}
+            placeholder={a.has_password ? '••••••' : ''}
+            onChange={(password) => set({ password })}
+          />
+          <SelectField
+            label={t('set.acc_sec')}
+            value={a.security}
+            options={['ssl', 'starttls'].map((v) => ({ value: v, label: v }))}
+            onChange={(security) => set({ security, port: portFor(security) })}
+          />
+          <Field
+            label={t('set.acc_port')}
+            value={String(a.port)}
+            onChange={(p) => set({ port: Number(p.replace(/\D/g, '')) || 0 })}
+            className="narrow"
+          />
+          <Field
+            label={t('set.acc_display')}
+            value={a.display_name}
+            onChange={(display_name) => set({ display_name })}
+          />
           <div />
-          <div className="span2"><TextArea label={t('set.acc_sig')} rows={3} value={a.signature} onChange={(signature) => set({ signature })} /></div>
+          <div className="span2">
+            <TextArea
+              label={t('set.acc_sig')}
+              rows={3}
+              value={a.signature}
+              onChange={(signature) => set({ signature })}
+            />
+          </div>
         </div>
         <pre className="muted status">{status}</pre>
         <div className="modal-buttons">
           <Button onClick={() => void test()}>{t('set.test')}</Button>
           <span className="grow" />
-          <Button variant="accent" onClick={ok}>{t('btn.ok')}</Button>
+          <Button variant="accent" onClick={ok}>
+            {t('btn.ok')}
+          </Button>
           <Button onClick={onCancel}>{t('set.cancel')}</Button>
         </div>
       </div>

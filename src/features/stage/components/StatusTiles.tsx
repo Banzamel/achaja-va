@@ -31,17 +31,44 @@ export function StatusTiles({ side }: { side: 'left' | 'right' }) {
     const sessionDot: Dot = key === 'closed' || key === 'start' ? 'warn' : 'ok';
     return (
       <div className="status-col left">
-        <Tile icon="mic" title={t('stage.listener')} sub={paused ? t('side.paused') : key === 'off' ? t('side.off') : t('side.listening')} dot={listenerDot} />
-        <Tile icon="terminal" title={t('stage.session')} sub={t(sessionDot === 'ok' ? 'stage.session_on' : 'stage.session_off')} dot={sessionDot} />
+        <Tile
+          icon="mic"
+          title={t('stage.listener')}
+          sub={paused ? t('side.paused') : key === 'off' ? t('side.off') : t('side.listening')}
+          dot={listenerDot}
+        />
+        <Tile
+          icon="terminal"
+          title={t('stage.session')}
+          sub={t(sessionDot === 'ok' ? 'stage.session_on' : 'stage.session_off')}
+          dot={sessionDot}
+        />
       </div>
     );
   }
-  const work = news?.enabled ? [news.jira ? `Jira ${news.jira_status === 'connected' ? '●' : '○'}` : '', news.slack ? `Slack ${news.slack_status === 'connected' ? '●' : '○'}` : ''].filter(Boolean).join(' · ') : t('stage.off');
+  const work = news?.enabled
+    ? [
+        news.jira ? `Jira ${news.jira_status === 'connected' ? '●' : '○'}` : '',
+        news.slack ? `Slack ${news.slack_status === 'connected' ? '●' : '○'}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : t('stage.off');
   const workOk = !!news?.enabled && (news.jira_status === 'connected' || news.slack_status === 'connected');
   return (
     <div className="status-col right">
-      <Tile icon="plug" title={t('stage.work')} sub={work || t('stage.off')} dot={workOk ? 'ok' : news?.enabled ? 'warn' : 'off'} />
-      <Tile icon="phone" title={t('stage.phone')} sub={phone?.enabled ? t('stage.on') : t('stage.off')} dot={phone?.enabled ? 'ok' : 'off'} />
+      <Tile
+        icon="plug"
+        title={t('stage.work')}
+        sub={work || t('stage.off')}
+        dot={workOk ? 'ok' : news?.enabled ? 'warn' : 'off'}
+      />
+      <Tile
+        icon="phone"
+        title={t('stage.phone')}
+        sub={phone?.enabled ? t('stage.on') : t('stage.off')}
+        dot={phone?.enabled ? 'ok' : 'off'}
+      />
     </div>
   );
 }

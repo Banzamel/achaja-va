@@ -27,7 +27,12 @@ export function StageView() {
       <RecentBubbles messages={messages} onOpen={() => setOpen(true)} />
       <StageInput />
       <QuickTiles />
-      <ConversationDrawer open={open} messages={messages} onSend={(text) => svc.request(`type:${text}`)} onClose={close} />
+      <ConversationDrawer
+        open={open}
+        messages={messages}
+        onSend={(text) => svc.request(`type:${text}`)}
+        onClose={close}
+      />
     </div>
   );
 }

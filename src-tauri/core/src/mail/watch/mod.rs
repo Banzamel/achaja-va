@@ -37,7 +37,10 @@ impl Ctx {
         if std::fs::metadata(&file).map(|m| m.len() > 1_000_000).unwrap_or(false) {
             let _ = std::fs::rename(&file, file.with_extension("log.1"));
         }
-        let _ = append_line(&file, &format!("{} {msg}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")));
+        let _ = append_line(
+            &file,
+            &format!("{} {msg}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")),
+        );
     }
 
     pub fn set_status(&self, account: &str, fields: Value) {
@@ -75,15 +78,28 @@ pub fn main(paths: &Paths) -> i32 {
         return 0;
     }
     let cfg = config::load_or_default(paths);
-    let ctx = Arc::new(Ctx { paths: paths.clone(), cfg: cfg.clone(), pending: Mutex::new(Pending::default()), status_lock: Mutex::new(()) });
+    let ctx = Arc::new(Ctx {
+        paths: paths.clone(),
+        cfg: cfg.clone(),
+        pending: Mutex::new(Pending::default()),
+        status_lock: Mutex::new(()),
+    });
     let accts = crate::mail::accounts::accounts(&cfg, false);
     if !cfg.bool_or("mail.enabled", false) || accts.is_empty() {
         ctx.log("Poczta wylaczona (mail.enabled) albo brak kont - koncze.");
         return 0;
     }
-    let _ = write_json(&paths.state().join("mail").join("status.json"), &json!({"pid": std::process::id(), "started": now(), "accounts": {}}));
-    ctx.log(&format!("Start nasluchu poczty: {}", accts.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", ")));
-    let Ok(rt) = crate::runtime::multi_thread() else { return 1 };
+    let _ = write_json(
+        &paths.state().join("mail").join("status.json"),
+        &json!({"pid": std::process::id(), "started": now(), "accounts": {}}),
+    );
+    ctx.log(&format!(
+        "Start nasluchu poczty: {}",
+        accts.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", ")
+    ));
+    let Ok(rt) = crate::runtime::multi_thread() else {
+        return 1;
+    };
     rt.block_on(async {
         for a in accts.clone() {
             if a.s("password").is_empty() {

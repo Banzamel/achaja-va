@@ -25,14 +25,20 @@ const CURSOR: &str = "tokens_cursor.json"; // {path, offset}: how far the transc
 const WAIT: Duration = Duration::from_secs(30);
 
 fn timestamp(line: &Value) -> f64 {
-    line["timestamp"].as_str().and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok()).map(|t| t.timestamp_millis() as f64 / 1000.0).unwrap_or(0.0)
+    line["timestamp"]
+        .as_str()
+        .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
+        .map(|t| t.timestamp_millis() as f64 / 1000.0)
+        .unwrap_or(0.0)
 }
 
 /// Tokens per model of the assistant lines written at or after `since`.
 pub fn parse(text: &str, since: f64) -> BTreeMap<String, Tokens> {
     let mut by_id: BTreeMap<String, (String, Tokens)> = BTreeMap::new();
     for (i, line) in text.lines().enumerate() {
-        let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
+        let Ok(v) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
         let msg = &v["message"];
         if v["type"] != "assistant" || !msg["usage"].is_object() || timestamp(&v) < since {
             continue;
@@ -41,7 +47,10 @@ pub fn parse(text: &str, since: f64) -> BTreeMap<String, Tokens> {
         if model.starts_with('<') {
             continue; // "<synthetic>": a message Claude Code made up locally, no model call
         }
-        let id = msg["id"].as_str().map(str::to_string).unwrap_or_else(|| format!("line{i}"));
+        let id = msg["id"]
+            .as_str()
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("line{i}"));
         by_id.insert(id, (model.to_string(), Tokens::from_usage(&msg["usage"])));
     }
     let mut out: BTreeMap<String, Tokens> = BTreeMap::new();
@@ -57,7 +66,9 @@ pub fn turn_end(text: &str, since: f64) -> Option<(usize, u64)> {
     let mut end = 0;
     for line in text.split_inclusive('\n') {
         end += line.len();
-        let Ok(v) = serde_json::from_str::<Value>(line.trim()) else { continue };
+        let Ok(v) = serde_json::from_str::<Value>(line.trim()) else {
+            continue;
+        };
         if v["type"] == "system" && v["subtype"] == "turn_duration" && timestamp(&v) >= since {
             return Some((end, v["durationMs"].as_u64().unwrap_or(0)));
         }
@@ -79,13 +90,23 @@ fn read_from(path: &Path, offset: u64) -> Option<(String, u64)> {
 
 /// Stop hook of the Achaja session: notes the answered command and starts the counting process.
 pub fn schedule(paths: &Paths, data: &Value, effort: &str, ok: bool) {
-    let Some(path) = data["transcript_path"].as_str().filter(|p| !p.is_empty()) else { return };
+    let Some(path) = data["transcript_path"].as_str().filter(|p| !p.is_empty()) else {
+        return;
+    };
     let started = state::at(paths, TURN);
     // a turn without its start (the hook missed it) counts only the last ten minutes
     let since = if started > 0.0 { started - 1.0 } else { now() - 600.0 };
-    let ms = if started > 0.0 { ((now() - started) * 1000.0) as u64 } else { 0 };
+    let ms = if started > 0.0 {
+        ((now() - started) * 1000.0) as u64
+    } else {
+        0
+    };
     let session = data["session_id"].as_str().unwrap_or("");
-    state::write(paths, PENDING, &json!({ "path": path, "session": session, "since": since, "ms": ms, "effort": effort, "ok": ok }));
+    state::write(
+        paths,
+        PENDING,
+        &json!({ "path": path, "session": session, "since": since, "ms": ms, "effort": effort, "ok": ok }),
+    );
     state::clear(paths, TURN);
     let _ = crate::process::spawn_self(&["hook", "tokens"], &paths.data);
 }
@@ -93,13 +114,21 @@ pub fn schedule(paths: &Paths, data: &Value, effort: &str, ok: bool) {
 /// `Achaja.exe hook tokens`: waits for the turn to be in the transcript, then one ledger line.
 pub fn record_pending(paths: &Paths) {
     let p = state::read(paths, PENDING);
-    let Some(path) = p["path"].as_str().map(str::to_string) else { return };
+    let Some(path) = p["path"].as_str().map(str::to_string) else {
+        return;
+    };
     let since = num(&p, "since");
     let cursor = state::read(paths, CURSOR);
-    let offset = if cursor["path"].as_str() == Some(path.as_str()) { num(&cursor, "offset") as u64 } else { 0 };
+    let offset = if cursor["path"].as_str() == Some(path.as_str()) {
+        num(&cursor, "offset") as u64
+    } else {
+        0
+    };
     let deadline = Instant::now() + WAIT;
     let (text, start, end, ms) = loop {
-        let Some((text, start)) = read_from(Path::new(&path), offset) else { return };
+        let Some((text, start)) = read_from(Path::new(&path), offset) else {
+            return;
+        };
         if let Some((end, ms)) = turn_end(&text, since) {
             break (text, start, end, ms);
         }
@@ -116,8 +145,24 @@ pub fn record_pending(paths: &Paths) {
         return;
     }
     let ms = if ms > 0 { ms } else { num(&p, "ms") as u64 };
-    let (session, effort) = (p["session"].as_str().unwrap_or("").to_string(), p["effort"].as_str().unwrap_or("").to_string());
-    ledger::append(paths, &Entry { at: now(), kind: "session".into(), session, models, ms, turns: 1, ok: p["ok"].as_bool().unwrap_or(true), effort, ..Default::default() });
+    let (session, effort) = (
+        p["session"].as_str().unwrap_or("").to_string(),
+        p["effort"].as_str().unwrap_or("").to_string(),
+    );
+    ledger::append(
+        paths,
+        &Entry {
+            at: now(),
+            kind: "session".into(),
+            session,
+            models,
+            ms,
+            turns: 1,
+            ok: p["ok"].as_bool().unwrap_or(true),
+            effort,
+            ..Default::default()
+        },
+    );
 }
 
 #[cfg(test)]

@@ -26,7 +26,11 @@ fn payload(msg: &proto::CastMessage) -> Value {
 }
 
 /// Waits for a message the predicate picks, answering heartbeats meanwhile.
-fn wait_for(ch: &mut channel::Channel, deadline: Instant, pick: impl Fn(&proto::CastMessage, &Value) -> Option<Value>) -> Result<Option<Value>> {
+fn wait_for(
+    ch: &mut channel::Channel,
+    deadline: Instant,
+    pick: impl Fn(&proto::CastMessage, &Value) -> Option<Value>,
+) -> Result<Option<Value>> {
     while Instant::now() < deadline {
         if let Some(msg) = ch.recv()? {
             let p = payload(&msg);
@@ -51,9 +55,17 @@ pub fn play(mp3: &[u8], name: &str, host: &str, stop: &dyn Fn() -> bool) -> Resu
     let srv = server::Server::start(ip, mp3.to_vec())?;
     let mut ch = channel::Channel::connect(host).map_err(|_| server::not_found(name, host))?;
     ch.send("receiver-0", NS_CONNECTION, r#"{"type":"CONNECT"}"#)?;
-    ch.send("receiver-0", NS_RECEIVER, &json!({"type": "LAUNCH", "appId": MEDIA_APP, "requestId": 1}).to_string())?;
+    ch.send(
+        "receiver-0",
+        NS_RECEIVER,
+        &json!({"type": "LAUNCH", "appId": MEDIA_APP, "requestId": 1}).to_string(),
+    )?;
     let transport = wait_for(&mut ch, Instant::now() + Duration::from_secs(10), |_, p| {
-        p["status"]["applications"].as_array()?.iter().find(|a| a["appId"] == MEDIA_APP).map(|a| a["transportId"].clone())
+        p["status"]["applications"]
+            .as_array()?
+            .iter()
+            .find(|a| a["appId"] == MEDIA_APP)
+            .map(|a| a["transportId"].clone())
     })?
     .and_then(|t| t.as_str().map(str::to_string))
     .ok_or_else(|| server::not_found(name, host))?;

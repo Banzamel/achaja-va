@@ -42,7 +42,9 @@ pub fn blocked_attachment(att: &Attachment, blocked: &[String]) -> Option<String
 }
 
 fn defender() -> PathBuf {
-    let pf = std::env::var_os("ProgramFiles").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
+    let pf = std::env::var_os("ProgramFiles")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
     pf.join("Windows Defender").join("MpCmdRun.exe")
 }
 
@@ -52,12 +54,20 @@ pub fn defender_scan(paths: &Paths, atts: &[Attachment]) -> Option<String> {
     if !exe.exists() || atts.is_empty() || atts.iter().map(|a| a.size).sum::<usize>() > MAX_SCAN_BYTES {
         return None;
     }
-    let folder = paths.state().join("mail").join("scan").join(format!("{}-{}", std::process::id(), uuid::Uuid::new_v4().simple()));
+    let folder = paths.state().join("mail").join("scan").join(format!(
+        "{}-{}",
+        std::process::id(),
+        uuid::Uuid::new_v4().simple()
+    ));
     std::fs::create_dir_all(&folder).ok()?;
     let result = (|| {
         let mut files = Vec::new();
         for (i, a) in atts.iter().enumerate() {
-            let ext: String = a.name.rsplit_once('.').map(|(_, e)| e.chars().take(10).collect()).unwrap_or_else(|| "bin".into());
+            let ext: String = a
+                .name
+                .rsplit_once('.')
+                .map(|(_, e)| e.chars().take(10).collect())
+                .unwrap_or_else(|| "bin".into());
             let path = folder.join(format!("{i}.{ext}"));
             if std::fs::write(&path, &a.data).is_err() {
                 return Some(format!("Windows Defender zablokowal zalacznik {}", a.name));
@@ -68,7 +78,12 @@ pub fn defender_scan(paths: &Paths, atts: &[Attachment]) -> Option<String> {
         if let Some((name, _)) = files.iter().find(|(_, p)| !p.exists()) {
             return Some(format!("Windows Defender usunal zalacznik {name}"));
         }
-        let out = crate::process::hidden(&exe).args(["-Scan", "-ScanType", "3", "-File"]).arg(&folder).arg("-DisableRemediation").output().ok()?;
+        let out = crate::process::hidden(&exe)
+            .args(["-Scan", "-ScanType", "3", "-File"])
+            .arg(&folder)
+            .arg("-DisableRemediation")
+            .output()
+            .ok()?;
         (out.status.code() == Some(2)).then(|| "Windows Defender wykryl zagrozenie w zalaczniku".to_string())
     })();
     let _ = std::fs::remove_dir_all(&folder);
@@ -76,7 +91,13 @@ pub fn defender_scan(paths: &Paths, atts: &[Attachment]) -> Option<String> {
 }
 
 pub fn verdict(paths: &Paths, m: &Mail, a: &Account) -> Option<Verdict> {
-    let v = |category, reason: &str, summarize| Some(Verdict { category, reason: reason.to_string(), summarize });
+    let v = |category, reason: &str, summarize| {
+        Some(Verdict {
+            category,
+            reason: reason.to_string(),
+            summarize,
+        })
+    };
     if m.server_virus {
         return v("threat", "antywirus serwera", false);
     }
@@ -109,7 +130,11 @@ mod tests {
 
     #[test]
     fn blocks_executables_and_macros() {
-        let att = |name: &str| Attachment { name: name.into(), size: 1, data: vec![1] };
+        let att = |name: &str| Attachment {
+            name: name.into(),
+            size: 1,
+            data: vec![1],
+        };
         let blocked = vec!["exe".to_string(), "docm".to_string()];
         assert!(blocked_attachment(&att("faktura.pdf.exe"), &blocked).is_some());
         assert!(blocked_attachment(&att("umowa.DOCM"), &blocked).is_some());

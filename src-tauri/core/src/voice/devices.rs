@@ -14,7 +14,11 @@ pub struct DeviceNames {
 pub fn list() -> DeviceNames {
     let host = rodio::cpal::default_host();
     let names = |devices: Option<Vec<rodio::cpal::Device>>| {
-        let mut v: Vec<String> = devices.unwrap_or_default().iter().filter_map(|d| d.name().ok()).collect();
+        let mut v: Vec<String> = devices
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|d| d.name().ok())
+            .collect();
         v.sort();
         v.dedup();
         v
@@ -37,7 +41,9 @@ fn pick(devices: impl Iterator<Item = rodio::cpal::Device>, wanted: &str) -> Opt
     if wanted.is_empty() {
         return None;
     }
-    devices.into_iter().find(|d| d.name().map(|n| n.to_lowercase().contains(&wanted)).unwrap_or(false))
+    devices
+        .into_iter()
+        .find(|d| d.name().map(|n| n.to_lowercase().contains(&wanted)).unwrap_or(false))
 }
 
 /// The wanted microphone and whether it is that one (false = the system default stood in for it).

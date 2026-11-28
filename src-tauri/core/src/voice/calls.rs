@@ -13,7 +13,11 @@ pub fn app_name(key: &str) -> String {
 
 /// From (key, start, stop) entries: the first app recording now that is not ours.
 pub fn recording(entries: &[(String, u64, u64)]) -> Option<String> {
-    entries.iter().filter(|(_, start, stop)| *start > 0 && *stop == 0).map(|(k, _, _)| app_name(k)).find(|n| !OWN.contains(&n.as_str()))
+    entries
+        .iter()
+        .filter(|(_, start, stop)| *start > 0 && *stop == 0)
+        .map(|(k, _, _)| app_name(k))
+        .find(|n| !OWN.contains(&n.as_str()))
 }
 
 #[cfg(windows)]
@@ -59,8 +63,17 @@ mod tests {
     #[test]
     fn only_other_apps_recording_now() {
         let e = |k: &str, a: u64, b: u64| (k.to_string(), a, b);
-        assert_eq!(recording(&[e("P:#Achaja#Achaja.exe", 5, 0), e("C:#x#ms-teams.exe", 9, 10)]), None);
-        assert_eq!(recording(&[e("C:#Program Files#Zoom#bin#Zoom.exe", 7, 0)]), Some("zoom.exe".to_string()));
-        assert_eq!(recording(&[e("MSTeams_8wekyb3d8bbwe", 3, 0)]), Some("msteams_8wekyb3d8bbwe".to_string()));
+        assert_eq!(
+            recording(&[e("P:#Achaja#Achaja.exe", 5, 0), e("C:#x#ms-teams.exe", 9, 10)]),
+            None
+        );
+        assert_eq!(
+            recording(&[e("C:#Program Files#Zoom#bin#Zoom.exe", 7, 0)]),
+            Some("zoom.exe".to_string())
+        );
+        assert_eq!(
+            recording(&[e("MSTeams_8wekyb3d8bbwe", 3, 0)]),
+            Some("msteams_8wekyb3d8bbwe".to_string())
+        );
     }
 }

@@ -35,7 +35,11 @@ export function setQuietHours(f: SettingsForm, quiet: string): SettingsForm {
 }
 
 // The speech rate as three words instead of an edge-tts percentage.
-export const RATES: [string, string][] = [['slow', '+0%'], ['normal', '+15%'], ['fast', '+30%']];
+export const RATES: [string, string][] = [
+  ['slow', '+0%'],
+  ['normal', '+15%'],
+  ['fast', '+30%'],
+];
 
 export function rateKey(rate: string): string {
   return RATES.find(([, v]) => v === rate.trim())?.[0] ?? 'custom';

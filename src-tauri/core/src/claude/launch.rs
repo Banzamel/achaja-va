@@ -19,7 +19,10 @@ pub fn session_env(paths: &Paths, hidden: bool) -> Vec<(String, String)> {
     if hidden {
         env.push(("ACHAJA_APP".into(), "1".into()));
     }
-    if let Some(token) = read_text(&paths.ha_token()).map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
+    if let Some(token) = read_text(&paths.ha_token())
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+    {
         env.push(("HA_TOKEN".into(), token)); // only this session gets it, for ${HA_TOKEN} in .mcp.json
     }
     env.extend(crate::connectors::secrets::env(paths)); // ${ACHAJA_MCP_*} of the user's own servers
@@ -34,10 +37,17 @@ pub fn launch(paths: &Paths, cfg: &Config, resume: bool, hidden: bool) -> Result
 }
 
 #[cfg(windows)]
-fn spawn_console(app: Option<&str>, line: &str, cwd: &std::path::Path, env: &[(String, String)], hidden: bool) -> Result<u32> {
+fn spawn_console(
+    app: Option<&str>,
+    line: &str,
+    cwd: &std::path::Path,
+    env: &[(String, String)],
+    hidden: bool,
+) -> Result<u32> {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::Threading::{
-        CreateProcessW, CREATE_NEW_CONSOLE, CREATE_UNICODE_ENVIRONMENT, PROCESS_INFORMATION, STARTF_USESHOWWINDOW, STARTUPINFOW,
+        CreateProcessW, CREATE_NEW_CONSOLE, CREATE_UNICODE_ENVIRONMENT, PROCESS_INFORMATION, STARTF_USESHOWWINDOW,
+        STARTUPINFOW,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, SW_SHOWNORMAL};
 
@@ -71,7 +81,10 @@ fn spawn_console(app: Option<&str>, line: &str, cwd: &std::path::Path, env: &[(S
             &mut pi,
         );
         if ok == 0 {
-            return Err(AppError::Console(format!("claude: {}", std::io::Error::last_os_error())));
+            return Err(AppError::Console(format!(
+                "claude: {}",
+                std::io::Error::last_os_error()
+            )));
         }
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
@@ -80,6 +93,12 @@ fn spawn_console(app: Option<&str>, line: &str, cwd: &std::path::Path, env: &[(S
 }
 
 #[cfg(not(windows))]
-fn spawn_console(_app: Option<&str>, _line: &str, _cwd: &std::path::Path, _env: &[(String, String)], _hidden: bool) -> Result<u32> {
+fn spawn_console(
+    _app: Option<&str>,
+    _line: &str,
+    _cwd: &std::path::Path,
+    _env: &[(String, String)],
+    _hidden: bool,
+) -> Result<u32> {
     Err(AppError::Console("the Claude console needs Windows".into()))
 }

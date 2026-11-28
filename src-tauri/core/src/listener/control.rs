@@ -40,7 +40,20 @@ impl<'a> Ctl<'a> {
     pub fn new(paths: &'a Paths, cfg: Config, bridge: &'a Bridge, pid: u32) -> Self {
         let markers = markers(&cfg);
         let screen_sync = cfg.bool_or("wake.screen_sync", true);
-        Ctl { paths, cfg, bridge, pid, markers, screen_sync, mode: Mode::Idle, started: 0.0, last_speech: 0.0, last_inject: Instant::now(), screen_ok: false, reset_free: false }
+        Ctl {
+            paths,
+            cfg,
+            bridge,
+            pid,
+            markers,
+            screen_sync,
+            mode: Mode::Idle,
+            started: 0.0,
+            last_speech: 0.0,
+            last_inject: Instant::now(),
+            screen_ok: false,
+            reset_free: false,
+        }
     }
 
     pub fn beep(&self, freq: u32, ms: u32) {
@@ -65,7 +78,9 @@ impl<'a> Ctl<'a> {
         if !self.screen_sync {
             return None;
         }
-        crate::console::read_screen(self.pid, 0).ok().map(|lines| parse(&lines, &self.markers))
+        crate::console::read_screen(self.pid, 0)
+            .ok()
+            .map(|lines| parse(&lines, &self.markers))
     }
 
     /// Claude records (from the "● REC" bar); None when the screen cannot be read.
@@ -107,7 +122,9 @@ impl<'a> Ctl<'a> {
         if screen.as_ref().is_some_and(|s| s.dialog) {
             self.beep(330, 300);
             self.bridge.set_problem("dialog");
-            return self.bridge.log(&format!("{reason} Claude czeka na decyzje w oknie wyboru - nie nagrywam (zakladka Terminal)."));
+            return self.bridge.log(&format!(
+                "{reason} Claude czeka na decyzje w oknie wyboru - nie nagrywam (zakladka Terminal)."
+            ));
         }
         self.beep(880, 120);
         // ctrl+u clears the box: tap starts recording only in an empty box
@@ -115,12 +132,23 @@ impl<'a> Ctl<'a> {
             if !self.wait_for_recording() {
                 self.beep(330, 300);
                 self.bridge.set_problem("rec_failed");
-                let lines: Vec<String> = self.screen().map(|s| s.lines.into_iter().filter(|l| !l.trim().is_empty()).collect()).unwrap_or_default();
+                let lines: Vec<String> = self
+                    .screen()
+                    .map(|s| s.lines.into_iter().filter(|l| !l.trim().is_empty()).collect())
+                    .unwrap_or_default();
                 let tail = lines[lines.len().saturating_sub(4)..].join(" | ");
-                return self.bridge.log(&format!("{reason} Claude nie wlaczyl nagrywania. Na ekranie: {}", crate::text::truncate_chars(&tail, 300)));
+                return self.bridge.log(&format!(
+                    "{reason} Claude nie wlaczyl nagrywania. Na ekranie: {}",
+                    crate::text::truncate_chars(&tail, 300)
+                ));
             }
             self.enter_recording(reason);
-            super::replies::assign_claude_microphone(self.paths, self.bridge, self.pid, &self.cfg.str_or("wake.microphone", ""));
+            super::replies::assign_claude_microphone(
+                self.paths,
+                self.bridge,
+                self.pid,
+                &self.cfg.str_or("wake.microphone", ""),
+            );
         }
     }
 
@@ -133,7 +161,11 @@ impl<'a> Ctl<'a> {
 
     /// Recording: Space sends; Claude already stopped: the text waits in the box, Enter sends it.
     pub fn send(&mut self) {
-        let key = if self.recording_now() == Some(false) { "enter" } else { "space" };
+        let key = if self.recording_now() == Some(false) {
+            "enter"
+        } else {
+            "space"
+        };
         self.press(&[key]);
         self.beep(1175, 120);
         self.to_idle("Wyslano prompt.");

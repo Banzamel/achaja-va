@@ -59,7 +59,12 @@ fn read_varint(data: &[u8], pos: &mut usize) -> Option<u64> {
 
 /// Decodes one message body (without the length prefix).
 pub fn decode(body: &[u8]) -> Option<CastMessage> {
-    let mut msg = CastMessage { source: String::new(), destination: String::new(), namespace: String::new(), payload: String::new() };
+    let mut msg = CastMessage {
+        source: String::new(),
+        destination: String::new(),
+        namespace: String::new(),
+        payload: String::new(),
+    };
     let mut pos = 0;
     while pos < body.len() {
         let key = read_varint(body, &mut pos)?;

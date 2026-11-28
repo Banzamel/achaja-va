@@ -27,7 +27,13 @@ export function NotificationsPage() {
         <WorkNewsSection data={data} />
         <SetSection title={t('not.quiet')}>
           <SetRow label={t('not.quiet_hours')} hint={t('not.quiet_hint')}>
-            <input className="input" value={quietHours(form)} placeholder="22:00-07:00" aria-label={t('not.quiet_hours')} onChange={(e) => svc.update((f) => setQuietHours(f, e.target.value))} />
+            <input
+              className="input"
+              value={quietHours(form)}
+              placeholder="22:00-07:00"
+              aria-label={t('not.quiet_hours')}
+              onChange={(e) => svc.update((f) => setQuietHours(f, e.target.value))}
+            />
           </SetRow>
         </SetSection>
       </div>
@@ -46,7 +52,13 @@ export function NotificationsPage() {
             </div>
           </SetRow>
           <SetRow label={t('not.digest')} hint={t('not.digest_hint')}>
-            <input className="input" value={m.digest_at} placeholder="08:00, 16:00" aria-label={t('not.digest')} onChange={(e) => setMail({ digest_at: e.target.value })} />
+            <input
+              className="input"
+              value={m.digest_at}
+              placeholder="08:00, 16:00"
+              aria-label={t('not.digest')}
+              onChange={(e) => setMail({ digest_at: e.target.value })}
+            />
           </SetRow>
         </SetSection>
         <PhoneSection data={data} />

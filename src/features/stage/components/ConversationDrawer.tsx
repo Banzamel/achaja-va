@@ -26,7 +26,9 @@ export function ConversationDrawer({ open, messages, onSend, onClose }: Props) {
     <aside className={`drawer glass ${open ? 'open' : ''}`} aria-hidden={!open} aria-label={t('tab.chat')}>
       <div className="drawer-head">
         <span className="drawer-title">{t('tab.chat')}</span>
-        <button type="button" className="drawer-close" onClick={onClose} aria-label={t('btn.close')}>✕</button>
+        <button type="button" className="drawer-close" onClick={onClose} aria-label={t('btn.close')}>
+          ✕
+        </button>
       </div>
       {open ? <ChatView messages={messages} onSend={onSend} /> : null}
     </aside>

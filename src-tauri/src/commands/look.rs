@@ -26,8 +26,16 @@ pub struct Look {
 pub fn look_info(st: St) -> Look {
     let cfg = achaja_core::config::load_or_default(&st.paths);
     let form = look_form::load(&cfg);
-    let stamp = achaja_core::wallpaper::current(&cfg).map(|p| achaja_core::wallpaper::stamp(&p)).unwrap_or_default();
-    Look { background: form.background, stamp, ui_scale: form.ui_scale, fullscreen: form.fullscreen, quick_actions: form.quick_actions }
+    let stamp = achaja_core::wallpaper::current(&cfg)
+        .map(|p| achaja_core::wallpaper::stamp(&p))
+        .unwrap_or_default();
+    Look {
+        background: form.background,
+        stamp,
+        ui_scale: form.ui_scale,
+        fullscreen: form.fullscreen,
+        quick_actions: form.quick_actions,
+    }
 }
 
 /// The current picture as raw bytes (an ArrayBuffer in the window), empty when there is none.

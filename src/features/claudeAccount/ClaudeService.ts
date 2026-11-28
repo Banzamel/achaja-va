@@ -1,7 +1,15 @@
 // The Claude tab's data: the account, plan usage and token statistics (refreshed every minute
 // while the tab is shown), the projects with sessions (their sessions loaded when a project is opened), the
 // selection, and deleting / tidying (each confirmed by the user in the window).
-import { commands, errorMessage, type Account, type Project, type Session, type TokenStats, type UsageWindow } from '../../platform/index.ts';
+import {
+  commands,
+  errorMessage,
+  type Account,
+  type Project,
+  type Session,
+  type TokenStats,
+  type UsageWindow,
+} from '../../platform/index.ts';
 import { Store } from '../../shared/lib/Store.ts';
 
 export interface ClaudeState {
@@ -19,7 +27,19 @@ export interface ClaudeState {
 }
 
 export class ClaudeService {
-  readonly store = new Store<ClaudeState>({ account: null, usage: [], usageError: '', stats: null, projects: [], total: 0, sessions: {}, open: [], selected: [], loadedAt: 0, busy: false });
+  readonly store = new Store<ClaudeState>({
+    account: null,
+    usage: [],
+    usageError: '',
+    stats: null,
+    projects: [],
+    total: 0,
+    sessions: {},
+    open: [],
+    selected: [],
+    loadedAt: 0,
+    busy: false,
+  });
 
   async refresh(usageOnly = false) {
     if (this.store.get().busy) return;

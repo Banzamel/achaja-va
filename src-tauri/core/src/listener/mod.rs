@@ -75,7 +75,10 @@ impl Bridge {
     }
 
     fn take_requests(&self) -> Vec<Request> {
-        self.requests.lock().map(|mut q| q.drain(..).collect()).unwrap_or_default()
+        self.requests
+            .lock()
+            .map(|mut q| q.drain(..).collect())
+            .unwrap_or_default()
     }
 
     pub fn set_state(&self, s: &str) {

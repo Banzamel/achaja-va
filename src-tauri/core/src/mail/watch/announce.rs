@@ -20,8 +20,12 @@ fn clock(s: &str) -> Option<NaiveTime> {
 
 /// "22:00-07:00": inside the range (across midnight too); an empty or broken spec never is.
 pub fn inside(spec: &str, now: NaiveTime) -> bool {
-    let Some((a, b)) = spec.split_once('-') else { return false };
-    let (Some(start), Some(end)) = (clock(a), clock(b)) else { return false };
+    let Some((a, b)) = spec.split_once('-') else {
+        return false;
+    };
+    let (Some(start), Some(end)) = (clock(a), clock(b)) else {
+        return false;
+    };
     if start <= end {
         start <= now && now < end
     } else {
@@ -59,7 +63,12 @@ pub async fn run(ctx: Arc<Ctx>, multi: bool) {
             digest_pending = true;
             let _ = write_json(&file, &state);
         }
-        let wanted = ctx.pending.lock().map(|p| p.report || !p.texts.is_empty()).unwrap_or(false) || digest_pending;
+        let wanted = ctx
+            .pending
+            .lock()
+            .map(|p| p.report || !p.texts.is_empty())
+            .unwrap_or(false)
+            || digest_pending;
         let quiet = inside(&ctx.cfg.str_or("mail.quiet_hours", ""), chrono::Local::now().time());
         if !wanted || quiet || user_busy(&ctx.paths) {
             continue;
@@ -80,11 +89,26 @@ pub async fn run(ctx: Arc<Ctx>, multi: bool) {
         digest_pending = false;
         if want_report {
             let last = state["last"].as_f64().unwrap_or(0.0);
-            let entries: Vec<_> = log::load(&ctx.paths).into_iter().filter(|e| e.at > last && !e.backlog).collect();
+            let entries: Vec<_> = log::load(&ctx.paths)
+                .into_iter()
+                .filter(|e| e.at > last && !e.backlog)
+                .collect();
             if !entries.is_empty() {
                 let phrases = ctx.cfg.strs("wake.phrases");
                 let intro = if ctx.lang() == "pl" { "Poczta." } else { "Mail." };
-                texts.insert(0, report(&entries, &ReportOptions { lang: ctx.lang(), intro, names: 3, multi_account: multi, wake_phrases: &phrases }));
+                texts.insert(
+                    0,
+                    report(
+                        &entries,
+                        &ReportOptions {
+                            lang: ctx.lang(),
+                            intro,
+                            names: 3,
+                            multi_account: multi,
+                            wake_phrases: &phrases,
+                        },
+                    ),
+                );
             }
             state["last"] = json!(now());
             let _ = write_json(&file, &state);

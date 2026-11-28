@@ -32,12 +32,22 @@ export function AppMenu() {
   }, []);
   return (
     <div className="menu-anchor" ref={box}>
-      <Button variant="ghost" title={t('menu.tip')} onClick={() => setOpen((o) => !o)}>☰</Button>
+      <Button variant="ghost" title={t('menu.tip')} onClick={() => setOpen((o) => !o)}>
+        ☰
+      </Button>
       {open ? (
         <div className="popup-menu card">
           {items.map((item, i) =>
             item ? (
-              <button key={item.label} type="button" className="menu-item" onClick={() => { setOpen(false); item.run(); }}>
+              <button
+                key={item.label}
+                type="button"
+                className="menu-item"
+                onClick={() => {
+                  setOpen(false);
+                  item.run();
+                }}
+              >
                 <span className="menu-icon">{item.icon}</span>
                 <span>{item.label}</span>
               </button>

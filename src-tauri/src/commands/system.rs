@@ -16,7 +16,9 @@ const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 #[tauri::command]
 pub fn edit_config(st: St) -> Result<()> {
     achaja_core::config::load_raw(&st.paths)?; // creates it from the template when missing
-    std::process::Command::new("notepad.exe").arg(st.paths.config()).spawn()?;
+    std::process::Command::new("notepad.exe")
+        .arg(st.paths.config())
+        .spawn()?;
     Ok(())
 }
 
@@ -24,8 +26,15 @@ pub fn edit_config(st: St) -> Result<()> {
 #[tauri::command]
 pub async fn backup_now(st: St<'_>) -> Result<(String, usize)> {
     let paths = st.paths.clone();
-    let (file, n) = tauri::async_runtime::spawn_blocking(move || achaja_core::backup::create(&paths, "")).await.map_err(|e| AppError::msg(e.to_string()))??;
-    Ok((file.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default(), n))
+    let (file, n) = tauri::async_runtime::spawn_blocking(move || achaja_core::backup::create(&paths, ""))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))??;
+    Ok((
+        file.file_name()
+            .map(|f| f.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        n,
+    ))
 }
 
 #[tauri::command]
@@ -41,7 +50,9 @@ pub fn open_url(app: AppHandle, url: String) -> Result<()> {
     if !url.starts_with("https://") {
         return Err(AppError::msg("only https links"));
     }
-    app.opener().open_url(url, None::<&str>).map_err(|e| AppError::msg(e.to_string()))
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| AppError::msg(e.to_string()))
 }
 
 #[tauri::command]
@@ -57,7 +68,9 @@ pub fn update_install(app: AppHandle, st: St) {
 #[cfg(windows)]
 pub fn autostart_get() -> bool {
     let key = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
-    key.open_subkey(RUN_KEY).and_then(|k| k.get_value::<String, _>("Achaja")).is_ok()
+    key.open_subkey(RUN_KEY)
+        .and_then(|k| k.get_value::<String, _>("Achaja"))
+        .is_ok()
 }
 
 #[cfg(windows)]

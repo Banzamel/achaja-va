@@ -80,14 +80,22 @@ pub fn settings(cfg: &Config) -> Settings {
 /// A field from the model for the phone: no links, addresses, long numbers or markup.
 pub fn clean(value: &str, limit: usize) -> String {
     let mut t = neutral(value, true);
-    for p in [r"(?i)(?:[a-z][a-z0-9+.-]*://|www\.)\S+", r"\S+@\S+", r"(?i)\b[\w-]+\.(?:com|pl|net|org|io|eu|ru|info|xyz|app|link|ly)\b\S*", r"\d[\d \-]{6,}\d", r"[<>\[\]{}`*_#|\\]"] {
+    for p in [
+        r"(?i)(?:[a-z][a-z0-9+.-]*://|www\.)\S+",
+        r"\S+@\S+",
+        r"(?i)\b[\w-]+\.(?:com|pl|net|org|io|eu|ru|info|xyz|app|link|ly)\b\S*",
+        r"\d[\d \-]{6,}\d",
+        r"[<>\[\]{}`*_#|\\]",
+    ] {
         if let Ok(r) = regex::Regex::new(p) {
             t = r.replace_all(&t, "").into_owned();
         }
     }
     let t = crate::text::squash(&t);
     let t = t.trim_matches([' ', ',', ';', ':', '-']);
-    crate::text::truncate_chars(t, limit).trim_end_matches([' ', ',', ';', ':', '-']).to_string()
+    crate::text::truncate_chars(t, limit)
+        .trim_end_matches([' ', ',', ';', ':', '-'])
+        .to_string()
 }
 
 /// {title, text, voice} of one alert, or None when there is nothing to say.
@@ -103,17 +111,29 @@ pub fn alert_from(item: &Value, lang: &str) -> Option<Value> {
     if !deadline.is_empty() {
         parts.push(format!("{}: {deadline}", if pl { "Termin" } else { "Deadline" }));
     }
-    let body = parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(". ");
+    let body = parts
+        .into_iter()
+        .filter(|p| !p.is_empty())
+        .collect::<Vec<_>>()
+        .join(". ");
     let intro = if pl { "Ważny mail" } else { "Important mail" };
-    let title = if sender.is_empty() { intro.to_string() } else { sender.clone() };
-    let voice = format!("{intro}. {sender}. {body}.").replace("..", ".").replace(" .", "");
+    let title = if sender.is_empty() {
+        intro.to_string()
+    } else {
+        sender.clone()
+    };
+    let voice = format!("{intro}. {sender}. {body}.")
+        .replace("..", ".")
+        .replace(" .", "");
     Some(json!({"title": title, "text": if body.is_empty() { title.clone() } else { body }, "voice": voice}))
 }
 
 /// Sends the push and the spoken message; an error when Home Assistant refused.
 pub async fn send(paths: &Paths, alert: &Value, s: &Settings, voice: bool, push: bool) -> Result<()> {
     if !regex::Regex::new(r"^mobile_app_[a-z0-9_]+$")?.is_match(&s.service) {
-        return Err(AppError::msg("phone_alerts.notify_service musi miec postac mobile_app_<telefon>."));
+        return Err(AppError::msg(
+            "phone_alerts.notify_service musi miec postac mobile_app_<telefon>.",
+        ));
     }
     let ha = Ha::new(paths, false)?;
     let tag = format!("achaja-{}", chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0));
@@ -125,7 +145,8 @@ pub async fn send(paths: &Paths, alert: &Value, s: &Settings, voice: bool, push:
         if !s.media_stream.is_empty() {
             data["media_stream"] = json!(s.media_stream);
         }
-        ha.service("notify", &s.service, &json!({"message": "TTS", "data": data})).await?;
+        ha.service("notify", &s.service, &json!({"message": "TTS", "data": data}))
+            .await?;
     }
     Ok(())
 }
@@ -135,7 +156,11 @@ pub fn cli(paths: &Paths, cmd: PhoneCmd) -> Result<i32> {
     let s = settings(&cfg);
     match cmd {
         PhoneCmd::Status => check::print_status(paths, &s),
-        PhoneCmd::Test { text, voice_only, push_only } => {
+        PhoneCmd::Test {
+            text,
+            voice_only,
+            push_only,
+        } => {
             let alert = json!({"title": "Achaja", "text": text, "voice": text});
             crate::runtime::block_on(send(paths, &alert, &s, !push_only, !voice_only))?;
             println!("Wyslano do Home Assistant.");

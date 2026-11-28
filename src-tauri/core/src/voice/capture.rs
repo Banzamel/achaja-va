@@ -23,7 +23,14 @@ pub struct Microphone {
 #[cfg(windows)]
 impl Microphone {
     pub fn new(device: &str, tx: Sender<Vec<i16>>) -> Self {
-        Self { device: device.to_string(), tx, stream: None, name: String::new(), standing_in: false, checked: 0.0 }
+        Self {
+            device: device.to_string(),
+            tx,
+            stream: None,
+            name: String::new(),
+            standing_in: false,
+            checked: 0.0,
+        }
     }
 
     /// True (every few seconds at most) when the open stream should be reopened: the wanted
@@ -51,7 +58,8 @@ impl Microphone {
         if self.stream.is_some() {
             return Ok(());
         }
-        let (dev, wanted) = super::devices::input_device(&self.device).ok_or_else(|| AppError::Audio("no microphone".into()))?;
+        let (dev, wanted) =
+            super::devices::input_device(&self.device).ok_or_else(|| AppError::Audio("no microphone".into()))?;
         self.standing_in = !wanted && !self.device.trim().is_empty();
         self.name = dev.name().unwrap_or_default();
         let supported = dev.default_input_config().map_err(|e| AppError::Audio(e.to_string()))?;
@@ -98,7 +106,13 @@ struct Feeder {
 #[cfg(windows)]
 impl Feeder {
     fn new(tx: Sender<Vec<i16>>, channels: u16, rate: u32) -> Self {
-        Self { tx, channels, rate, resampler: Default::default(), buf: Vec::with_capacity(BLOCK * 2) }
+        Self {
+            tx,
+            channels,
+            rate,
+            resampler: Default::default(),
+            buf: Vec::with_capacity(BLOCK * 2),
+        }
     }
 
     fn push(&mut self, data: &[f32]) {

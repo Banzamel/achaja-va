@@ -16,7 +16,10 @@ function useClock(lang: string) {
     return () => window.clearInterval(id);
   }, []);
   const loc = lang === 'en' ? 'en-GB' : 'pl-PL';
-  return { time: now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' }), date: now.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' }) };
+  return {
+    time: now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' }),
+    date: now.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' }),
+  };
 }
 
 export function TopBar() {
@@ -29,27 +32,74 @@ export function TopBar() {
   const { time, date } = useClock(lang);
   const chip = (label: string, status: string | undefined) => {
     const ok = status === 'connected';
-    return <span key={label} className={`top-chip glass ${ok ? '' : 'warn'}`}><i />{ok ? label : `${label}: ${t('int.connect').toLowerCase()}`}</span>;
+    return (
+      <span key={label} className={`top-chip glass ${ok ? '' : 'warn'}`}>
+        <i />
+        {ok ? label : `${label}: ${t('int.connect').toLowerCase()}`}
+      </span>
+    );
   };
   // every known connector the account has, in a fixed order
-  const labels: [string, string][] = [['gmail', 'Gmail'], ['calendar', t('today.calendar')], ['atlassian', 'Jira · Confluence'], ['slack', 'Slack']];
+  const labels: [string, string][] = [
+    ['gmail', 'Gmail'],
+    ['calendar', t('today.calendar')],
+    ['atlassian', 'Jira · Confluence'],
+    ['slack', 'Slack'],
+  ];
   const chips = labels.filter(([k]) => connectors?.[k]).map(([k, label]) => chip(label, connectors?.[k]));
   return (
     <header className="topbar">
       <div className="top-brand">
         <img src={logo} alt="" />
-        <div>ACHAJA<small>{t('side.subtitle')}</small></div>
+        <div>
+          ACHAJA<small>{t('side.subtitle')}</small>
+        </div>
       </div>
       <span className="grow" />
       <div className="top-chips">{chips}</div>
       <span className="grow" />
-      <div className="top-clock"><span>{time}</span><small>{date}</small></div>
+      <div className="top-clock">
+        <span>{time}</span>
+        <small>{date}</small>
+      </div>
       <div className="top-buttons">
         <AppMenu />
-        <button type="button" className={`top-btn glass ${busy ? 'busy' : ''}`} onClick={() => svc.toggleBusy()} aria-label={t('busy.toggle')} title={busy ? t(auto ? 'busy.on_call' : 'busy.on') : t('busy.toggle')}><Icon name="mute" /></button>
-        <button type="button" className="top-btn glass" onClick={() => svc.setTab('settings')} aria-label={t('tab.settings')} title={t('tab.settings')}><Icon name="settings" /></button>
-        <button type="button" className="top-btn glass" onClick={() => void windowFrame.minimize()} aria-label={t('window.minimize')} title={t('window.minimize')}>–</button>
-        <button type="button" className="top-btn glass close" onClick={() => void windowFrame.close()} aria-label={t('window.close')} title={t('window.close')}>✕</button>
+        <button
+          type="button"
+          className={`top-btn glass ${busy ? 'busy' : ''}`}
+          onClick={() => svc.toggleBusy()}
+          aria-label={t('busy.toggle')}
+          title={busy ? t(auto ? 'busy.on_call' : 'busy.on') : t('busy.toggle')}
+        >
+          <Icon name="mute" />
+        </button>
+        <button
+          type="button"
+          className="top-btn glass"
+          onClick={() => svc.setTab('settings')}
+          aria-label={t('tab.settings')}
+          title={t('tab.settings')}
+        >
+          <Icon name="settings" />
+        </button>
+        <button
+          type="button"
+          className="top-btn glass"
+          onClick={() => void windowFrame.minimize()}
+          aria-label={t('window.minimize')}
+          title={t('window.minimize')}
+        >
+          –
+        </button>
+        <button
+          type="button"
+          className="top-btn glass close"
+          onClick={() => void windowFrame.close()}
+          aria-label={t('window.close')}
+          title={t('window.close')}
+        >
+          ✕
+        </button>
       </div>
     </header>
   );

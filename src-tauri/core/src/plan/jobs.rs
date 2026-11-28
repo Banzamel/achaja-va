@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::store::Item;
 use super::job_claude::{self, Outcome};
+use super::store::Item;
 use crate::chat;
 use crate::config;
 use crate::json::{now, read_json, read_text, remove, write_json, write_text};
@@ -30,7 +30,10 @@ fn dir(paths: &Paths) -> std::path::PathBuf {
 pub fn start(paths: &Paths, item: &Item) -> String {
     let d = dir(paths);
     let pid_file = d.join(format!("{}.pid", item.id));
-    if read_text(&pid_file).and_then(|t| t.trim().parse().ok()).is_some_and(pid_alive) {
+    if read_text(&pid_file)
+        .and_then(|t| t.trim().parse().ok())
+        .is_some_and(pid_alive)
+    {
         return "juz dziala".into();
     }
     let spec = d.join(format!("{}-spec.json", item.id));
@@ -56,17 +59,40 @@ fn speak_when_free(paths: &Paths, text: &str) {
 
 /// `achaja jobs exec <spec>`: the job's process.
 pub fn execute(paths: &Paths, spec: &std::path::Path) -> i32 {
-    let Ok(item) = serde_json::from_value::<Item>(read_json(spec, Value::Null)) else { return 1 };
-    let name = item.name.clone().unwrap_or_else(|| crate::text::truncate_chars(&item.text, 40));
+    let Ok(item) = serde_json::from_value::<Item>(read_json(spec, Value::Null)) else {
+        return 1;
+    };
+    let name = item
+        .name
+        .clone()
+        .unwrap_or_else(|| crate::text::truncate_chars(&item.text, 40));
     let (result, ok) = run_logged(paths, &item, &name);
     let stamp = chrono::Local::now().format("%Y-%m-%d %H:%M");
-    let report = format!("# Zadanie w tle: {name}\n{stamp} | {}\n\n{result}\n", if ok { "OK" } else { "BŁĄD" });
+    let report = format!(
+        "# Zadanie w tle: {name}\n{stamp} | {}\n\n{result}\n",
+        if ok { "OK" } else { "BŁĄD" }
+    );
     let _ = write_text(&dir(paths).join(format!("{}-last.md", item.id)), &report);
     let voice = crate::hooks::stop::voice_text(&result);
-    let voice = if crate::hooks::stop::has_marker(&result) { voice } else { String::new() };
-    add_history(paths, json!({"id": item.id, "name": name, "at": now(), "ok": ok, "voice": crate::text::truncate_chars(&voice, 300)}));
-    chat::append(paths, "assistant", &format!("Zadanie w tle „{name}” ({stamp}):\n\n{result}"));
-    let spoken = if !ok && voice.is_empty() { format!("Zadanie {name} się nie udało. Szczegóły są w zakładce Plan.") } else { voice };
+    let voice = if crate::hooks::stop::has_marker(&result) {
+        voice
+    } else {
+        String::new()
+    };
+    add_history(
+        paths,
+        json!({"id": item.id, "name": name, "at": now(), "ok": ok, "voice": crate::text::truncate_chars(&voice, 300)}),
+    );
+    chat::append(
+        paths,
+        "assistant",
+        &format!("Zadanie w tle „{name}” ({stamp}):\n\n{result}"),
+    );
+    let spoken = if !ok && voice.is_empty() {
+        format!("Zadanie {name} się nie udało. Szczegóły są w zakładce Plan.")
+    } else {
+        voice
+    };
     if !spoken.is_empty() && spoken.trim_matches([' ', '.']).to_uppercase() != SILENT {
         speak_when_free(paths, &spoken);
     }
@@ -80,7 +106,12 @@ fn run_logged(paths: &Paths, item: &Item, name: &str) -> (String, bool) {
     let wait = config::load_or_default(paths).f64_or("jobs.retry_minutes", 5.0);
     let mut retries = 0;
     loop {
-        let Outcome { text, ok, transient, result } = job_claude::run(paths, item);
+        let Outcome {
+            text,
+            ok,
+            transient,
+            result,
+        } = job_claude::run(paths, item);
         if !result.is_null() {
             let mut entry = Entry::from_result("job", name, &result, &effort);
             entry.retries = retries;
@@ -103,8 +134,14 @@ fn add_history(paths: &Paths, entry: Value) {
 
 /// A recurring job not started because of the limits: a line in the history (the Plan tab).
 pub fn skipped(paths: &Paths, item: &Item, why: &str) {
-    let name = item.name.clone().unwrap_or_else(|| crate::text::truncate_chars(&item.text, 40));
-    add_history(paths, json!({"id": item.id, "name": name, "at": now(), "ok": false, "voice": format!("Pominięte: {why}")}));
+    let name = item
+        .name
+        .clone()
+        .unwrap_or_else(|| crate::text::truncate_chars(&item.text, 40));
+    add_history(
+        paths,
+        json!({"id": item.id, "name": name, "at": now(), "ok": false, "voice": format!("Pominięte: {why}")}),
+    );
 }
 
 pub fn history(paths: &Paths) -> Vec<Value> {

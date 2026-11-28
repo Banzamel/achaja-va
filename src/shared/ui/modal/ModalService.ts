@@ -27,7 +27,10 @@ export class ModalService {
   }
 
   confirm(text: string, yes: string, no: string): Promise<boolean> {
-    return this.show(text, [{ label: no, value: false }, { label: yes, value: true, accent: true }]);
+    return this.show(text, [
+      { label: no, value: false },
+      { label: yes, value: true, accent: true },
+    ]);
   }
 
   alert(text: string, ok: string): Promise<boolean> {

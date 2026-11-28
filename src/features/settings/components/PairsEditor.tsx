@@ -19,11 +19,18 @@ export function PairsEditor({ label, pairs, onChange }: Props) {
     <div className="column-gap">
       <div className="row-gap">
         <span className="field-label grow">{label}</span>
-        <Button variant="key" onClick={add}>+ {t('int.add_pair')}</Button>
+        <Button variant="key" onClick={add}>
+          + {t('int.add_pair')}
+        </Button>
       </div>
       {pairs.map((p, i) => (
         <div key={i} className="row-gap pair-row">
-          <input className="input" placeholder={t('int.pair_key')} value={p.key} onChange={(e) => set(i, { key: e.target.value })} />
+          <input
+            className="input"
+            placeholder={t('int.pair_key')}
+            value={p.key}
+            onChange={(e) => set(i, { key: e.target.value })}
+          />
           <input
             className="input grow"
             type={p.secret ? 'password' : 'text'}
@@ -32,7 +39,9 @@ export function PairsEditor({ label, pairs, onChange }: Props) {
             onChange={(e) => set(i, { value: e.target.value })}
           />
           <Check label={t('int.secret')} checked={p.secret} onChange={(secret) => set(i, { secret })} />
-          <Button variant="key" onClick={() => onChange(pairs.filter((_, j) => j !== i))}>✕</Button>
+          <Button variant="key" onClick={() => onChange(pairs.filter((_, j) => j !== i))}>
+            ✕
+          </Button>
         </div>
       ))}
     </div>

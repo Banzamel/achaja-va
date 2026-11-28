@@ -17,7 +17,16 @@ fn launch(target: &str) -> Result<()> {
     let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
     let (verb, file) = (wide("open"), wide(target));
     // SAFETY: both strings are NUL-terminated and outlive the call; no window handle is needed.
-    let code = unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL) } as isize;
+    let code = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        )
+    } as isize;
     // ShellExecute reports success with a value above 32
     if code > 32 {
         Ok(())
@@ -34,7 +43,10 @@ fn launch(target: &str) -> Result<()> {
     if cfg!(target_os = "macos") && !target.contains('/') && !target.contains(':') {
         cmd.arg("-a");
     }
-    let status = cmd.arg(target).status().map_err(|e| AppError::msg(format!("{program}: {e}")))?;
+    let status = cmd
+        .arg(target)
+        .status()
+        .map_err(|e| AppError::msg(format!("{program}: {e}")))?;
     if status.success() {
         Ok(())
     } else {
@@ -45,7 +57,9 @@ fn launch(target: &str) -> Result<()> {
 pub fn run(target: &[String]) -> Result<i32> {
     let target = target.join(" ");
     if !valid(&target) {
-        return Err(AppError::msg("Podaj program, adres albo plik, np. achaja open calc albo achaja open https://…"));
+        return Err(AppError::msg(
+            "Podaj program, adres albo plik, np. achaja open calc albo achaja open https://…",
+        ));
     }
     launch(target.trim())?;
     println!("Otwarto: {}", target.trim());

@@ -8,7 +8,16 @@ use super::client::{eid, Ha};
 use crate::text::fold;
 
 pub const ALLOWED: &[&str] = &[
-    "climate", "light", "switch", "cover", "fan", "media_player", "vacuum", "script", "lock", "alarm_control_panel",
+    "climate",
+    "light",
+    "switch",
+    "cover",
+    "fan",
+    "media_player",
+    "vacuum",
+    "script",
+    "lock",
+    "alarm_control_panel",
 ];
 pub const GUARDED: &[&str] = &["lock", "alarm_control_panel"];
 pub const GUARDED_CLASSES: &[&str] = &["garage", "gate", "door"];
@@ -23,7 +32,11 @@ pub fn guarded(entity: &Value) -> bool {
     let id = eid(entity);
     let attrs = &entity["attributes"];
     let domain = id.split('.').next().unwrap_or("");
-    if GUARDED.contains(&domain) || attrs["device_class"].as_str().is_some_and(|c| GUARDED_CLASSES.contains(&c)) {
+    if GUARDED.contains(&domain)
+        || attrs["device_class"]
+            .as_str()
+            .is_some_and(|c| GUARDED_CLASSES.contains(&c))
+    {
         return true;
     }
     let text = fold(&format!("{id} {}", attrs["friendly_name"].as_str().unwrap_or("")));
@@ -34,11 +47,18 @@ pub fn guarded(entity: &Value) -> bool {
 pub fn as_list(value: &Value) -> Vec<String> {
     let items: Vec<String> = match value {
         Value::Null => return Vec::new(),
-        Value::Array(a) => a.iter().map(|v| v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string())).collect(),
+        Value::Array(a) => a
+            .iter()
+            .map(|v| v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()))
+            .collect(),
         Value::String(s) => vec![s.clone()],
         other => vec![other.to_string()],
     };
-    items.iter().flat_map(|v| v.split(',').map(|p| p.trim().to_string())).filter(|p| !p.is_empty()).collect()
+    items
+        .iter()
+        .flat_map(|v| v.split(',').map(|p| p.trim().to_string()))
+        .filter(|p| !p.is_empty())
+        .collect()
 }
 
 /// Every place HA takes a target from (top level and "target"): key -> values.
@@ -80,7 +100,9 @@ async fn expand(ha: &Ha, targets: &[(String, Vec<String>)]) -> Option<Vec<String
     if pieces.is_empty() {
         return Some(Vec::new());
     }
-    ha.template_ids(&format!("{{{{ ({}) | unique | list | tojson }}}}", pieces.join(" + "))).await.ok()
+    ha.template_ids(&format!("{{{{ ({}) | unique | list | tojson }}}}", pieces.join(" + ")))
+        .await
+        .ok()
 }
 
 /// Why the call needs --confirmed, or None.
@@ -89,25 +111,40 @@ pub async fn unconfirmed_risk(ha: &mut Ha, domain: &str, service: &str, data: &V
         return Some(domain.to_string());
     }
     let targets = call_targets(data);
-    let mut ids: Vec<String> = targets.iter().find(|(k, _)| k == "entity_id").map(|(_, v)| v.clone()).unwrap_or_default();
+    let mut ids: Vec<String> = targets
+        .iter()
+        .find(|(k, _)| k == "entity_id")
+        .map(|(_, v)| v.clone())
+        .unwrap_or_default();
     if ids.iter().any(|i| i.eq_ignore_ascii_case("all")) {
         return Some("entity_id 'all' (obejmuje wszystkie urzadzenia, takze bramy i zamki)".into());
     }
     if domain == "script" && !SCRIPT_SERVICES.contains(&service) {
         ids.push(format!("script.{service}")); // script.<name> runs a script without entity_id
     }
-    let wide: Vec<(String, Vec<String>)> = targets.into_iter().filter(|(k, v)| k != "entity_id" && !v.is_empty()).collect();
+    let wide: Vec<(String, Vec<String>)> = targets
+        .into_iter()
+        .filter(|(k, v)| k != "entity_id" && !v.is_empty())
+        .collect();
     if !wide.is_empty() {
         match expand(ha, &wide).await {
             Some(found) => ids.extend(found),
-            None => return Some("obszar/urzadzenie, ktorego nie dalo sie sprawdzic (moze obejmowac brame lub zamek)".into()),
+            None => {
+                return Some(
+                    "obszar/urzadzenie, ktorego nie dalo sie sprawdzic (moze obejmowac brame lub zamek)".into(),
+                )
+            }
         }
     } else if ids.is_empty() && domain == "cover" {
         return Some("rolety bez wskazanego celu (moze obejmowac brame lub garaz)".into());
     }
     let states = ha.states().await.unwrap_or_default();
     for id in ids {
-        let entity = states.iter().find(|s| eid(s) == id).cloned().unwrap_or_else(|| serde_json::json!({ "entity_id": id }));
+        let entity = states
+            .iter()
+            .find(|s| eid(s) == id)
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!({ "entity_id": id }));
         if guarded(&entity) {
             return Some(id);
         }
@@ -123,9 +160,15 @@ mod tests {
     #[test]
     fn guards_locks_gates_and_names() {
         assert!(guarded(&json!({"entity_id": "lock.front", "attributes": {}})));
-        assert!(guarded(&json!({"entity_id": "cover.x", "attributes": {"device_class": "garage"}})));
-        assert!(guarded(&json!({"entity_id": "switch.y", "attributes": {"friendly_name": "Brama wjazdowa"}})));
-        assert!(!guarded(&json!({"entity_id": "light.desk", "attributes": {"friendly_name": "Biurko"}})));
+        assert!(guarded(
+            &json!({"entity_id": "cover.x", "attributes": {"device_class": "garage"}})
+        ));
+        assert!(guarded(
+            &json!({"entity_id": "switch.y", "attributes": {"friendly_name": "Brama wjazdowa"}})
+        ));
+        assert!(!guarded(
+            &json!({"entity_id": "light.desk", "attributes": {"friendly_name": "Biurko"}})
+        ));
     }
 
     #[test]

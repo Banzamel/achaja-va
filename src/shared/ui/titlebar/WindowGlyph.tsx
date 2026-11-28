@@ -16,7 +16,11 @@ export function WindowGlyph({ kind, pixelRatio }: { kind: GlyphKind; pixelRatio:
       aria-hidden="true"
       focusable="false"
     >
-      {close ? <path d={d} fill="none" stroke="currentColor" strokeWidth={m.line} /> : <path d={d} fill="currentColor" />}
+      {close ? (
+        <path d={d} fill="none" stroke="currentColor" strokeWidth={m.line} />
+      ) : (
+        <path d={d} fill="currentColor" />
+      )}
     </svg>
   );
 }

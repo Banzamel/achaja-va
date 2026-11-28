@@ -23,10 +23,16 @@ export function SectionDrawer({ title, wide, onClose, children }: Props) {
     return () => window.removeEventListener('keydown', key);
   }, [open, onClose]);
   return (
-    <aside className={`section-drawer glass ${open ? 'open' : ''} ${wide ? 'wide' : ''}`} aria-hidden={!open} aria-label={title ?? ''}>
+    <aside
+      className={`section-drawer glass ${open ? 'open' : ''} ${wide ? 'wide' : ''}`}
+      aria-hidden={!open}
+      aria-label={title ?? ''}
+    >
       <div className="drawer-head">
         <span className="drawer-title">{title}</span>
-        <button type="button" className="drawer-close" onClick={onClose} aria-label={t('btn.close')}>✕</button>
+        <button type="button" className="drawer-close" onClick={onClose} aria-label={t('btn.close')}>
+          ✕
+        </button>
       </div>
       <div className="section-body">{open ? children : null}</div>
     </aside>

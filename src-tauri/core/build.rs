@@ -8,7 +8,8 @@ fn main() {
         .lines()
         .find_map(|l| {
             let l = l.trim();
-            l.strip_prefix("\"version\":").map(|v| v.trim().trim_end_matches(',').trim_matches('"').to_string())
+            l.strip_prefix("\"version\":")
+                .map(|v| v.trim().trim_end_matches(',').trim_matches('"').to_string())
         })
         .unwrap_or_else(|| "0.0.0".into());
     println!("cargo:rustc-env=ACHAJA_VERSION={version}");

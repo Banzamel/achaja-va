@@ -19,7 +19,10 @@ function Period({ title, s }: { title: string; s: StatTotals }) {
           <b>{s.count}</b>
           {s.errors ? <span className="small stat-bad">{t('stats.errors', { count: s.errors })}</span> : null}
         </div>
-        <div className="stat-tile" title={`in ${s.tokens.input} · out ${s.tokens.output} · cache read ${s.tokens.cache_read} · cache write ${s.tokens.cache_5m + s.tokens.cache_1h}`}>
+        <div
+          className="stat-tile"
+          title={`in ${s.tokens.input} · out ${s.tokens.output} · cache read ${s.tokens.cache_read} · cache write ${s.tokens.cache_5m + s.tokens.cache_1h}`}
+        >
           <span className="muted small">{t('stats.tokens')}</span>
           <b>{tokensText(total)}</b>
           <span className="muted small">out {tokensText(s.tokens.output)}</span>
@@ -54,7 +57,10 @@ export function StatsPanel({ stats }: { stats: TokenStats | null }) {
       <div className="card-title">{t('stats.top')}</div>
       {stats.top.map((x) => (
         <div key={`${x.kind}:${x.session || x.name}`} className="stat-top">
-          <span className="grow ellipsis">{kind(x.kind)}{x.name ? `: ${x.name}` : ''} <span className="muted small">×{x.count}</span></span>
+          <span className="grow ellipsis">
+            {kind(x.kind)}
+            {x.name ? `: ${x.name}` : ''} <span className="muted small">×{x.count}</span>
+          </span>
           <span className="muted small">{tokensText(x.tokens)}</span>
           <b>{usdText(x.cost)}</b>
         </div>

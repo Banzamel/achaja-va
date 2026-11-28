@@ -36,7 +36,9 @@ mod tests {
     fn rotates_at_the_limit() {
         let dir = tempfile::tempdir().unwrap();
         append(dir.path(), "12:00:00 first");
-        assert!(std::fs::read_to_string(file(dir.path())).unwrap().ends_with("12:00:00 first\n"));
+        assert!(std::fs::read_to_string(file(dir.path()))
+            .unwrap()
+            .ends_with("12:00:00 first\n"));
         std::fs::write(file(dir.path()), vec![b'x'; MAX_BYTES as usize]).unwrap();
         append(dir.path(), "12:00:01 second");
         assert!(dir.path().join("achaja.1.log").exists());

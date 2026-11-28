@@ -2,7 +2,28 @@
 // hidden from screen readers - the button or link around them carries the label.
 import type { ReactNode } from 'react';
 
-export type IconName = 'chat' | 'terminal' | 'agents' | 'plan' | 'claude' | 'log' | 'settings' | 'mic' | 'send' | 'mail' | 'calendar' | 'pause' | 'sun' | 'tasks' | 'phone' | 'plus' | 'plug' | 'home' | 'slack' | 'jira' | 'mute';
+export type IconName =
+  | 'chat'
+  | 'terminal'
+  | 'agents'
+  | 'plan'
+  | 'claude'
+  | 'log'
+  | 'settings'
+  | 'mic'
+  | 'send'
+  | 'mail'
+  | 'calendar'
+  | 'pause'
+  | 'sun'
+  | 'tasks'
+  | 'phone'
+  | 'plus'
+  | 'plug'
+  | 'home'
+  | 'slack'
+  | 'jira'
+  | 'mute';
 
 const SHAPES: Record<IconName, ReactNode> = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -126,7 +147,17 @@ const SHAPES: Record<IconName, ReactNode> = {
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       {SHAPES[name]}
     </svg>
   );

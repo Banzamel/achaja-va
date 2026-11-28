@@ -37,7 +37,11 @@ export function useMenuActions(svc: AssistantService): (MenuItem | null)[] {
     { icon: '⇩', label: t('menu.check_update'), run: () => void commands.updateCheck() },
     { icon: '⛁', label: t('menu.backup'), run: () => void backup() },
     { icon: '▤', label: t('menu.backup_dir'), run: () => void commands.openBackups() },
-    { icon: 'ⓘ', label: t('menu.about'), run: () => void modal.alert(t('about.text', { version: info?.version ?? '' }), t('btn.ok')) },
+    {
+      icon: 'ⓘ',
+      label: t('menu.about'),
+      run: () => void modal.alert(t('about.text', { version: info?.version ?? '' }), t('btn.ok')),
+    },
     null,
     { icon: '⏻', label: t('menu.quit'), run: () => void quit(true) },
   ];

@@ -31,7 +31,8 @@ export function ClaudeView({ onNote }: { onNote: (text: string) => void }) {
   const n = projects.length + sessions.length;
   const ask = (): string => {
     if (n > 1) return t('claude.del_many', { sessions: sessions.length, projects: projects.length });
-    if (projects.length) return t('claude.del_project', { path: s.projects.find((p) => p.id === projects[0])?.path ?? projects[0] });
+    if (projects.length)
+      return t('claude.del_project', { path: s.projects.find((p) => p.id === projects[0])?.path ?? projects[0] });
     const [p, id] = sessions[0];
     const title = s.sessions[p]?.find((x) => x.id === id)?.title ?? id;
     return t('claude.del_session', { title: title.slice(0, 80) });
@@ -54,39 +55,64 @@ export function ClaudeView({ onNote }: { onNote: (text: string) => void }) {
     void svc.refresh();
   };
   const a = s.account;
-  const sub = [a?.plan ? `Claude ${a.plan}` : '', a?.org ?? '', s.usageError ? t('claude.usage_err', { error: s.usageError }) : ''].filter(Boolean).join(' · ');
+  const sub = [
+    a?.plan ? `Claude ${a.plan}` : '',
+    a?.org ?? '',
+    s.usageError ? t('claude.usage_err', { error: s.usageError }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const sessionsSize = s.projects.reduce((sum, p) => sum + p.size, 0);
   return (
     <div className="tab-page">
       <div className="card">
         <div className="card-head">
-          <span className="card-title grow">{a?.email || (s.loadedAt ? t('claude.acct_none') : t('claude.loading'))}</span>
-          <Button variant="key" onClick={() => void svc.refresh()}>{t('btn.refresh')}</Button>
+          <span className="card-title grow">
+            {a?.email || (s.loadedAt ? t('claude.acct_none') : t('claude.loading'))}
+          </span>
+          <Button variant="key" onClick={() => void svc.refresh()}>
+            {t('btn.refresh')}
+          </Button>
         </div>
         <div className="muted small">{sub}</div>
         <UsageBars windows={s.usage} lang={lang} />
       </div>
       <div className="card grow-card column">
         <div className="card-head">
-          <Button variant="chip" selected={view === 'sessions'} onClick={() => setView('sessions')}>{t('claude.view_sessions')}</Button>
-          <Button variant="chip" selected={view === 'stats'} onClick={() => setView('stats')}>{t('claude.view_stats')}</Button>
+          <Button variant="chip" selected={view === 'sessions'} onClick={() => setView('sessions')}>
+            {t('claude.view_sessions')}
+          </Button>
+          <Button variant="chip" selected={view === 'stats'} onClick={() => setView('stats')}>
+            {t('claude.view_stats')}
+          </Button>
         </div>
         {view === 'stats' ? (
           <StatsPanel stats={s.stats} />
         ) : (
           <>
             <div className="card-title">{t('claude.sessions')}</div>
-            <div className="muted small">{s.total ? t('claude.total', { total: human(s.total), sessions: human(sessionsSize) }) : t('claude.loading')}</div>
+            <div className="muted small">
+              {s.total
+                ? t('claude.total', { total: human(s.total), sessions: human(sessionsSize) })
+                : t('claude.loading')}
+            </div>
             <SessionTree />
           </>
         )}
       </div>
       {view === 'sessions' ? (
         <div className="key-row">
-          <Button variant="key" disabled={!n} onClick={() => void remove()}>{t('btn.delete')}{n > 1 ? ` (${n})` : ''}</Button>
-          <Button variant="key" onClick={() => void clean()}>{t('claude.clean', { days: CLEAN_DAYS })}</Button>
+          <Button variant="key" disabled={!n} onClick={() => void remove()}>
+            {t('btn.delete')}
+            {n > 1 ? ` (${n})` : ''}
+          </Button>
+          <Button variant="key" onClick={() => void clean()}>
+            {t('claude.clean', { days: CLEAN_DAYS })}
+          </Button>
           <span className="grow" />
-          <Button variant="key" onClick={() => void commands.claudeOpenDir(projects[0] ?? null)}>{t('btn.folder')}</Button>
+          <Button variant="key" onClick={() => void commands.claudeOpenDir(projects[0] ?? null)}>
+            {t('btn.folder')}
+          </Button>
         </div>
       ) : null}
     </div>

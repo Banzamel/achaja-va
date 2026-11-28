@@ -5,13 +5,17 @@
 use serde_json::{json, Map, Value};
 
 use super::form::SettingsForm;
-use crate::error::Result;
 use crate::connectors::local::{LocalServer, Pair};
+use crate::error::Result;
 use crate::json::{read_value, write_text};
 use crate::paths::Paths;
 
 fn split(list: &str) -> Vec<String> {
-    list.replace('\n', ",").split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
+    list.replace('\n', ",")
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect()
 }
 
 fn obj<'a>(v: &'a mut Value, key: &str) -> &'a mut Map<String, Value> {
@@ -38,15 +42,30 @@ fn apply_voice(cfg: &mut Value, f: &SettingsForm) {
     if !f.voice.rate.trim().is_empty() {
         voice.insert("rate".into(), json!(f.voice.rate.trim()));
     }
-    let mut outputs = voice.get("outputs").and_then(Value::as_object).cloned().unwrap_or_default();
+    let mut outputs = voice
+        .get("outputs")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
     let (local_default, cast_default) = output_names(&f.language);
-    let local_name = outputs.iter().find(|(_, v)| v["type"] == "local").map(|(n, _)| n.clone()).unwrap_or_else(|| local_default.to_string());
-    let local = outputs.entry(local_name.clone()).or_insert_with(|| json!({"type": "local", "aliases": []}));
+    let local_name = outputs
+        .iter()
+        .find(|(_, v)| v["type"] == "local")
+        .map(|(n, _)| n.clone())
+        .unwrap_or_else(|| local_default.to_string());
+    let local = outputs
+        .entry(local_name.clone())
+        .or_insert_with(|| json!({"type": "local", "aliases": []}));
     local["device"] = json!(f.voice.local_device);
-    let mut cast_name = outputs.iter().find(|(_, v)| v["type"] == "cast").map(|(n, _)| n.clone());
+    let mut cast_name = outputs
+        .iter()
+        .find(|(_, v)| v["type"] == "cast")
+        .map(|(n, _)| n.clone());
     if f.voice.cast_enabled && !f.voice.cast_host.trim().is_empty() {
         let name = cast_name.clone().unwrap_or_else(|| cast_default.to_string());
-        let cast = outputs.entry(name.clone()).or_insert_with(|| json!({"type": "cast", "aliases": []}));
+        let cast = outputs
+            .entry(name.clone())
+            .or_insert_with(|| json!({"type": "cast", "aliases": []}));
         cast["name"] = json!(f.voice.cast_name);
         cast["host"] = json!(f.voice.cast_host.trim());
         cast_name = Some(name);
@@ -72,12 +91,20 @@ fn apply_ha(paths: &Paths, cfg: &mut Value, f: &SettingsForm) -> Result<()> {
     }
     // only the home-assistant entry: the user's other servers in .mcp.json stay as they are
     let template = read_value(&paths.bundled("claude/mcp.example.json"));
-    let auth = template["mcpServers"]["home-assistant"]["headers"]["Authorization"].as_str().unwrap_or("Bearer ${HA_TOKEN}").to_string();
+    let auth = template["mcpServers"]["home-assistant"]["headers"]["Authorization"]
+        .as_str()
+        .unwrap_or("Bearer ${HA_TOKEN}")
+        .to_string();
     let ha = LocalServer {
         name: "home-assistant".into(),
         kind: "http".into(),
         url: format!("{url}/api/mcp"),
-        headers: vec![Pair { key: "Authorization".into(), value: auth, secret: false, has_value: false }],
+        headers: vec![Pair {
+            key: "Authorization".into(),
+            value: auth,
+            secret: false,
+            has_value: false,
+        }],
         enabled: true,
         ..LocalServer::default()
     };
@@ -89,12 +116,22 @@ fn apply_ha(paths: &Paths, cfg: &mut Value, f: &SettingsForm) -> Result<()> {
         ("notify_service", json!(p.notify_service.trim())),
         ("push", json!(p.push)),
         ("voice", json!(p.voice)),
-        ("media_stream", json!(if p.silent_override { "alarm_stream_max" } else { "" })),
+        (
+            "media_stream",
+            json!(if p.silent_override { "alarm_stream_max" } else { "" }),
+        ),
         ("voice_hours", json!(p.voice_hours.trim())),
         ("gmail", json!(p.gmail)),
         ("imap", json!(p.imap)),
         ("calendar", json!(p.calendar)),
-        ("calendar_minutes", json!(if p.calendar_minutes > 0.0 { p.calendar_minutes.clamp(1.0, 120.0) } else { 15.0 })),
+        (
+            "calendar_minutes",
+            json!(if p.calendar_minutes > 0.0 {
+                p.calendar_minutes.clamp(1.0, 120.0)
+            } else {
+                15.0
+            }),
+        ),
     ] {
         phone.insert(k.into(), v);
     }
@@ -103,17 +140,41 @@ fn apply_ha(paths: &Paths, cfg: &mut Value, f: &SettingsForm) -> Result<()> {
 
 fn apply_mail(cfg: &mut Value, f: &SettingsForm) {
     let old: Vec<Value> = cfg["mail"]["accounts"].as_array().cloned().unwrap_or_default();
-    let key = |a: &Value| format!("{}@{}", a["user"].as_str().unwrap_or(""), a["host"].as_str().unwrap_or(""));
+    let key = |a: &Value| {
+        format!(
+            "{}@{}",
+            a["user"].as_str().unwrap_or(""),
+            a["host"].as_str().unwrap_or("")
+        )
+    };
     let mut accounts = Vec::new();
-    for row in f.mail.accounts.iter().filter(|r| !r.user.trim().is_empty() && !r.host.trim().is_empty()) {
+    for row in f
+        .mail
+        .accounts
+        .iter()
+        .filter(|r| !r.user.trim().is_empty() && !r.host.trim().is_empty())
+    {
         let prev = old.iter().find(|a| key(a) == row.key).cloned().unwrap_or(json!({}));
         let mut acct = prev.as_object().cloned().unwrap_or_default(); // keeps smtp_*, handling...
-        for (k, v) in [("name", &row.name), ("host", &row.host), ("user", &row.user), ("display_name", &row.display_name), ("signature", &row.signature)] {
+        for (k, v) in [
+            ("name", &row.name),
+            ("host", &row.host),
+            ("user", &row.user),
+            ("display_name", &row.display_name),
+            ("signature", &row.signature),
+        ] {
             acct.insert(k.into(), json!(v.trim()));
         }
         acct.insert("port".into(), json!(if row.port > 0 { row.port } else { 993 }));
-        acct.insert("security".into(), json!(if row.security.is_empty() { "ssl" } else { &row.security }));
-        let pass = if row.password.is_empty() { prev["password"].as_str().unwrap_or("").to_string() } else { row.password.clone() };
+        acct.insert(
+            "security".into(),
+            json!(if row.security.is_empty() { "ssl" } else { &row.security }),
+        );
+        let pass = if row.password.is_empty() {
+            prev["password"].as_str().unwrap_or("").to_string()
+        } else {
+            row.password.clone()
+        };
         acct.insert("password".into(), json!(pass));
         for k in ["display_name", "signature"] {
             if acct.get(k).and_then(Value::as_str) == Some("") {
@@ -132,7 +193,14 @@ fn apply_mail(cfg: &mut Value, f: &SettingsForm) {
         ("important_senders", json!(split(&m.important_senders))),
         ("ignored_senders", json!(split(&m.ignored_senders))),
         ("digest_at", json!(split(&m.digest_at))),
-        ("announce", json!(m.announce.iter().filter(|c| crate::mail::accounts::CATEGORIES.contains(&c.as_str())).collect::<Vec<_>>())),
+        (
+            "announce",
+            json!(m
+                .announce
+                .iter()
+                .filter(|c| crate::mail::accounts::CATEGORIES.contains(&c.as_str()))
+                .collect::<Vec<_>>()),
+        ),
         ("accounts", json!(accounts)),
     ] {
         mail.insert(k.into(), v);
@@ -152,14 +220,27 @@ pub fn apply(paths: &Paths, f: &SettingsForm) -> Result<Value> {
         }
     }
     let app = obj(&mut cfg, "app");
-    for (k, v) in [("update_check", f.app.update_check), ("update_install_on_quit", f.app.update_install_on_quit), ("close_to_tray", f.app.close_to_tray), ("show_console_on_prompt", f.app.show_console_on_prompt)] {
+    for (k, v) in [
+        ("update_check", f.app.update_check),
+        ("update_install_on_quit", f.app.update_install_on_quit),
+        ("close_to_tray", f.app.close_to_tray),
+        ("show_console_on_prompt", f.app.show_console_on_prompt),
+    ] {
         app.insert(k.into(), json!(v));
     }
     if ["auto", "light", "dark"].contains(&f.theme.as_str()) {
         app.insert("theme".into(), json!(f.theme));
     }
     apply_voice(&mut cfg, f);
-    obj(&mut cfg, "agents").insert("project_roots".into(), json!(f.project_roots.iter().map(|r| r.trim()).filter(|r| !r.is_empty()).collect::<Vec<_>>()));
+    obj(&mut cfg, "agents").insert(
+        "project_roots".into(),
+        json!(f
+            .project_roots
+            .iter()
+            .map(|r| r.trim())
+            .filter(|r| !r.is_empty())
+            .collect::<Vec<_>>()),
+    );
     apply_ha(paths, &mut cfg, f)?;
     apply_mail(&mut cfg, f);
     super::news_form::apply(&mut cfg, &f.news);

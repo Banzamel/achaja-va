@@ -35,7 +35,10 @@ pub fn all_projects(cfg: &Config) -> BTreeMap<String, PathBuf> {
 
 pub fn aliases(cfg: &Config) -> BTreeMap<String, String> {
     match cfg.get("agents.aliases") {
-        Some(Value::Object(map)) => map.iter().filter_map(|(k, v)| v.as_str().map(|v| (k.to_lowercase(), v.to_string()))).collect(),
+        Some(Value::Object(map)) => map
+            .iter()
+            .filter_map(|(k, v)| v.as_str().map(|v| (k.to_lowercase(), v.to_string())))
+            .collect(),
         _ => BTreeMap::new(),
     }
 }
@@ -56,20 +59,31 @@ pub fn resolve(query: &str, cfg: &Config) -> Result<(String, PathBuf)> {
     if let Some(hit) = by_norm.get(&nq).and_then(|n| found(n)) {
         return Ok(hit);
     }
-    let subs: Vec<&String> = by_norm.iter().filter(|(k, _)| !nq.is_empty() && (k.contains(&nq) || nq.contains(k.as_str()))).map(|(_, n)| n).collect();
+    let subs: Vec<&String> = by_norm
+        .iter()
+        .filter(|(k, _)| !nq.is_empty() && (k.contains(&nq) || nq.contains(k.as_str())))
+        .map(|(_, n)| n)
+        .collect();
     if subs.len() == 1 {
         if let Some(hit) = found(subs[0]) {
             return Ok(hit);
         }
     }
-    let candidates: Vec<&str> = by_norm.keys().map(String::as_str).chain(alias.keys().map(String::as_str)).collect();
+    let candidates: Vec<&str> = by_norm
+        .keys()
+        .map(String::as_str)
+        .chain(alias.keys().map(String::as_str))
+        .collect();
     if let Some(close) = close_match(&nq, candidates, 0.6) {
         let name = by_norm.get(close).or_else(|| alias.get(close));
         if let Some(hit) = name.and_then(|n| found(n)) {
             return Ok(hit);
         }
     }
-    Err(AppError::msg(format!("Nie rozpoznano projektu '{query}'. Dostepne: {}", projects.keys().cloned().collect::<Vec<_>>().join(", "))))
+    Err(AppError::msg(format!(
+        "Nie rozpoznano projektu '{query}'. Dostepne: {}",
+        projects.keys().cloned().collect::<Vec<_>>().join(", ")
+    )))
 }
 
 #[cfg(test)]
@@ -82,7 +96,8 @@ mod tests {
         for d in ["project-vision", "taxi-app", "shop"] {
             std::fs::create_dir(root.path().join(d)).unwrap();
         }
-        let cfg = Config::new(serde_json::json!({"agents": {"project_roots": [root.path()], "aliases": {"sklep": "shop"}}}));
+        let cfg =
+            Config::new(serde_json::json!({"agents": {"project_roots": [root.path()], "aliases": {"sklep": "shop"}}}));
         assert_eq!(resolve("vision", &cfg).unwrap().0, "project-vision");
         assert_eq!(resolve("Sklep", &cfg).unwrap().0, "shop");
         assert_eq!(resolve("taxi", &cfg).unwrap().0, "taxi-app");

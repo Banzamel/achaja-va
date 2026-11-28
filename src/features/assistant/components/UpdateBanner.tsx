@@ -24,7 +24,11 @@ export function UpdateBanner() {
   return (
     <div className="banner update">
       <span className="grow">{text[u.phase]}</span>
-      {u.phase === 'ready' ? <Button variant="accent" onClick={() => void commands.updateInstall()}>{t('upd.install')}</Button> : null}
+      {u.phase === 'ready' ? (
+        <Button variant="accent" onClick={() => void commands.updateInstall()}>
+          {t('upd.install')}
+        </Button>
+      ) : null}
     </div>
   );
 }

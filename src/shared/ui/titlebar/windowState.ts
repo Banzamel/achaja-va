@@ -11,8 +11,7 @@ export function windowState(size: WindowSize): WindowState {
   return { maximized: false, border: size.outerWidth > size.innerWidth ? 'native' : 'drawn' };
 }
 
-export const sameWindowState = (a: WindowState, b: WindowState) =>
-  a.maximized === b.maximized && a.border === b.border;
+export const sameWindowState = (a: WindowState, b: WindowState) => a.maximized === b.maximized && a.border === b.border;
 
 // Measures the window now and after every resize (maximize and restore resize it too). Resizes come
 // in bursts while an edge is dragged, so one measurement runs at a time and one more follows it if

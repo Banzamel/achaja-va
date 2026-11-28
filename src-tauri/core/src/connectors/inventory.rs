@@ -34,13 +34,25 @@ pub struct Inventory {
 
 /// Claude Code's own rule for tool names: anything outside [A-Za-z0-9_-] becomes "_".
 pub fn prefix_of(name: &str) -> String {
-    let safe: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' }).collect();
+    let safe: String = name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
     format!("mcp__{safe}__")
 }
 
 /// The servers of one init event.
 pub fn from_init(ev: &Value) -> Vec<Server> {
-    let tools: Vec<&str> = ev["tools"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+    let tools: Vec<&str> = ev["tools"]
+        .as_array()
+        .map(|a| a.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
     ev["mcp_servers"]
         .as_array()
         .map(|list| {
@@ -48,10 +60,21 @@ pub fn from_init(ev: &Value) -> Vec<Server> {
                 .filter_map(|s| {
                     let name = s["name"].as_str()?.to_string();
                     let prefix = prefix_of(&name);
-                    let own = tools.iter().filter_map(|t| t.strip_prefix(prefix.as_str())).map(str::to_string).collect();
+                    let own = tools
+                        .iter()
+                        .filter_map(|t| t.strip_prefix(prefix.as_str()))
+                        .map(str::to_string)
+                        .collect();
                     let known = known::key_of(&name).map(str::to_string);
                     let claude_ai = name.starts_with("claude.ai ");
-                    Some(Server { name, status: s["status"].as_str().unwrap_or("").to_string(), prefix, tools: own, known, claude_ai })
+                    Some(Server {
+                        name,
+                        status: s["status"].as_str().unwrap_or("").to_string(),
+                        prefix,
+                        tools: own,
+                        known,
+                        claude_ai,
+                    })
                 })
                 .collect()
         })
@@ -67,7 +90,11 @@ impl Inventory {
         if first.status == "connected" {
             return Some("connected");
         }
-        Some(of_key.find(|s| s.status == "connected").map_or(first.status.as_str(), |s| s.status.as_str()))
+        Some(
+            of_key
+                .find(|s| s.status == "connected")
+                .map_or(first.status.as_str(), |s| s.status.as_str()),
+        )
     }
 
     /// "gmail" -> "connected" for every known connector on the account.
@@ -112,12 +139,18 @@ mod tests {
             {"name": "claude.ai Atlassian MCP", "status": "connected"},
             {"name": "home-assistant", "status": "failed"}],
             "tools": ["Bash", "mcp__claude_ai_Atlassian_MCP__getJiraIssue", "mcp__claude_ai_Atlassian_MCP__searchConfluence"]});
-        let inv = Inventory { at: 1.0, servers: from_init(&ev) };
+        let inv = Inventory {
+            at: 1.0,
+            servers: from_init(&ev),
+        };
         assert_eq!(inv.servers.len(), 3);
         assert_eq!(inv.servers[1].tools, vec!["getJiraIssue", "searchConfluence"]);
         assert!(inv.servers[1].claude_ai && !inv.servers[2].claude_ai);
         assert_eq!(inv.status("atlassian"), Some("connected"));
         assert_eq!(inv.status("slack"), None);
-        assert_eq!(prefix_of("claude.ai Google Calendar"), "mcp__claude_ai_Google_Calendar__");
+        assert_eq!(
+            prefix_of("claude.ai Google Calendar"),
+            "mcp__claude_ai_Google_Calendar__"
+        );
     }
 }

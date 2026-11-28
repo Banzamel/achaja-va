@@ -12,7 +12,14 @@ function applyInfo(r: ServiceRegistry, info: AppInfo) {
   i18n.setLanguage(info.language);
   r.get(ThemeService).setPreference(info.theme);
   const t = i18n.t;
-  void commands.trayTexts({ show: t('tray.show'), talk: t('btn.talk'), pause: t('btn.pause'), resume: t('btn.resume'), settings: t('tab.settings'), quit: t('menu.quit') });
+  void commands.trayTexts({
+    show: t('tray.show'),
+    talk: t('btn.talk'),
+    pause: t('btn.pause'),
+    resume: t('btn.resume'),
+    settings: t('tab.settings'),
+    quit: t('menu.quit'),
+  });
 }
 
 export async function startApp(r: ServiceRegistry) {

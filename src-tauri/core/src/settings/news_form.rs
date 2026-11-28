@@ -77,7 +77,12 @@ pub fn load(cfg: &Config) -> NewsForm {
 /// "#ogólne, dev ,, #dev" -> ["ogólne", "dev"].
 pub fn channels(list: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for c in list.replace('\n', ",").split(',').map(|c| c.trim().trim_start_matches('#').trim().to_lowercase()).filter(|c| !c.is_empty()) {
+    for c in list
+        .replace('\n', ",")
+        .split(',')
+        .map(|c| c.trim().trim_start_matches('#').trim().to_lowercase())
+        .filter(|c| !c.is_empty())
+    {
         if !out.contains(&c) {
             out.push(c);
         }
@@ -116,7 +121,12 @@ mod tests {
     #[test]
     fn round_trip_with_limits_and_clean_channels() {
         let mut cfg = json!({"news": {"model": "haiku"}});
-        let f = NewsForm { enabled: true, slack_minutes: 0.5, slack_channels: "#Dev, ogólne,,#dev".into(), ..NewsForm::default() };
+        let f = NewsForm {
+            enabled: true,
+            slack_minutes: 0.5,
+            slack_channels: "#Dev, ogólne,,#dev".into(),
+            ..NewsForm::default()
+        };
         apply(&mut cfg, &f);
         assert_eq!(cfg["news"]["model"], "haiku", "keys the form does not show stay");
         assert_eq!(cfg["news"]["slack_minutes"], 2.0);

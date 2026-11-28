@@ -16,7 +16,10 @@ impl Imap {
         }
         for name in names {
             for cand in [name.to_string(), self.server_folder(name).await] {
-                if let Some((n, _)) = list.iter().find(|(n, _)| utf7::decode(n).eq_ignore_ascii_case(&utf7::decode(&cand))) {
+                if let Some((n, _)) = list
+                    .iter()
+                    .find(|(n, _)| utf7::decode(n).eq_ignore_ascii_case(&utf7::decode(&cand)))
+                {
                     return Ok(n.clone());
                 }
             }
@@ -26,15 +29,36 @@ impl Imap {
 
     pub async fn expunge(&mut self, uids: &[u32]) -> Result<()> {
         if self.has("UIDPLUS") {
-            let _: Vec<_> = self.session.uid_expunge(uid_set(uids)).await.map_err(err)?.try_collect().await.map_err(err)?;
+            let _: Vec<_> = self
+                .session
+                .uid_expunge(uid_set(uids))
+                .await
+                .map_err(err)?
+                .try_collect()
+                .await
+                .map_err(err)?;
         } else {
-            let _: Vec<_> = self.session.expunge().await.map_err(err)?.try_collect().await.map_err(err)?;
+            let _: Vec<_> = self
+                .session
+                .expunge()
+                .await
+                .map_err(err)?
+                .try_collect()
+                .await
+                .map_err(err)?;
         }
         Ok(())
     }
 
     pub async fn flag(&mut self, uids: &[u32], flags: &str) -> Result<()> {
-        let _: Vec<_> = self.session.uid_store(uid_set(uids), format!("+FLAGS ({flags})")).await.map_err(err)?.try_collect().await.map_err(err)?;
+        let _: Vec<_> = self
+            .session
+            .uid_store(uid_set(uids), format!("+FLAGS ({flags})"))
+            .await
+            .map_err(err)?
+            .try_collect()
+            .await
+            .map_err(err)?;
         Ok(())
     }
 
@@ -52,11 +76,13 @@ impl Imap {
         if self.has("MOVE") {
             self.session.uid_mv(uid_set(uids), quote(&folder)).await.map_err(err)?;
         } else {
-            self.session.uid_copy(uid_set(uids), quote(&folder)).await.map_err(err)?;
+            self.session
+                .uid_copy(uid_set(uids), quote(&folder))
+                .await
+                .map_err(err)?;
             self.flag(uids, "\\Deleted").await?;
             self.expunge(uids).await?;
         }
         Ok(Some(folder))
     }
-
 }

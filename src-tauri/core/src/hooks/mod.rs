@@ -40,7 +40,9 @@ pub fn run(paths: &Paths, name: &str) -> i32 {
         }
         // a failure of the check itself must refuse, never let the action through
         "gate" => {
-            let allow = job.as_ref().map(|_| std::env::var("ACHAJA_JOB_ALLOW").unwrap_or_default());
+            let allow = job
+                .as_ref()
+                .map(|_| std::env::var("ACHAJA_JOB_ALLOW").unwrap_or_default());
             let out = std::panic::catch_unwind(|| gate::decide(paths, &data, session, allow.as_deref()))
                 .unwrap_or_else(|_| Some(gate::deny_session("blad sprawdzania")));
             if let Some(out) = out {

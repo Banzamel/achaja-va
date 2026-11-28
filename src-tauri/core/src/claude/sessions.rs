@@ -40,21 +40,29 @@ pub fn projects_dir() -> PathBuf {
 }
 
 pub fn size_of(path: &Path) -> u64 {
-    let Ok(meta) = std::fs::symlink_metadata(path) else { return 0 };
+    let Ok(meta) = std::fs::symlink_metadata(path) else {
+        return 0;
+    };
     if meta.is_file() {
         return meta.len();
     }
     if !meta.is_dir() {
         return 0;
     }
-    std::fs::read_dir(path).map(|it| it.flatten().map(|e| size_of(&e.path())).sum()).unwrap_or(0)
+    std::fs::read_dir(path)
+        .map(|it| it.flatten().map(|e| size_of(&e.path())).sum())
+        .unwrap_or(0)
 }
 
 pub fn human(n: u64) -> String {
     let mut v = n as f64;
     for unit in ["B", "KB", "MB", "GB"] {
         if v < 1024.0 || unit == "GB" {
-            return if unit == "B" { format!("{v:.0} {unit}") } else { format!("{v:.1} {unit}") };
+            return if unit == "B" {
+                format!("{v:.0} {unit}")
+            } else {
+                format!("{v:.1} {unit}")
+            };
         }
         v /= 1024.0;
     }
@@ -72,7 +80,9 @@ pub fn session_info(path: &Path) -> Info {
     let (mut title, mut summary, mut cwd, mut messages) = (String::new(), String::new(), String::new(), 0);
     if let Ok(file) = std::fs::File::open(path) {
         for line in std::io::BufReader::new(file).lines().take(4000).map_while(Result::ok) {
-            let Ok(rec) = serde_json::from_str::<Value>(&line) else { continue };
+            let Ok(rec) = serde_json::from_str::<Value>(&line) else {
+                continue;
+            };
             if cwd.is_empty() {
                 cwd = rec["cwd"].as_str().unwrap_or("").to_string();
             }
@@ -87,23 +97,42 @@ pub fn session_info(path: &Path) -> Info {
             if title.is_empty() && kind == "user" && !meta {
                 let content = &rec["message"]["content"];
                 let text = match content {
-                    Value::Array(parts) => parts.iter().filter_map(|p| p["text"].as_str()).collect::<Vec<_>>().join(" "),
+                    Value::Array(parts) => parts
+                        .iter()
+                        .filter_map(|p| p["text"].as_str())
+                        .collect::<Vec<_>>()
+                        .join(" "),
                     other => other.as_str().unwrap_or("").to_string(),
                 };
                 let text = crate::text::squash(&text);
-                if !text.is_empty() && !text.starts_with(['<']) && !text.starts_with("[Request interrupted") && !text.starts_with("Caveat:") {
+                if !text.is_empty()
+                    && !text.starts_with(['<'])
+                    && !text.starts_with("[Request interrupted")
+                    && !text.starts_with("Caveat:")
+                {
                     title = crate::text::truncate_chars(&text, 120);
                 }
             }
         }
     }
-    let title = if !summary.is_empty() { summary } else if !title.is_empty() { title } else { "(bez tytułu)".into() };
+    let title = if !summary.is_empty() {
+        summary
+    } else if !title.is_empty() {
+        title
+    } else {
+        "(bez tytułu)".into()
+    };
     Info { title, cwd, messages }
 }
 
 fn jsonl(dir: &Path) -> Vec<PathBuf> {
     std::fs::read_dir(dir)
-        .map(|it| it.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "jsonl")).collect())
+        .map(|it| {
+            it.flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|e| e == "jsonl"))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -133,7 +162,11 @@ pub fn achaja_current(paths: &Paths) -> Option<String> {
 pub fn agent_sessions(paths: &Paths) -> HashMap<String, String> {
     let v = read_value(&paths.agents().join("sessions.json"));
     v.as_object()
-        .map(|o| o.iter().filter_map(|(name, sid)| sid.as_str().map(|s| (s.to_string(), name.clone()))).collect())
+        .map(|o| {
+            o.iter()
+                .filter_map(|(name, sid)| sid.as_str().map(|s| (s.to_string(), name.clone())))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -168,7 +201,10 @@ pub fn sessions(paths: &Paths, project_id: &str) -> Vec<Session> {
     let mut out: Vec<Session> = jsonl(&dir)
         .iter()
         .map(|f| {
-            let id = f.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+            let id = f
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_default();
             let info = session_info(f);
             let extra = dir.join(&id); // subagents and tool results
             let m = mtime(f);

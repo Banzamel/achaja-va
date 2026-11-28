@@ -29,7 +29,14 @@ pub fn wanted(s: &Settings) -> Vec<String> {
         out.push("messages that mention me (in any channel or thread)".to_string());
     }
     if !s.channels.is_empty() {
-        out.push(format!("all messages in these channels: {}", s.channels.iter().map(|c| format!("#{c}")).collect::<Vec<_>>().join(", ")));
+        out.push(format!(
+            "all messages in these channels: {}",
+            s.channels
+                .iter()
+                .map(|c| format!("#{c}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
     }
     out
 }
@@ -38,7 +45,11 @@ pub fn wanted(s: &Settings) -> Vec<String> {
 pub fn task(s: &Settings, since: f64, seen: &[String]) -> String {
     let from = since - super::check::OVERLAP;
     let day = crate::plan::schedule::from_ts(from - 86400.0).format("%Y-%m-%d");
-    let skip = if seen.is_empty() { "(none)".to_string() } else { seen.iter().take(100).cloned().collect::<Vec<_>>().join(", ") };
+    let skip = if seen.is_empty() {
+        "(none)".to_string()
+    } else {
+        seen.iter().take(100).cloned().collect::<Vec<_>>().join(", ")
+    };
     format!(
         "Find, newest first: {}. Use the search tools (they accept after:{day}) and read a channel or thread only when needed. Keep only messages with ts greater than {from:.0} (unix seconds). Skip these ids, they are already handled: {skip}",
         wanted(s).join("; ")
@@ -57,12 +68,23 @@ pub fn fetch(paths: &Paths, s: &Settings, lang: &str, since: f64, seen: &[String
     let system = system(lang);
     let prompt = format!("{}\nReturn the JSON.", task(s, since, seen));
     let schema = schema();
-    let ask = Ask { model: &s.model, system: &system, prompt: &prompt, schema: &schema, parts: &[(SLACK, None)] };
-    let Some(a) = crate::connectors::ask(paths, &ask) else { return (Statuses::new(), None) };
+    let ask = Ask {
+        model: &s.model,
+        system: &system,
+        prompt: &prompt,
+        schema: &schema,
+        parts: &[(SLACK, None)],
+    };
+    let Some(a) = crate::connectors::ask(paths, &ask) else {
+        return (Statuses::new(), None);
+    };
     if a.result.is_object() {
         ledger::append(paths, &Entry::from_result("news", "Slack", &a.result, ""));
     }
-    (a.inventory.statuses(), a.output.and_then(|o| o["items"].as_array().cloned()))
+    (
+        a.inventory.statuses(),
+        a.output.and_then(|o| o["items"].as_array().cloned()),
+    )
 }
 
 #[cfg(test)]
@@ -76,6 +98,11 @@ mod tests {
         let w = wanted(&s);
         assert_eq!(w.len(), 2);
         assert!(w[1].contains("#dev"));
-        assert_eq!(schema()["properties"]["items"]["items"]["required"].as_array().map(Vec::len), Some(6));
+        assert_eq!(
+            schema()["properties"]["items"]["items"]["required"]
+                .as_array()
+                .map(Vec::len),
+            Some(6)
+        );
     }
 }

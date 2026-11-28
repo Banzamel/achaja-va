@@ -19,11 +19,15 @@ describe('look', () => {
     const box = backdropBox({ winX: 300, winY: 150, monX: 0, monY: 0, monW: 3840, monH: 2160, pxPerCss: 1.5 });
     expect(box).toEqual({ left: -200, top: -100, width: 2560, height: 1440 });
     // a second monitor to the right
-    expect(backdropBox({ winX: 2000, winY: 0, monX: 1920, monY: 0, monW: 1920, monH: 1080, pxPerCss: 1 }).left).toBe(-80);
+    expect(backdropBox({ winX: 2000, winY: 0, monX: 1920, monY: 0, monW: 1920, monH: 1080, pxPerCss: 1 }).left).toBe(
+      -80,
+    );
   });
 
   it('turns spoken quick commands into requests', () => {
-    expect(quickRequest({ label: 'Zadania', kind: 'say', text: ' Jakie mam zadania? ' })).toBe('type:Jakie mam zadania?');
+    expect(quickRequest({ label: 'Zadania', kind: 'say', text: ' Jakie mam zadania? ' })).toBe(
+      'type:Jakie mam zadania?',
+    );
     expect(quickRequest({ label: 'Pauza', kind: 'pause', text: '' })).toBeNull();
   });
 });

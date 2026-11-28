@@ -45,22 +45,43 @@ export function PlanView({ onNote }: { onNote: (text: string) => void }) {
     if (r.paused_until) return t('plan.paused_until', { at: hm(r.paused_until) });
     return planWhen(r);
   };
-  if (!rows.length) return <div className="tab-page"><div className="set-empty">{t('plan.empty')}</div></div>;
+  if (!rows.length)
+    return (
+      <div className="tab-page">
+        <div className="set-empty">{t('plan.empty')}</div>
+      </div>
+    );
   return (
     <div className="tab-page plan-list">
       {rows.map((r) => (
-        <div key={r.id} className={`plan-item ${r.paused_until !== null ? 'paused' : ''} ${open === r.id ? 'open' : ''}`}>
+        <div
+          key={r.id}
+          className={`plan-item ${r.paused_until !== null ? 'paused' : ''} ${open === r.id ? 'open' : ''}`}
+        >
           <button type="button" className="plan-main" onClick={() => setOpen(open === r.id ? null : r.id)}>
             <span className="plan-icon">{planIcon(r.kind)}</span>
             <span className="plan-text">
               <b className="ellipsis">{r.label}</b>
-              <small className="ellipsis">{when(r)}{r.last ? ` · ${r.last}` : ''}</small>
+              <small className="ellipsis">
+                {when(r)}
+                {r.last ? ` · ${r.last}` : ''}
+              </small>
             </span>
           </button>
           <div className="set-inline">
-            {r.kind === 'job' ? <Button variant="key" onClick={() => void run(r)} title={t('btn.run_now')} aria-label={t('btn.run_now')}>▶</Button> : null}
-            <Button variant="key" onClick={() => void remove(r)} title={t('btn.delete')} aria-label={t('btn.delete')}>✕</Button>
-            <Toggle label={t('plan.active')} checked={r.paused_until === null} onChange={(on) => void commands.planPause(r.id, !on)} />
+            {r.kind === 'job' ? (
+              <Button variant="key" onClick={() => void run(r)} title={t('btn.run_now')} aria-label={t('btn.run_now')}>
+                ▶
+              </Button>
+            ) : null}
+            <Button variant="key" onClick={() => void remove(r)} title={t('btn.delete')} aria-label={t('btn.delete')}>
+              ✕
+            </Button>
+            <Toggle
+              label={t('plan.active')}
+              checked={r.paused_until === null}
+              onChange={(on) => void commands.planPause(r.id, !on)}
+            />
           </div>
           {open === r.id ? <pre className="plan-detail">{detail || '…'}</pre> : null}
         </div>

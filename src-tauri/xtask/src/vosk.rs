@@ -32,7 +32,10 @@ pub fn fetch() -> Result<(), String> {
     }
     let _ = rustls::crypto::ring::default_provider().install_default();
     let url = format!("https://github.com/alphacep/vosk-api/releases/download/v{VERSION}/vosk-win64-{VERSION}.zip");
-    let client = reqwest::blocking::Client::builder().user_agent("achaja-xtask").build().map_err(|e| e.to_string())?;
+    let client = reqwest::blocking::Client::builder()
+        .user_agent("achaja-xtask")
+        .build()
+        .map_err(|e| e.to_string())?;
     let res = client.get(&url).send().map_err(|e| format!("{url}: {e}"))?;
     if !res.status().is_success() {
         return Err(format!("{url}: HTTP {}", res.status()));

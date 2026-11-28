@@ -31,7 +31,9 @@ pub async fn handle(ctx: &Ctx, a: &Account, c: &mut Imap, inbox: &str, uids: &[u
     let mut decided: BTreeMap<u32, (String, String, bool)> = BTreeMap::new();
     let mut for_model: Vec<(String, Mail)> = Vec::new();
     for f in &fetched {
-        let (Some(uid), Some(body)) = (f.uid, f.body()) else { continue };
+        let (Some(uid), Some(body)) = (f.uid, f.body()) else {
+            continue;
+        };
         let mut m = parse(body);
         m.unread = !flags_of(f).iter().any(|fl| fl.contains("Seen"));
         if let Some(cat) = user_decision(seen.get(&m.message_id), inbox) {
@@ -56,16 +58,42 @@ pub async fn handle(ctx: &Ctx, a: &Account, c: &mut Imap, inbox: &str, uids: &[u
         let (category, reason, fixed) = match (decided.get(uid), model) {
             (Some(d), _) => d.clone(),
             (None, Some(v)) => (v.category.clone(), v.reason.clone(), false),
-            (None, None) => ("normal".into(), "brak oceny modelu - zostawione w skrzynce".into(), false),
+            (None, None) => (
+                "normal".into(),
+                "brak oceny modelu - zostawione w skrzynce".into(),
+                false,
+            ),
         };
         let mut summary = model.map(|v| v.summary.clone()).unwrap_or_default();
         if fixed && summary.is_empty() {
             summary = seen.get(&m.message_id).map(|e| e.summary.clone()).unwrap_or_default();
         }
         // the user's correction stays where they put it (the inbox)
-        let target = if fixed { "keep".to_string() } else { a.handling.get(&category).cloned().unwrap_or_else(|| "keep".into()) };
+        let target = if fixed {
+            "keep".to_string()
+        } else {
+            a.handling.get(&category).cloned().unwrap_or_else(|| "keep".into())
+        };
         groups.entry(target.clone()).or_default().push(*uid);
-        entries.push((target, Entry { at: now(), account: a.name.clone(), uid: *uid, message_id: m.message_id.clone(), from_name: m.from_name.clone(), from_addr: m.from_addr.clone(), subject: crate::text::truncate_chars(&m.subject, 200), category, summary, reason, unread: m.unread, backlog, user_fixed: fixed, ..Default::default() }));
+        entries.push((
+            target,
+            Entry {
+                at: now(),
+                account: a.name.clone(),
+                uid: *uid,
+                message_id: m.message_id.clone(),
+                from_name: m.from_name.clone(),
+                from_addr: m.from_addr.clone(),
+                subject: crate::text::truncate_chars(&m.subject, 200),
+                category,
+                summary,
+                reason,
+                unread: m.unread,
+                backlog,
+                user_fixed: fixed,
+                ..Default::default()
+            },
+        ));
     }
     let mut folders: BTreeMap<String, String> = BTreeMap::new();
     for (target, group) in &groups {
@@ -84,7 +112,15 @@ pub async fn handle(ctx: &Ctx, a: &Account, c: &mut Imap, inbox: &str, uids: &[u
     for (target, mut e) in entries {
         e.folder = folders.get(&target).cloned().unwrap_or_else(|| inbox.to_string());
         let old = if backlog { " (stara)" } else { "" };
-        ctx.log(&format!("[{}]{old} {}: {} | {} -> {} ({})", a.name, label(&e.category, ctx.lang()), e.from_addr, crate::text::truncate_chars(&e.subject, 80), e.folder, e.reason));
+        ctx.log(&format!(
+            "[{}]{old} {}: {} | {} -> {} ({})",
+            a.name,
+            label(&e.category, ctx.lang()),
+            e.from_addr,
+            crate::text::truncate_chars(&e.subject, 80),
+            e.folder,
+            e.reason
+        ));
         out.push(e);
     }
     let announce = a.list("announce");
@@ -99,15 +135,35 @@ pub async fn handle(ctx: &Ctx, a: &Account, c: &mut Imap, inbox: &str, uids: &[u
 }
 
 pub fn backlog_report(ctx: &Ctx, a: &Account, started: f64) {
-    let entries: Vec<Entry> = log::load(&ctx.paths).into_iter().filter(|e| e.backlog && e.account == a.name && e.at >= started).collect();
+    let entries: Vec<Entry> = log::load(&ctx.paths)
+        .into_iter()
+        .filter(|e| e.backlog && e.account == a.name && e.at >= started)
+        .collect();
     let n = entries.len();
     let intro = if ctx.lang() == "pl" {
-        format!("Przejrzałam starą pocztę na koncie {}: {n} {}.", a.name, if n == 1 { "wiadomość" } else { "wiadomości" })
+        format!(
+            "Przejrzałam starą pocztę na koncie {}: {n} {}.",
+            a.name,
+            if n == 1 { "wiadomość" } else { "wiadomości" }
+        )
     } else {
         format!("I went through the old mail in {}: {n} e-mails.", a.name)
     };
     let phrases = ctx.cfg.strs("wake.phrases");
-    let text = if entries.is_empty() { intro } else { report(&entries, &ReportOptions { lang: ctx.lang(), intro: &intro, names: 3, multi_account: false, wake_phrases: &phrases }) };
+    let text = if entries.is_empty() {
+        intro
+    } else {
+        report(
+            &entries,
+            &ReportOptions {
+                lang: ctx.lang(),
+                intro: &intro,
+                names: 3,
+                multi_account: false,
+                wake_phrases: &phrases,
+            },
+        )
+    };
     ctx.log(&format!("[{}] przeglad starej poczty zakonczony: {text}", a.name));
     ctx.queue_text(text);
 }
@@ -119,8 +175,17 @@ pub async fn purge(ctx: &Ctx, a: &Account, c: &mut Imap, inbox: &str) -> Result<
     }
     let before = chrono::Local::now().date_naive() - chrono::Duration::days(days as i64);
     let cutoff = now() - days * 86400.0;
-    let recent: Vec<String> = log::load(&ctx.paths).into_iter().filter(|e| e.account == a.name && e.at > cutoff && !e.message_id.is_empty()).map(|e| e.message_id).collect();
-    let mut names: Vec<String> = a.handling.values().filter(|f| *f != "keep" && *f != "delete").cloned().collect();
+    let recent: Vec<String> = log::load(&ctx.paths)
+        .into_iter()
+        .filter(|e| e.account == a.name && e.at > cutoff && !e.message_id.is_empty())
+        .map(|e| e.message_id)
+        .collect();
+    let mut names: Vec<String> = a
+        .handling
+        .values()
+        .filter(|f| *f != "keep" && *f != "delete")
+        .cloned()
+        .collect();
     names.dedup();
     for name in names {
         let folder = c.server_folder(&name).await;
@@ -131,13 +196,25 @@ pub async fn purge(ctx: &Ctx, a: &Account, c: &mut Imap, inbox: &str) -> Result<
         let mut old = c.search(&format!("BEFORE {}", imap_date(before))).await?;
         if !old.is_empty() && !recent.is_empty() {
             let heads = c.fetch(&old, "BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)]").await?;
-            let keep: Vec<u32> = heads.iter().filter(|h| h.header().map(|b| recent.contains(&parse(b).message_id)).unwrap_or(false)).filter_map(|h| h.uid).collect();
+            let keep: Vec<u32> = heads
+                .iter()
+                .filter(|h| {
+                    h.header()
+                        .map(|b| recent.contains(&parse(b).message_id))
+                        .unwrap_or(false)
+                })
+                .filter_map(|h| h.uid)
+                .collect();
             old.retain(|u| !keep.contains(u));
         }
         if !old.is_empty() {
             c.flag(&old, "\\Deleted").await?;
             c.expunge(&old).await?;
-            ctx.log(&format!("[{}] usunieto z serwera {} wiadomosci starszych niz {days} dni z {folder}", a.name, old.len()));
+            ctx.log(&format!(
+                "[{}] usunieto z serwera {} wiadomosci starszych niz {days} dni z {folder}",
+                a.name,
+                old.len()
+            ));
         }
     }
     c.select(inbox).await?;

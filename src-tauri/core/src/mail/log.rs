@@ -59,7 +59,13 @@ fn file(paths: &Paths) -> std::path::PathBuf {
 
 pub fn load(paths: &Paths) -> Vec<Entry> {
     let raw: Value = read_json(&file(paths), Value::Null);
-    raw.as_array().map(|a| a.iter().filter_map(|e| serde_json::from_value(e.clone()).ok()).collect()).unwrap_or_default()
+    raw.as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|e| serde_json::from_value(e.clone()).ok())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn prune(mut log: Vec<Entry>, log_days: f64) -> Vec<Entry> {
@@ -93,7 +99,11 @@ pub fn update(paths: &Paths, id: u64, change: impl Fn(&mut Entry)) {
 }
 
 pub fn get(paths: &Paths, id: u64) -> Result<Entry> {
-    load(paths).into_iter().find(|e| e.id == id).ok_or_else(|| AppError::msg(format!("Nie ma wiadomosci o numerze {id} (achaja.cmd mail list pokazuje numery).")))
+    load(paths).into_iter().find(|e| e.id == id).ok_or_else(|| {
+        AppError::msg(format!(
+            "Nie ma wiadomosci o numerze {id} (achaja.cmd mail list pokazuje numery)."
+        ))
+    })
 }
 
 /// The newest entry per Message-ID of an account (mail that comes back to the inbox).
@@ -115,7 +125,13 @@ mod tests {
     fn numbers_entries_and_reads_old_files() {
         let dir = tempfile::tempdir().unwrap();
         let p = Paths::at(dir.path(), dir.path());
-        let e = Entry { at: now(), account: "a".into(), category: "ad".into(), message_id: "<m>".into(), ..Default::default() };
+        let e = Entry {
+            at: now(),
+            account: "a".into(),
+            category: "ad".into(),
+            message_id: "<m>".into(),
+            ..Default::default()
+        };
         let added = add(&p, vec![e.clone(), e], 14.0);
         assert_eq!(added.iter().map(|e| e.id).collect::<Vec<_>>(), [1, 2]);
         update(&p, 2, |e| e.category = "normal".into());

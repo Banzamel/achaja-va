@@ -16,7 +16,14 @@ export interface SettingsState {
 }
 
 export class SettingsService {
-  readonly store = new Store<SettingsState>({ form: null, index: 0, devices: { input: [], output: [] }, status: '', missingModel: null, downloadPct: null });
+  readonly store = new Store<SettingsState>({
+    form: null,
+    index: 0,
+    devices: { input: [], output: [] },
+    status: '',
+    missingModel: null,
+    downloadPct: null,
+  });
 
   private listening = false;
 

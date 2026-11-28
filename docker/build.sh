@@ -14,6 +14,8 @@ printf 'libdir=/usr/lib/x86_64-linux-gnu\nName: ayatana-appindicator3-0.1\nDescr
 touch /usr/lib/x86_64-linux-gnu/libayatana-appindicator3.so.1
 
 npm ci --no-audit --no-fund
+npm run format:check
+(cd src-tauri && cargo fmt --all --check)
 (cd src-tauri && cargo xtask fetch-vosk)
 npm test
 (cd src-tauri && cargo test -p achaja-core)

@@ -9,7 +9,11 @@ export function MicOrb({ stateKey, color }: { stateKey: StateKey; color: string 
   const active = ACTIVE.includes(stateKey);
   const dim = ['paused', 'off', 'closed', 'error'].includes(stateKey);
   return (
-    <div className={`orb ${active ? 'active' : ''} ${dim ? 'dim' : ''}`} style={{ ['--orb-ring' as string]: color }} aria-hidden="true">
+    <div
+      className={`orb ${active ? 'active' : ''} ${dim ? 'dim' : ''}`}
+      style={{ ['--orb-ring' as string]: color }}
+      aria-hidden="true"
+    >
       <Icon name="mic" size={24} />
     </div>
   );

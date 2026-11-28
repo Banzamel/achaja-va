@@ -28,28 +28,60 @@ pub struct Outcome {
 }
 
 fn failed(text: String) -> Outcome {
-    Outcome { text, ok: false, transient: false, result: Value::Null }
+    Outcome {
+        text,
+        ok: false,
+        transient: false,
+        result: Value::Null,
+    }
 }
 
 /// The note added to the report when Claude Code stopped the job at a limit.
 fn limit_note(subtype: &str, budget: f64) -> Option<String> {
     if subtype.contains("budget") {
-        return Some(format!("Zadanie przerwane: przekroczony budżet {budget:.2} USD (jobs.max_budget_usd)."));
+        return Some(format!(
+            "Zadanie przerwane: przekroczony budżet {budget:.2} USD (jobs.max_budget_usd)."
+        ));
     }
-    subtype.contains("max_turns").then(|| "Zadanie przerwane: limit kroków.".to_string())
+    subtype
+        .contains("max_turns")
+        .then(|| "Zadanie przerwane: limit kroków.".to_string())
 }
 
 /// Runs claude -p for the job and waits for it.
 pub fn run(paths: &Paths, item: &Item) -> Outcome {
-    let Some(claude) = find_claude() else { return failed("Nie znaleziono programu claude.".into()) };
+    let Some(claude) = find_claude() else {
+        return failed("Nie znaleziono programu claude.".into());
+    };
     let cfg = config::load_or_default(paths);
     let allow = item.allow.clone().unwrap_or_default();
     let system = PROMPT
         .replace("{name}", item.name.as_deref().unwrap_or(""))
-        .replace("{rules}", item.rules.as_deref().filter(|r| !r.is_empty()).unwrap_or("(brak - zachowuj sie ostroznie)"))
-        .replace("{allow}", &if allow.is_empty() { "BRAK".to_string() } else { allow.join(", ") });
+        .replace(
+            "{rules}",
+            item.rules
+                .as_deref()
+                .filter(|r| !r.is_empty())
+                .unwrap_or("(brak - zachowuj sie ostroznie)"),
+        )
+        .replace(
+            "{allow}",
+            &if allow.is_empty() {
+                "BRAK".to_string()
+            } else {
+                allow.join(", ")
+            },
+        );
     let mut cmd = claude_command(&claude);
-    cmd.args(["-p", "--output-format", "json", "--permission-mode", &cfg.str_or("agents.permission_mode", "auto"), "--append-system-prompt", &system]);
+    cmd.args([
+        "-p",
+        "--output-format",
+        "json",
+        "--permission-mode",
+        &cfg.str_or("agents.permission_mode", "auto"),
+        "--append-system-prompt",
+        &system,
+    ]);
     let model = cfg.str_or("achaja.model", "");
     if !model.is_empty() {
         cmd.args(["--model", &model]);
@@ -58,13 +90,18 @@ pub fn run(paths: &Paths, item: &Item) -> Outcome {
     if budget > 0.0 {
         cmd.args(["--max-budget-usd", &format!("{budget}")]);
     }
-    cmd.env_remove("ACHAJA_SESSION").env("ACHAJA_JOB", item.id.to_string()).env("ACHAJA_JOB_ALLOW", allow.join(","));
+    cmd.env_remove("ACHAJA_SESSION")
+        .env("ACHAJA_JOB", item.id.to_string())
+        .env("ACHAJA_JOB_ALLOW", allow.join(","));
     cmd.env("ACHAJA_EXE", &paths.exe).env("ACHAJA_DATA", &paths.data);
     if let Some(token) = read_text(&paths.ha_token()) {
         cmd.env("HA_TOKEN", token.trim());
     }
     cmd.envs(crate::connectors::secrets::env(paths));
-    cmd.current_dir(&paths.data).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+    cmd.current_dir(&paths.data)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
     let mut child = match cmd.spawn() {
         Ok(c) => c,
         Err(e) => return failed(format!("Zadanie nie zadziałało: {e}")),
@@ -87,20 +124,42 @@ pub fn run(paths: &Paths, item: &Item) -> Outcome {
     });
     let out = child.wait_with_output();
     if watchdog.join().unwrap_or(false) {
-        return failed(format!("Zadanie trwało dłużej niż {} min - przerwałam je.", timeout.as_secs() / 60));
+        return failed(format!(
+            "Zadanie trwało dłużej niż {} min - przerwałam je.",
+            timeout.as_secs() / 60
+        ));
     }
-    let data: Value = out.ok().and_then(|o| serde_json::from_slice(&o.stdout).ok()).unwrap_or(Value::Null);
+    let data: Value = out
+        .ok()
+        .and_then(|o| serde_json::from_slice(&o.stdout).ok())
+        .unwrap_or(Value::Null);
     let mut text = data["result"].as_str().unwrap_or("(brak wyniku)").to_string();
     if let Some(note) = limit_note(data["subtype"].as_str().unwrap_or(""), budget) {
         text += &format!("\n\n{note}");
     }
-    let denials: Vec<String> = data["permission_denials"].as_array().map(|a| a.iter().take(10).map(|d| d["tool_name"].as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();
+    let denials: Vec<String> = data["permission_denials"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .take(10)
+                .map(|d| d["tool_name"].as_str().unwrap_or("").to_string())
+                .collect()
+        })
+        .unwrap_or_default();
     if !denials.is_empty() {
         text += &format!("\n\nZablokowane akcje: {}", denials.join("; "));
     }
     let ok = !data["is_error"].as_bool().unwrap_or(true) && !data.is_null();
-    let transient = !ok && data["api_error_status"].as_u64().is_some_and(|s| crate::retry::transient_status(s as u16));
-    Outcome { text, ok, transient, result: data }
+    let transient = !ok
+        && data["api_error_status"]
+            .as_u64()
+            .is_some_and(|s| crate::retry::transient_status(s as u16));
+    Outcome {
+        text,
+        ok,
+        transient,
+        result: data,
+    }
 }
 
 #[cfg(test)]

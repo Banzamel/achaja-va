@@ -19,7 +19,10 @@ pub const DEFAULT_MODEL: &str = "vosk-model-small-pl-0.22";
 /// The installer writes the language chosen for it into data\install-language.
 pub fn example(paths: &Paths) -> String {
     let text = read_text(&paths.bundled("claude/config.example.json")).unwrap_or_else(|| "{}".into());
-    match read_text(&paths.data.join("install-language")).as_deref().map(str::trim) {
+    match read_text(&paths.data.join("install-language"))
+        .as_deref()
+        .map(str::trim)
+    {
         Some("en") => text.replacen("\"language\": \"pl\"", "\"language\": \"en\"", 1),
         _ => text,
     }
@@ -58,7 +61,9 @@ pub fn load(paths: &Paths) -> Result<Config> {
 /// Like load(), but an unreadable file gives the template (hooks must never fail on it).
 pub fn load_or_default(paths: &Paths) -> Config {
     load(paths).unwrap_or_else(|_| {
-        Config::new(merge_language(serde_json::from_str(&example(paths)).unwrap_or(Value::Null)))
+        Config::new(merge_language(
+            serde_json::from_str(&example(paths)).unwrap_or(Value::Null),
+        ))
     })
 }
 
@@ -67,7 +72,11 @@ pub fn merge_language(mut cfg: Value) -> Value {
         cfg = Value::Object(Map::new());
     }
     let lang = cfg.get("language").and_then(Value::as_str).unwrap_or("pl").to_string();
-    let block = cfg.get("languages").and_then(|l| l.get(&lang)).cloned().unwrap_or(Value::Null);
+    let block = cfg
+        .get("languages")
+        .and_then(|l| l.get(&lang))
+        .cloned()
+        .unwrap_or(Value::Null);
     for (section, keys) in [("wake", WAKE_KEYS), ("voice", VOICE_KEYS)] {
         let target = cfg
             .as_object_mut()

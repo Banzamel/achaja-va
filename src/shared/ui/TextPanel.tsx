@@ -13,5 +13,9 @@ export function TextPanel({ text, mono, className }: { text: string; mono?: bool
     const el = ref.current;
     if (el) atEnd.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
   };
-  return <pre ref={ref} className={`text-panel ${mono ? 'mono' : ''} ${className ?? ''}`} onScroll={onScroll}>{text}</pre>;
+  return (
+    <pre ref={ref} className={`text-panel ${mono ? 'mono' : ''} ${className ?? ''}`} onScroll={onScroll}>
+      {text}
+    </pre>
+  );
 }

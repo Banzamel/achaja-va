@@ -66,7 +66,11 @@ pub struct Stats {
 }
 
 pub fn day_of(at: f64) -> NaiveDate {
-    Local.timestamp_opt(at as i64, 0).single().map(|d| d.date_naive()).unwrap_or_default()
+    Local
+        .timestamp_opt(at as i64, 0)
+        .single()
+        .map(|d| d.date_naive())
+        .unwrap_or_default()
 }
 
 fn cost(e: &Entry, p: &Prices) -> f64 {
@@ -74,7 +78,10 @@ fn cost(e: &Entry, p: &Prices) -> f64 {
 }
 
 fn totals(list: &[&Entry], p: &Prices) -> Totals {
-    let mut t = Totals { count: list.len() as u64, ..Default::default() };
+    let mut t = Totals {
+        count: list.len() as u64,
+        ..Default::default()
+    };
     let mut times: Vec<u64> = Vec::new();
     for e in list {
         t.errors += u64::from(!e.ok);
@@ -101,7 +108,14 @@ fn rows(list: &[&Entry], p: &Prices, key: impl Fn(&Entry) -> String) -> Vec<Row>
         .into_iter()
         .map(|(key, g)| {
             let t = totals(&g, p);
-            Row { key, count: t.count, errors: t.errors, tokens: t.tokens.total(), cost: t.cost, avg_ms: t.avg_ms }
+            Row {
+                key,
+                count: t.count,
+                errors: t.errors,
+                tokens: t.tokens.total(),
+                cost: t.cost,
+                avg_ms: t.avg_ms,
+            }
         })
         .collect();
     out.sort_by(|a, b| b.cost.total_cmp(&a.cost).then(b.count.cmp(&a.count)));
@@ -110,14 +124,30 @@ fn rows(list: &[&Entry], p: &Prices, key: impl Fn(&Entry) -> String) -> Vec<Row>
 
 fn model_key(e: &Entry) -> String {
     let m = e.main_model();
-    if e.effort.is_empty() { m.to_string() } else { format!("{m} · {}", e.effort) }
+    if e.effort.is_empty() {
+        m.to_string()
+    } else {
+        format!("{m} · {}", e.effort)
+    }
 }
 
 fn top(list: &[&Entry], p: &Prices) -> Vec<Top> {
     let mut groups: BTreeMap<(String, String), Top> = BTreeMap::new();
     for e in list {
-        let id = if e.session.is_empty() { e.name.clone() } else { e.session.clone() };
-        let t = groups.entry((e.kind.clone(), id)).or_insert_with(|| Top { kind: e.kind.clone(), name: e.name.clone(), session: e.session.clone(), last: 0.0, count: 0, tokens: 0, cost: 0.0 });
+        let id = if e.session.is_empty() {
+            e.name.clone()
+        } else {
+            e.session.clone()
+        };
+        let t = groups.entry((e.kind.clone(), id)).or_insert_with(|| Top {
+            kind: e.kind.clone(),
+            name: e.name.clone(),
+            session: e.session.clone(),
+            last: 0.0,
+            count: 0,
+            tokens: 0,
+            cost: 0.0,
+        });
         t.last = t.last.max(e.at);
         t.count += 1;
         t.tokens += e.tokens().total();
@@ -140,7 +170,12 @@ pub fn build(entries: &[Entry], p: &Prices, now: DateTime<Local>) -> Stats {
             let d = today - Duration::days(back);
             let of_day: Vec<&Entry> = entries.iter().filter(|e| day_of(e.at) == d).collect();
             let t = totals(&of_day, p);
-            Day { date: d.format("%Y-%m-%d").to_string(), count: t.count, tokens: t.tokens.total(), cost: t.cost }
+            Day {
+                date: d.format("%Y-%m-%d").to_string(),
+                count: t.count,
+                tokens: t.tokens.total(),
+                cost: t.cost,
+            }
         })
         .collect();
     Stats {
@@ -163,7 +198,12 @@ pub fn load(paths: &Paths) -> Stats {
 
 /// The estimated cost of today's work (the daily cost limit).
 pub fn cost_today(paths: &Paths) -> f64 {
-    let start = Local::now().date_naive().and_hms_opt(0, 0, 0).and_then(|d| Local.from_local_datetime(&d).single()).map(|d| d.timestamp() as f64).unwrap_or(0.0);
+    let start = Local::now()
+        .date_naive()
+        .and_hms_opt(0, 0, 0)
+        .and_then(|d| Local.from_local_datetime(&d).single())
+        .map(|d| d.timestamp() as f64)
+        .unwrap_or(0.0);
     let prices = Prices::from_config(&crate::config::load_or_default(paths));
     ledger::read(paths, start).iter().map(|e| cost(e, &prices)).sum()
 }

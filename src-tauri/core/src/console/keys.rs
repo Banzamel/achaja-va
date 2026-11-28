@@ -13,7 +13,14 @@ pub struct Key {
 }
 
 fn named(name: &str) -> Option<Key> {
-    let k = |vk, scan, ch: char, ctrl| Some(Key { vk, scan, ch: ch as u16, ctrl });
+    let k = |vk, scan, ch: char, ctrl| {
+        Some(Key {
+            vk,
+            scan,
+            ch: ch as u16,
+            ctrl,
+        })
+    };
     match name {
         "space" => k(0x20, 0x39, ' ', 0),
         "enter" => k(0x0D, 0x1C, '\r', 0),
@@ -33,7 +40,12 @@ pub fn expand(keys: &[String]) -> Vec<Key> {
     for key in keys {
         if let Some(text) = key.strip_prefix("text:") {
             for unit in text.encode_utf16() {
-                out.push(Key { vk: 0, scan: 0, ch: unit, ctrl: 0 });
+                out.push(Key {
+                    vk: 0,
+                    scan: 0,
+                    ch: unit,
+                    ctrl: 0,
+                });
             }
         } else if let Some(k) = named(key) {
             out.push(k);

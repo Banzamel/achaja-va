@@ -30,13 +30,22 @@ pub fn tls_config(verify: bool) -> Arc<rustls::ClientConfig> {
     if !verify {
         return crate::cast::insecure_config();
     }
-    let roots = rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() };
-    Arc::new(rustls::ClientConfig::builder().with_root_certificates(roots).with_no_client_auth())
+    let roots = rustls::RootCertStore {
+        roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
+    };
+    Arc::new(
+        rustls::ClientConfig::builder()
+            .with_root_certificates(roots)
+            .with_no_client_auth(),
+    )
 }
 
 async fn tls(host: &str, verify: bool, tcp: TcpStream) -> Result<tokio_rustls::client::TlsStream<TcpStream>> {
     let name = ServerName::try_from(host.to_string()).map_err(err)?;
-    tokio_rustls::TlsConnector::from(tls_config(verify)).connect(name, tcp).await.map_err(err)
+    tokio_rustls::TlsConnector::from(tls_config(verify))
+        .connect(name, tcp)
+        .await
+        .map_err(err)
 }
 
 pub struct Imap {
@@ -51,7 +60,9 @@ pub async fn connect(a: &Account) -> Result<Imap> {
     let h = host.as_str();
     let tcp = crate::retry::run(&crate::retry::NETWORK, move || async move {
         let connect = tokio::time::timeout(Duration::from_secs(30), TcpStream::connect((h, a.port()))).await;
-        connect.map_err(|_| Fail::Transient(err(format!("{h}: timeout"))))?.map_err(|e| Fail::Transient(err(e)))
+        connect
+            .map_err(|_| Fail::Transient(err(format!("{h}: timeout"))))?
+            .map_err(|e| Fail::Transient(err(e)))
     })
     .await?;
     let stream: Box<dyn Stream> = if a.security() == "ssl" {
@@ -69,9 +80,22 @@ pub async fn connect(a: &Account) -> Result<Imap> {
         }
     };
     let client = async_imap::Client::new(stream);
-    let mut session = client.login(a.user(), a.s("password")).await.map_err(|(e, _)| err(format!("login: {e}")))?;
-    let caps = session.capabilities().await.map_err(err)?.iter().map(|c| format!("{c:?}").to_uppercase()).collect();
-    Ok(Imap { session, caps, ns: None })
+    let mut session = client
+        .login(a.user(), a.s("password"))
+        .await
+        .map_err(|(e, _)| err(format!("login: {e}")))?;
+    let caps = session
+        .capabilities()
+        .await
+        .map_err(err)?
+        .iter()
+        .map(|c| format!("{c:?}").to_uppercase())
+        .collect();
+    Ok(Imap {
+        session,
+        caps,
+        ns: None,
+    })
 }
 
 pub fn quote(s: &str) -> String {
@@ -96,8 +120,14 @@ impl Imap {
         if let Ok(id) = self.session.run_command("NAMESPACE").await {
             while let Ok(Some(resp)) = self.session.read_response().await {
                 let raw = String::from_utf8_lossy(resp.borrow_owner()).to_string();
-                if let Some(c) = regex::Regex::new(r#"^\* NAMESPACE \(\("([^"]*)" (?:"([^"]*)"|NIL)\)"#).ok().and_then(|r| r.captures(&raw)) {
-                    found = (c[1].to_string(), c.get(2).map_or(found.1.clone(), |d| d.as_str().to_string()));
+                if let Some(c) = regex::Regex::new(r#"^\* NAMESPACE \(\("([^"]*)" (?:"([^"]*)"|NIL)\)"#)
+                    .ok()
+                    .and_then(|r| r.captures(&raw))
+                {
+                    found = (
+                        c[1].to_string(),
+                        c.get(2).map_or(found.1.clone(), |d| d.as_str().to_string()),
+                    );
                 }
                 if resp.request_id() == Some(&id) {
                     break;
@@ -123,13 +153,36 @@ impl Imap {
     }
 
     pub async fn folders(&mut self) -> Result<Vec<(String, String)>> {
-        let names: Vec<_> = self.session.list(Some(""), Some("\"*\"")).await.map_err(err)?.try_collect().await.map_err(err)?;
-        Ok(names.iter().map(|n| (n.name().to_string(), n.attributes().iter().map(|a| format!("{a:?}")).collect::<Vec<_>>().join(" "))).collect())
+        let names: Vec<_> = self
+            .session
+            .list(Some(""), Some("\"*\""))
+            .await
+            .map_err(err)?
+            .try_collect()
+            .await
+            .map_err(err)?;
+        Ok(names
+            .iter()
+            .map(|n| {
+                (
+                    n.name().to_string(),
+                    n.attributes()
+                        .iter()
+                        .map(|a| format!("{a:?}"))
+                        .collect::<Vec<_>>()
+                        .join(" "),
+                )
+            })
+            .collect())
     }
 
     pub async fn exists(&mut self, folder: &str) -> bool {
         match self.session.list(Some(""), Some(&quote(folder))).await {
-            Ok(stream) => stream.try_collect::<Vec<_>>().await.map(|v| !v.is_empty()).unwrap_or(false),
+            Ok(stream) => stream
+                .try_collect::<Vec<_>>()
+                .await
+                .map(|v| !v.is_empty())
+                .unwrap_or(false),
             Err(_) => false,
         }
     }
@@ -158,7 +211,13 @@ impl Imap {
             return Ok(Vec::new());
         }
         let set = uid_set(uids);
-        self.session.uid_fetch(set, items).await.map_err(err)?.try_collect().await.map_err(err)
+        self.session
+            .uid_fetch(set, items)
+            .await
+            .map_err(err)?
+            .try_collect()
+            .await
+            .map_err(err)
     }
 
     /// IDLE until new mail, `renew` passes, or `wake()` asks to stop waiting (checked every 30 s).

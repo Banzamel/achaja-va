@@ -61,7 +61,10 @@ pub fn quote(arg: &str) -> String {
 pub fn command_line(program: &Path, args: &[String]) -> (Option<String>, String) {
     let quoted: Vec<String> = args.iter().map(|a| quote(a)).collect();
     let prog = program.to_string_lossy().to_string();
-    let ext = program.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let ext = program
+        .extension()
+        .map(|e| e.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
     if ext == "cmd" || ext == "bat" {
         let inner = format!("{} {}", quote(&prog), quoted.join(" "));
         return (None, format!("cmd.exe /d /s /c \"{inner}\""));

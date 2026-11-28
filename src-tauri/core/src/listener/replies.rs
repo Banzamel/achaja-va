@@ -17,16 +17,26 @@ pub type Clips = Arc<Mutex<Vec<Clip>>>;
 
 pub fn prepare(paths: &Paths, cfg: &Config, log: super::Sink, phrases: Vec<String>) -> Clips {
     let clips: Clips = Arc::new(Mutex::new(Vec::new()));
-    let (out, paths, voice, rate) = (clips.clone(), paths.clone(), cfg.str_or("voice.tts_voice", "pl-PL-ZofiaNeural"), cfg.str_or("voice.rate", "+0%"));
+    let (out, paths, voice, rate) = (
+        clips.clone(),
+        paths.clone(),
+        cfg.str_or("voice.tts_voice", "pl-PL-ZofiaNeural"),
+        cfg.str_or("voice.rate", "+0%"),
+    );
     std::thread::spawn(move || {
         for text in phrases {
-            match crate::tts::synth_cached(&paths, &text, &voice, &rate).and_then(|mp3| crate::voice::playback::decode(&mp3)) {
+            match crate::tts::synth_cached(&paths, &text, &voice, &rate)
+                .and_then(|mp3| crate::voice::playback::decode(&mp3))
+            {
                 Ok(clip) => {
                     if let Ok(mut c) = out.lock() {
                         c.push(trim_silence(&clip, 0.01));
                     }
                 }
-                Err(e) => log(format!("{} Nie udalo sie przygotowac odpowiedzi '{text}': {e}", chrono::Local::now().format("%H:%M:%S"))),
+                Err(e) => log(format!(
+                    "{} Nie udalo sie przygotowac odpowiedzi '{text}': {e}",
+                    chrono::Local::now().format("%H:%M:%S")
+                )),
             }
         }
     });
@@ -43,9 +53,14 @@ pub fn reply(paths: &Paths, cfg: &Config, bridge: &Bridge, phrases: &[String], c
             Err(e) => bridge.log(&format!("Nie udalo sie odtworzyc odpowiedzi: {e}")),
         }
     }
-    let Some(text) = phrases.choose(&mut rand::rng()) else { return };
+    let Some(text) = phrases.choose(&mut rand::rng()) else {
+        return;
+    };
     std::thread::sleep(std::time::Duration::from_millis(150)); // speech ordered before the last stop is skipped
-    let child = crate::process::hidden(&paths.exe).args(["speak", text]).current_dir(&paths.data).spawn();
+    let child = crate::process::hidden(&paths.exe)
+        .args(["speak", text])
+        .current_dir(&paths.data)
+        .spawn();
     if let Ok(mut c) = child {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
         while std::time::Instant::now() < deadline {

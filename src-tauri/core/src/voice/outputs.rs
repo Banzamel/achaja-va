@@ -24,7 +24,11 @@ fn parse(name: &str, v: &Value) -> Output {
     let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
     Output {
         name: name.to_string(),
-        kind: if s("type") == "cast" { "cast".into() } else { "local".into() },
+        kind: if s("type") == "cast" {
+            "cast".into()
+        } else {
+            "local".into()
+        },
         device: s("device"),
         cast_name: s("name"),
         host: s("host"),
@@ -44,14 +48,26 @@ pub fn outputs(cfg: &Config) -> (Vec<Output>, String) {
     };
     if list.is_empty() {
         let device = cfg.str_or("voice.output_device", "");
-        list.push(Output { name: "słuchawki".into(), kind: "local".into(), device, ..empty() });
+        list.push(Output {
+            name: "słuchawki".into(),
+            kind: "local".into(),
+            device,
+            ..empty()
+        });
     }
     let default = cfg.str_or("voice.default_output", &list[0].name);
     (list, default)
 }
 
 fn empty() -> Output {
-    Output { name: String::new(), kind: String::new(), device: String::new(), cast_name: String::new(), host: String::new(), aliases: Vec::new() }
+    Output {
+        name: String::new(),
+        kind: String::new(),
+        device: String::new(),
+        cast_name: String::new(),
+        host: String::new(),
+        aliases: Vec::new(),
+    }
 }
 
 /// The output to speak on now.
@@ -89,7 +105,10 @@ pub fn find<'a>(list: &'a [Output], wanted: &str) -> Option<&'a Output> {
 }
 
 pub fn set(paths: &Paths, name: &str, once: bool) {
-    let _ = write_json(&paths.state_file(VOICE_OUTPUT), &json!({ "output": name, "once": once }));
+    let _ = write_json(
+        &paths.state_file(VOICE_OUTPUT),
+        &json!({ "output": name, "once": once }),
+    );
 }
 
 pub fn reset(paths: &Paths) {

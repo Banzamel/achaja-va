@@ -21,16 +21,49 @@ pub const ATLASSIAN: &str = "atlassian";
 pub const SLACK: &str = "slack";
 
 pub const ALL: &[Known] = &[
-    Known { key: GMAIL, label: "Gmail", needle: "gmail", fallback: &["search_threads", "get_thread"] },
-    Known { key: CALENDAR, label: "Google Calendar", needle: "calendar", fallback: &["list_calendars", "list_events", "get_event"] },
+    Known {
+        key: GMAIL,
+        label: "Gmail",
+        needle: "gmail",
+        fallback: &["search_threads", "get_thread"],
+    },
+    Known {
+        key: CALENDAR,
+        label: "Google Calendar",
+        needle: "calendar",
+        fallback: &["list_calendars", "list_events", "get_event"],
+    },
     Known {
         key: ATLASSIAN,
         label: "Jira i Confluence",
         needle: "atlassian",
-        fallback: &["atlassianUserInfo", "getAccessibleAtlassianResources", "searchJiraIssuesUsingJql", "getJiraIssue", "searchConfluence", "getConfluenceContent"],
+        fallback: &[
+            "atlassianUserInfo",
+            "getAccessibleAtlassianResources",
+            "searchJiraIssuesUsingJql",
+            "getJiraIssue",
+            "searchConfluence",
+            "getConfluenceContent",
+        ],
     },
-    Known { key: SLACK, label: "Slack", needle: "slack", fallback: &["slack_search_public_and_private", "slack_read_channel", "slack_read_thread", "slack_search_users", "slack_read_user_profile"] },
-    Known { key: "drive", label: "Google Drive", needle: "drive", fallback: &[] },
+    Known {
+        key: SLACK,
+        label: "Slack",
+        needle: "slack",
+        fallback: &[
+            "slack_search_public_and_private",
+            "slack_read_channel",
+            "slack_read_thread",
+            "slack_search_users",
+            "slack_read_user_profile",
+        ],
+    },
+    Known {
+        key: "drive",
+        label: "Google Drive",
+        needle: "drive",
+        fallback: &[],
+    },
 ];
 
 /// Where the user connects a claude.ai connector: only claude.ai can do it.
@@ -53,7 +86,10 @@ pub fn get(key: &str) -> Option<&'static Known> {
 pub fn reads_only(tool: &str) -> bool {
     static READ: OnceLock<Option<Regex>> = OnceLock::new();
     let read = READ.get_or_init(|| {
-        RegexBuilder::new(r"^(?:slack_)?(?:get|list|search|read|query|fetch|lookup)|^atlassianuserinfo$|^executeread$").case_insensitive(true).build().ok()
+        RegexBuilder::new(r"^(?:slack_)?(?:get|list|search|read|query|fetch|lookup)|^atlassianuserinfo$|^executeread$")
+            .case_insensitive(true)
+            .build()
+            .ok()
     });
     read.as_ref().is_some_and(|r| r.is_match(tool)) && !crate::hooks::gate::mcp_risky(tool)
 }

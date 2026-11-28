@@ -16,7 +16,9 @@ use crate::host::AppState;
 type St<'a> = State<'a, Arc<AppState>>;
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T> {
-    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| AppError::msg(e.to_string()))
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))
 }
 
 #[tauri::command]
@@ -48,7 +50,11 @@ pub struct Projects {
 
 #[tauri::command]
 pub async fn claude_projects() -> Result<Projects> {
-    blocking(|| Projects { projects: sessions::projects(), total: sessions::size_of(&achaja_core::claude::trust::claude_home()) }).await
+    blocking(|| Projects {
+        projects: sessions::projects(),
+        total: sessions::size_of(&achaja_core::claude::trust::claude_home()),
+    })
+    .await
 }
 
 #[tauri::command]
@@ -68,7 +74,10 @@ pub struct Deleted {
 pub async fn claude_delete(st: St<'_>, projects: Vec<String>, sessions: Vec<(String, String)>) -> Result<Deleted> {
     let paths = st.paths.clone();
     blocking(move || {
-        let mut out = Deleted { freed: 0, errors: Vec::new() };
+        let mut out = Deleted {
+            freed: 0,
+            errors: Vec::new(),
+        };
         for p in &projects {
             match cleanup::delete_project(&paths, p) {
                 Ok(n) => out.freed += n,

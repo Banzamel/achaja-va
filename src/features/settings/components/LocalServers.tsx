@@ -35,7 +35,8 @@ export function LocalServers({ data, onChanged, onStatus }: Props) {
     }
   };
   const remove = async (name: string) => {
-    if (await modal.confirm(t('int.remove_q', { name }), t('btn.yes'), t('btn.no'))) await run(() => commands.mcpRemove(name));
+    if (await modal.confirm(t('int.remove_q', { name }), t('btn.yes'), t('btn.no')))
+      await run(() => commands.mcpRemove(name));
   };
   const login = () => {
     void commands.request('keys:text:/mcp,enter');
@@ -44,13 +45,29 @@ export function LocalServers({ data, onChanged, onStatus }: Props) {
   return (
     <SetSection title={t('int.local_list')}>
       {localRows(data).map(({ server, state, tools }) => (
-        <SetRow key={server.name} label={server.name} hint={`${server.kind === 'stdio' ? server.command : server.url}${tools ? ` · ${t('int.tools', { count: tools })}` : ''}`}>
+        <SetRow
+          key={server.name}
+          label={server.name}
+          hint={`${server.kind === 'stdio' ? server.command : server.url}${tools ? ` · ${t('int.tools', { count: tools })}` : ''}`}
+        >
           <div className="set-inline">
             <StateBadge state={state} />
-            {state === 'auth' ? <Button variant="key" onClick={login}>{t('int.login')}</Button> : null}
-            <Button variant="key" onClick={() => setEditing(server)}>{t('int.edit')}</Button>
-            <Button variant="key" onClick={() => void remove(server.name)} aria-label={t('set.remove')}>✕</Button>
-            <Toggle label={server.name} checked={server.enabled} onChange={(on) => void run(() => commands.mcpEnable(server.name, on))} />
+            {state === 'auth' ? (
+              <Button variant="key" onClick={login}>
+                {t('int.login')}
+              </Button>
+            ) : null}
+            <Button variant="key" onClick={() => setEditing(server)}>
+              {t('int.edit')}
+            </Button>
+            <Button variant="key" onClick={() => void remove(server.name)} aria-label={t('set.remove')}>
+              ✕
+            </Button>
+            <Toggle
+              label={server.name}
+              checked={server.enabled}
+              onChange={(on) => void run(() => commands.mcpEnable(server.name, on))}
+            />
           </div>
         </SetRow>
       ))}
@@ -58,11 +75,19 @@ export function LocalServers({ data, onChanged, onStatus }: Props) {
         <SetRow key={s.name} label={s.name} hint={t('int.tools', { count: s.tools })}>
           <div className="set-inline">
             <StateBadge state={s.state} />
-            <Toggle label={s.name} checked={!s.off} onChange={(on) => void run(() => commands.connectorSwitch(s.name, !on))} />
+            <Toggle
+              label={s.name}
+              checked={!s.off}
+              onChange={(on) => void run(() => commands.connectorSwitch(s.name, !on))}
+            />
           </div>
         </SetRow>
       ))}
-      <div className="set-actions"><Button variant="key" onClick={() => setEditing(emptyServer())}>+ {t('int.add')}</Button></div>
+      <div className="set-actions">
+        <Button variant="key" onClick={() => setEditing(emptyServer())}>
+          + {t('int.add')}
+        </Button>
+      </div>
       {editing ? (
         <McpServerDialog
           server={editing}

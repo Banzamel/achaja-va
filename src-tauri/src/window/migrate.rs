@@ -7,7 +7,12 @@ use std::path::Path;
 
 use achaja_core::paths::Paths;
 
-const FILES: &[&str] = &["config.json", ".mcp.json", ".claude/settings.local.json", ".claude/CLAUDE.local.md"];
+const FILES: &[&str] = &[
+    "config.json",
+    ".mcp.json",
+    ".claude/settings.local.json",
+    ".claude/CLAUDE.local.md",
+];
 const DIRS: &[&str] = &["state", "models"];
 
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
@@ -28,7 +33,8 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
 pub fn from_python(p: &Paths) {
     let old = &p.install;
     // only in an installed copy whose data folder has no settings yet
-    if old == &p.data || !old.join("config.json").is_file() || p.config().exists() || old.join("unins000.exe").exists() {
+    if old == &p.data || !old.join("config.json").is_file() || p.config().exists() || old.join("unins000.exe").exists()
+    {
         return;
     }
     let mut ok = true;

@@ -41,7 +41,11 @@ pub fn prepare(args: &[String]) -> Option<Start> {
     let settings = has("--settings");
     if running_app() {
         // the running window shows itself (or its settings): no second listener
-        state::write(&p, if settings { SETTINGS_FLAG } else { SHOW_FLAG }, &json!({ "at": now() }));
+        state::write(
+            &p,
+            if settings { SETTINGS_FLAG } else { SHOW_FLAG },
+            &json!({ "at": now() }),
+        );
         return None;
     }
     if !single_instance("AchajaListener") {
@@ -52,7 +56,11 @@ pub fn prepare(args: &[String]) -> Option<Start> {
     // a settings window of an earlier test build had its own WebView2 profile
     let _ = std::fs::remove_dir_all(p.data.join("webview-settings"));
     let cfg = achaja_core::config::peek(&p);
-    Some(Start { state: Arc::new(AppState::new(p, cfg, settings)), minimized: has("--minimized") && !settings, resume: has("--continue") })
+    Some(Start {
+        state: Arc::new(AppState::new(p, cfg, settings)),
+        minimized: has("--minimized") && !settings,
+        resume: has("--continue"),
+    })
 }
 
 pub fn setup(app: &mut App, start: &Start) -> tauri::Result<()> {

@@ -29,10 +29,14 @@ jobs:
           node-version: 22
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
       - run: npm ci
+      - run: npm run format:check
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --all --check
       - run: npm test
       - run: npm run typecheck
       - run: npx vite build

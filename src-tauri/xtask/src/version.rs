@@ -15,18 +15,35 @@ pub fn stamped(log: &str, version: &str, date: &str) -> Result<String, String> {
         return Ok(log.to_string());
     }
     let unreleased = Regex::new(r"(?s)## \[Unreleased\][ \t]*\n(.*?)(\n## \[|\z)").map_err(|e| e.to_string())?;
-    let m = unreleased.captures(log).ok_or("CHANGELOG.md has no \"## [Unreleased]\" section")?;
+    let m = unreleased
+        .captures(log)
+        .ok_or("CHANGELOG.md has no \"## [Unreleased]\" section")?;
     let notes = m.get(1).map_or("", |g| g.as_str()).trim();
     if notes.is_empty() {
         return Err("CHANGELOG.md: add your changes under \"## [Unreleased]\" before bumping the version.".into());
     }
     let whole = m.get(0).map_or(0..0, |g| g.range());
     let tail = m.get(2).map_or("", |g| g.as_str());
-    let mut next = format!("{}## [Unreleased]\n\n## [{version}] - {date}\n\n{notes}\n{tail}{}", &log[..whole.start], &log[whole.end..]);
-    let prev = Regex::new(r"(?m)^## \[(\d+\.\d+\.\d+[^\]]*)\]").map_err(|e| e.to_string())?.captures(log).and_then(|c| c.get(1)).map(|g| g.as_str().to_string());
-    let link = prev.map_or(format!("{REPO}/releases/tag/v{version}"), |p| format!("{REPO}/compare/v{p}...v{version}"));
+    let mut next = format!(
+        "{}## [Unreleased]\n\n## [{version}] - {date}\n\n{notes}\n{tail}{}",
+        &log[..whole.start],
+        &log[whole.end..]
+    );
+    let prev = Regex::new(r"(?m)^## \[(\d+\.\d+\.\d+[^\]]*)\]")
+        .map_err(|e| e.to_string())?
+        .captures(log)
+        .and_then(|c| c.get(1))
+        .map(|g| g.as_str().to_string());
+    let link = prev.map_or(format!("{REPO}/releases/tag/v{version}"), |p| {
+        format!("{REPO}/compare/v{p}...v{version}")
+    });
     let links = Regex::new(r"(?m)^\[Unreleased\]: .*$").map_err(|e| e.to_string())?;
-    next = links.replace(&next, format!("[Unreleased]: {REPO}/compare/v{version}...HEAD\n[{version}]: {link}").as_str()).into_owned();
+    next = links
+        .replace(
+            &next,
+            format!("[Unreleased]: {REPO}/compare/v{version}...HEAD\n[{version}]: {link}").as_str(),
+        )
+        .into_owned();
     Ok(next)
 }
 
@@ -47,10 +64,16 @@ pub fn stamp() -> Result<(), String> {
 
 pub fn check(tag: Option<&str>) -> Result<(), String> {
     let version = package_version()?;
-    if !Regex::new(r"^\d+\.\d+\.\d+(-[\w.]+)?$").map_err(|e| e.to_string())?.is_match(&version) {
+    if !Regex::new(r"^\d+\.\d+\.\d+(-[\w.]+)?$")
+        .map_err(|e| e.to_string())?
+        .is_match(&version)
+    {
         return Err(format!("package.json version \"{version}\" is not SemVer"));
     }
-    let tag = tag.map(str::to_string).or_else(|| std::env::var("GITHUB_REF_NAME").ok()).filter(|t| !t.is_empty());
+    let tag = tag
+        .map(str::to_string)
+        .or_else(|| std::env::var("GITHUB_REF_NAME").ok())
+        .filter(|t| !t.is_empty());
     if let Some(t) = &tag {
         if *t != format!("v{version}") {
             return Err(format!("tag {t} does not match package.json version v{version}"));
@@ -60,14 +83,23 @@ pub fn check(tag: Option<&str>) -> Result<(), String> {
     if !log.contains(&format!("## [{version}]")) {
         return Err(format!("CHANGELOG.md has no \"## [{version}]\" section"));
     }
-    println!("✔ version {version}{}", tag.map(|t| format!(" matches tag {t}")).unwrap_or_default());
+    println!(
+        "✔ version {version}{}",
+        tag.map(|t| format!(" matches tag {t}")).unwrap_or_default()
+    );
     Ok(())
 }
 
 /// The section of `version` (without its heading).
 pub fn section(log: &str, version: &str) -> Option<String> {
-    let re = Regex::new(&format!(r"## \[{}\][^\n]*\n([\s\S]*?)(\n## \[|\n\[[^\]]+\]: |$)", regex::escape(version))).ok()?;
-    re.captures(log).and_then(|c| c.get(1)).map(|g| g.as_str().trim().to_string())
+    let re = Regex::new(&format!(
+        r"## \[{}\][^\n]*\n([\s\S]*?)(\n## \[|\n\[[^\]]+\]: |$)",
+        regex::escape(version)
+    ))
+    .ok()?;
+    re.captures(log)
+        .and_then(|c| c.get(1))
+        .map(|g| g.as_str().trim().to_string())
 }
 
 pub fn notes(out: &str) -> Result<(), String> {
@@ -93,7 +125,11 @@ mod tests {
         assert!(next.contains("## [Unreleased]\n\n## [0.17.0] - 2026-11-28\n\n- New thing.\n\n## [0.16.1]"));
         assert!(next.contains("[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.17.0...HEAD\n[0.17.0]: https://github.com/Banzamel/achaja-va/compare/v0.16.1...v0.17.0"));
         assert_eq!(section(&next, "0.17.0").as_deref(), Some("- New thing."));
-        assert_eq!(stamped(&next, "0.17.0", "x").unwrap(), next, "a second stamp changes nothing");
+        assert_eq!(
+            stamped(&next, "0.17.0", "x").unwrap(),
+            next,
+            "a second stamp changes nothing"
+        );
         assert!(stamped("## [Unreleased]\n\n## [0.1.0]\n", "0.2.0", "d").is_err());
     }
 }

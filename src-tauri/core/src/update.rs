@@ -25,7 +25,11 @@ pub enum UpdateCmd {
 pub fn version_key(text: &str) -> Vec<u64> {
     let t = text.trim().trim_start_matches('v');
     let digits: String = t.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
-    digits.split('.').filter(|p| !p.is_empty()).filter_map(|p| p.parse().ok()).collect()
+    digits
+        .split('.')
+        .filter(|p| !p.is_empty())
+        .filter_map(|p| p.parse().ok())
+        .collect()
 }
 
 pub fn newer(candidate: &str, current: &str) -> bool {
@@ -33,7 +37,13 @@ pub fn newer(candidate: &str, current: &str) -> bool {
 }
 
 async fn latest() -> Result<Value> {
-    Ok(crate::runtime::http(15)?.get(LATEST).send().await?.error_for_status()?.json().await?)
+    Ok(crate::runtime::http(15)?
+        .get(LATEST)
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?)
 }
 
 /// Remembers the notes of a downloaded version, to say after the update what changed.
@@ -54,7 +64,11 @@ pub fn whats_new(paths: &Paths, lang: &str) -> Option<(String, String)> {
     data["announced"] = json!(true);
     let _ = write_json(&file, &data);
     let notes = data["notes"].as_str().unwrap_or("");
-    let title = notes.lines().find(|l| l.starts_with('#')).map(|l| l.trim_start_matches('#').trim().to_string()).unwrap_or_else(|| format!("Achaja {}", crate::VERSION));
+    let title = notes
+        .lines()
+        .find(|l| l.starts_with('#'))
+        .map(|l| l.trim_start_matches('#').trim().to_string())
+        .unwrap_or_else(|| format!("Achaja {}", crate::VERSION));
     let points: Vec<String> = notes
         .lines()
         .filter_map(|l| l.trim_start().strip_prefix("- ").map(str::trim))
@@ -63,27 +77,49 @@ pub fn whats_new(paths: &Paths, lang: &str) -> Option<(String, String)> {
         .collect();
     let note = title + &points.iter().map(|p| format!("\n• {p}")).collect::<String>();
     let spoken = if lang == "en" {
-        format!("I've updated to version {}. What's new is in the chat window.", crate::VERSION)
+        format!(
+            "I've updated to version {}. What's new is in the chat window.",
+            crate::VERSION
+        )
     } else {
-        format!("Zaktualizowałam się do wersji {}. Co nowego, masz w oknie rozmowy.", crate::VERSION)
+        format!(
+            "Zaktualizowałam się do wersji {}. Co nowego, masz w oknie rozmowy.",
+            crate::VERSION
+        )
     };
     Some((spoken, note))
 }
 
 pub fn run(paths: &Paths, cmd: UpdateCmd) -> Result<i32> {
     let info = crate::runtime::block_on(latest());
-    let available = info.as_ref().ok().and_then(|v| v["version"].as_str().map(str::to_string)).filter(|v| newer(v, crate::VERSION));
+    let available = info
+        .as_ref()
+        .ok()
+        .and_then(|v| v["version"].as_str().map(str::to_string))
+        .filter(|v| newer(v, crate::VERSION));
     match cmd {
         UpdateCmd::Check => {
-            let notes = info.as_ref().ok().and_then(|v| v["notes"].as_str().map(|n| crate::text::truncate_chars(n, 2000)));
-            let avail = available.as_ref().map(|v| json!({"version": v, "page": RELEASES, "notes": notes}));
-            println!("{}", serde_json::to_string_pretty(&json!({"current": crate::VERSION, "available": avail, "self_update": true}))?);
+            let notes = info
+                .as_ref()
+                .ok()
+                .and_then(|v| v["notes"].as_str().map(|n| crate::text::truncate_chars(n, 2000)));
+            let avail = available
+                .as_ref()
+                .map(|v| json!({"version": v, "page": RELEASES, "notes": notes}));
+            println!(
+                "{}",
+                serde_json::to_string_pretty(
+                    &json!({"current": crate::VERSION, "available": avail, "self_update": true})
+                )?
+            );
         }
         UpdateCmd::Install => match available {
             None => println!("Achaja {} jest aktualna.", crate::VERSION),
             Some(v) => {
                 state::write(paths, UPDATE_REQUEST, &json!({"at": now(), "version": v}));
-                println!("Okno Achai pobierze i zainstaluje wersje {v}, zamknie sie i uruchomi ponownie w nowej wersji.");
+                println!(
+                    "Okno Achai pobierze i zainstaluje wersje {v}, zamknie sie i uruchomi ponownie w nowej wersji."
+                );
             }
         },
     }

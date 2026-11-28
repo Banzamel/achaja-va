@@ -61,7 +61,10 @@ pub fn kind_name(kind: &str) -> &str {
 
 pub fn load(paths: &Paths) -> Plan {
     let raw: Value = read_json(&paths.state_file("plan.json"), Value::Null);
-    serde_json::from_value(raw).unwrap_or(Plan { items: Vec::new(), next_id: 1 })
+    serde_json::from_value(raw).unwrap_or(Plan {
+        items: Vec::new(),
+        next_id: 1,
+    })
 }
 
 pub fn save(paths: &Paths, plan: &Plan) {
@@ -93,7 +96,8 @@ pub fn take_due(paths: &Paths, kinds: &[&str], at: Option<f64>) -> Vec<Due> {
     let mut plan = load(paths);
     let (mut due, mut keep, mut changed) = (Vec::new(), Vec::new(), false);
     for mut item in std::mem::take(&mut plan.items) {
-        let stale = (item.kind == "prompt" || item.kind == "job") && item.repeat.is_none() && t - item.next > 6.0 * 3600.0;
+        let stale =
+            (item.kind == "prompt" || item.kind == "job") && item.repeat.is_none() && t - item.next > 6.0 * 3600.0;
         if item.next > t || (!kinds.contains(&item.kind.as_str()) && !(stale && kinds.contains(&"say"))) {
             keep.push(item);
             continue;
@@ -113,7 +117,11 @@ pub fn take_due(paths: &Paths, kinds: &[&str], at: Option<f64>) -> Vec<Due> {
         let late = t - item.next;
         if let Some(rule) = item.repeat.clone() {
             if late <= LATE_REPEAT {
-                due.push(Due { kind: item.kind.clone(), text: item.text.clone(), item: item.clone() });
+                due.push(Due {
+                    kind: item.kind.clone(),
+                    text: item.text.clone(),
+                    item: item.clone(),
+                });
             }
             item.next = next_time(&rule, from_ts(t)).map(to_ts).unwrap_or(t + 86400.0);
             keep.push(item);
@@ -122,9 +130,19 @@ pub fn take_due(paths: &Paths, kinds: &[&str], at: Option<f64>) -> Vec<Due> {
             let (kind, text) = if stale {
                 // an old command or job does not start by itself any more; it is only mentioned
                 let what = item.name.clone().unwrap_or_else(|| item.text.clone());
-                ("say".to_string(), format!("Przegapiłam zaplanowane {} z {}: {what}", kind_name(&item.kind), when.format("%d.%m %H:%M")))
+                (
+                    "say".to_string(),
+                    format!(
+                        "Przegapiłam zaplanowane {} z {}: {what}",
+                        kind_name(&item.kind),
+                        when.format("%d.%m %H:%M")
+                    ),
+                )
             } else if item.kind == "say" && late > 300.0 {
-                ("say".to_string(), format!("Spóźnione przypomnienie z {}: {}", when.format("%H:%M"), item.text))
+                (
+                    "say".to_string(),
+                    format!("Spóźnione przypomnienie z {}: {}", when.format("%H:%M"), item.text),
+                )
             } else {
                 (item.kind.clone(), item.text.clone())
             };
@@ -143,7 +161,17 @@ mod tests {
     use super::*;
 
     fn item(id: u64, kind: &str, next: f64, repeat: Option<&str>) -> Item {
-        Item { id, kind: kind.into(), text: format!("t{id}"), next, repeat: repeat.map(str::to_string), name: None, rules: None, allow: None, paused_until: None }
+        Item {
+            id,
+            kind: kind.into(),
+            text: format!("t{id}"),
+            next,
+            repeat: repeat.map(str::to_string),
+            name: None,
+            rules: None,
+            allow: None,
+            paused_until: None,
+        }
     }
 
     #[test]
@@ -151,7 +179,18 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = Paths::at(dir.path(), dir.path());
         let t = 1_800_000_000.0;
-        save(&p, &Plan { items: vec![item(1, "say", t - 10.0, None), item(2, "prompt", t - 10.0, None), item(3, "job", t - 10.0, Some("daily 08:00")), item(4, "say", t + 100.0, None)], next_id: 5 });
+        save(
+            &p,
+            &Plan {
+                items: vec![
+                    item(1, "say", t - 10.0, None),
+                    item(2, "prompt", t - 10.0, None),
+                    item(3, "job", t - 10.0, Some("daily 08:00")),
+                    item(4, "say", t + 100.0, None),
+                ],
+                next_id: 5,
+            },
+        );
         let due = take_due(&p, &["say", "job"], Some(t));
         assert_eq!(due.iter().map(|d| d.item.id).collect::<Vec<_>>(), [1, 3]);
         let left: Vec<u64> = load(&p).items.iter().map(|i| i.id).collect();
@@ -164,7 +203,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = Paths::at(dir.path(), dir.path());
         let t = 1_800_000_000.0;
-        save(&p, &Plan { items: vec![item(1, "prompt", t - 8.0 * 3600.0, None)], next_id: 2 });
+        save(
+            &p,
+            &Plan {
+                items: vec![item(1, "prompt", t - 8.0 * 3600.0, None)],
+                next_id: 2,
+            },
+        );
         let due = take_due(&p, &["say"], Some(t));
         assert_eq!(due[0].kind, "say");
         assert!(due[0].text.starts_with("Przegapiłam zaplanowane polecenie"));

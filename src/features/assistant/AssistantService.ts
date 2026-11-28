@@ -23,7 +23,14 @@ export interface AssistantState {
 const POLL_MS = 300;
 
 export class AssistantService {
-  readonly store = new Store<AssistantState>({ info: null, tick: null, key: 'start', messages: [], logs: [], tab: 'chat' });
+  readonly store = new Store<AssistantState>({
+    info: null,
+    tick: null,
+    key: 'start',
+    messages: [],
+    logs: [],
+    tab: 'chat',
+  });
   private feedAfter = 0;
   private chatOffset = 0;
   private dialogSeen = false;
@@ -68,7 +75,9 @@ export class AssistantService {
     const last = tick.feed[tick.feed.length - 1];
     if (last) this.feedAfter = last.seq;
     const key = stateKey(tick);
-    const notes: Message[] = tick.feed.filter((f) => f.kind === 'note').map((f) => ({ kind: 'note', body: this.noteText(f.text) }));
+    const notes: Message[] = tick.feed
+      .filter((f) => f.kind === 'note')
+      .map((f) => ({ kind: 'note', body: this.noteText(f.text) }));
     const logs = tick.feed.filter((f) => f.kind === 'log').map((f) => f.text);
     this.store.set((s) => ({
       tick,

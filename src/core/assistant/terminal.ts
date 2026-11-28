@@ -2,7 +2,10 @@
 // they do not wrap in a narrow window; and the keys offered for its choice dialogs.
 
 export function terminalText(lines: string[]): string {
-  return lines.map((l) => l.replace(/\s+$/, '').replace(/─{4,}/g, '────')).join('\n').replace(/^\n+/, '');
+  return lines
+    .map((l) => l.replace(/\s+$/, '').replace(/─{4,}/g, '────'))
+    .join('\n')
+    .replace(/^\n+/, '');
 }
 
 export const TERMINAL_KEYS: { label: string; keys: string[] }[] = [

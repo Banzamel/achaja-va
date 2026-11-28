@@ -29,16 +29,30 @@ impl Ha {
         let mut url = cfg.str_or("home_assistant.url", "");
         if url.is_empty() {
             let mcp = read_value(&paths.mcp());
-            url = mcp["mcpServers"]["home-assistant"]["url"].as_str().unwrap_or("").split("/api/").next().unwrap_or("").to_string();
+            url = mcp["mcpServers"]["home-assistant"]["url"]
+                .as_str()
+                .unwrap_or("")
+                .split("/api/")
+                .next()
+                .unwrap_or("")
+                .to_string();
         }
         if url.is_empty() {
             return Err(ha_err("Brak adresu Home Assistant (config.json: home_assistant.url)."));
         }
-        let token = read_text(&paths.ha_token()).map(|t| t.trim().to_string()).ok_or_else(|| ha_err("Brak tokenu Home Assistant (state/ha_token.txt)."))?;
+        let token = read_text(&paths.ha_token())
+            .map(|t| t.trim().to_string())
+            .ok_or_else(|| ha_err("Brak tokenu Home Assistant (state/ha_token.txt)."))?;
         if token.is_empty() {
             return Err(ha_err("Plik state/ha_token.txt jest pusty."));
         }
-        Ok(Ha { url: url.trim_end_matches('/').to_string(), token, dry_run, http: crate::runtime::http(15)?, states: None })
+        Ok(Ha {
+            url: url.trim_end_matches('/').to_string(),
+            token,
+            dry_run,
+            http: crate::runtime::http(15)?,
+            states: None,
+        })
     }
 
     /// A text without the token (in case it ended up in an error message).
@@ -57,17 +71,31 @@ impl Ha {
         let policy = if read { &retry::NETWORK } else { &retry::ONCE };
         let method = &method;
         let text = retry::run(policy, move || async move {
-            let mut req = self.http.request(method.clone(), format!("{}{path}", self.url)).bearer_auth(&self.token);
+            let mut req = self
+                .http
+                .request(method.clone(), format!("{}{path}", self.url))
+                .bearer_auth(&self.token);
             if let Some(b) = body {
                 req = req.json(b);
             }
-            let resp = req.send().await.map_err(|e| Fail::Transient(ha_err(self.safe(&format!("Brak polaczenia z Home Assistant ({}): {e}", self.url)))))?;
+            let resp = req.send().await.map_err(|e| {
+                Fail::Transient(ha_err(
+                    self.safe(&format!("Brak polaczenia z Home Assistant ({}): {e}", self.url)),
+                ))
+            })?;
             let status = resp.status();
             let text = resp.text().await.unwrap_or_default();
             if !status.is_success() {
                 let detail: String = text.chars().take(300).collect();
-                let e = ha_err(self.safe(&format!("Home Assistant: {method} {path} -> HTTP {} {detail}", status.as_u16())));
-                return Err(if retry::transient_status(status.as_u16()) { Fail::Transient(e) } else { Fail::Fatal(e) });
+                let e = ha_err(self.safe(&format!(
+                    "Home Assistant: {method} {path} -> HTTP {} {detail}",
+                    status.as_u16()
+                )));
+                return Err(if retry::transient_status(status.as_u16()) {
+                    Fail::Transient(e)
+                } else {
+                    Fail::Fatal(e)
+                });
             }
             Ok(text)
         })
@@ -97,11 +125,17 @@ impl Ha {
     }
 
     pub async fn state(&self, entity_id: &str) -> Result<Value> {
-        self.request(reqwest::Method::GET, &format!("/api/states/{entity_id}"), None).await
+        self.request(reqwest::Method::GET, &format!("/api/states/{entity_id}"), None)
+            .await
     }
 
     pub async fn template(&self, text: &str) -> Result<Value> {
-        self.request(reqwest::Method::POST, "/api/template", Some(&json!({ "template": text }))).await
+        self.request(
+            reqwest::Method::POST,
+            "/api/template",
+            Some(&json!({ "template": text })),
+        )
+        .await
     }
 
     /// A template that renders a JSON list of entity ids.
@@ -111,12 +145,17 @@ impl Ha {
             Value::String(s) => serde_json::from_str::<Value>(&s).unwrap_or(Value::Null),
             other => other,
         };
-        Ok(list.as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default())
+        Ok(list
+            .as_array()
+            .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+            .unwrap_or_default())
     }
 
     /// Entities of the area whose id or name matches (its own and its devices'); [] when none.
     pub async fn area_entities(&self, name: &str) -> Result<Vec<String>> {
-        let listing = self.template("{% for a in areas() %}{{ a }}\t{{ area_name(a) }}\n{% endfor %}").await?;
+        let listing = self
+            .template("{% for a in areas() %}{{ a }}\t{{ area_name(a) }}\n{% endfor %}")
+            .await?;
         let wanted = fold(name);
         for line in listing.as_str().unwrap_or("").lines() {
             let (id, area) = line.split_once('\t').unwrap_or((line, ""));
@@ -148,7 +187,11 @@ impl Ha {
         if !exact.is_empty() {
             return Ok(exact);
         }
-        let partial: Vec<Value> = all.iter().filter(|s| fold(&friendly(s)).contains(&wanted) || fold(&eid(s)).contains(&wanted)).cloned().collect();
+        let partial: Vec<Value> = all
+            .iter()
+            .filter(|s| fold(&friendly(s)).contains(&wanted) || fold(&eid(s)).contains(&wanted))
+            .cloned()
+            .collect();
         if !partial.is_empty() {
             return Ok(partial);
         }

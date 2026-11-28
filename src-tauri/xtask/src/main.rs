@@ -20,7 +20,10 @@ pub fn root() -> PathBuf {
 pub fn package_version() -> Result<String, String> {
     let text = std::fs::read_to_string(root().join("package.json")).map_err(|e| format!("package.json: {e}"))?;
     let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("package.json: {e}"))?;
-    v["version"].as_str().map(str::to_string).ok_or_else(|| "package.json has no version".to_string())
+    v["version"]
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| "package.json has no version".to_string())
 }
 
 fn run(args: &[String]) -> Result<(), String> {
@@ -31,7 +34,9 @@ fn run(args: &[String]) -> Result<(), String> {
         (Some("version"), Some("notes")) => version::notes(arg(2).unwrap_or("release-notes.md")),
         (Some("manifests"), dir) => manifests::write(dir),
         (Some("fetch-vosk"), _) => vosk::fetch(),
-        _ => Err("usage: cargo xtask version stamp|check [tag]|notes [file] | manifests [bundle dir] | fetch-vosk".into()),
+        _ => Err(
+            "usage: cargo xtask version stamp|check [tag]|notes [file] | manifests [bundle dir] | fetch-vosk".into(),
+        ),
     }
 }
 

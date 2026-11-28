@@ -13,7 +13,11 @@ use crate::settings::news_form::NewsForm;
 pub const NAME: &str = "Poranny przegląd pracy";
 
 fn text(channels: &[String]) -> String {
-    let important = if channels.is_empty() { "kanałach, na których toczy się moja praca".to_string() } else { channels.iter().map(|c| format!("#{c}")).collect::<Vec<_>>().join(", ") };
+    let important = if channels.is_empty() {
+        "kanałach, na których toczy się moja praca".to_string()
+    } else {
+        channels.iter().map(|c| format!("#{c}")).collect::<Vec<_>>().join(", ")
+    };
     format!(
         "Poranny przegląd pracy, tylko do odczytu. 1) Jira (konektor Atlassian): moje otwarte zadania (assignee = currentUser() AND statusCategory != Done), co się w nich zmieniło od wczoraj rana, terminy na dziś i jutro, blokery. 2) Confluence: strony zmienione od wczoraj, które utworzyłem, obserwuję albo w których mnie wspomniano. 3) Slack: nieodpowiedziane wiadomości prywatne i wzmianki od wczoraj po południu oraz ważne decyzje na {important}. Źródło bez połączonego konektora pomiń jednym zdaniem. Raport: krótkie punkty dla każdego źródła, najpilniejsze na górze. [GŁOS]: dwa, trzy zdania - ile zadań, co najpilniejsze, kto czeka na odpowiedź."
     )
@@ -24,7 +28,10 @@ fn file(paths: &Paths) -> std::path::PathBuf {
 }
 
 pub fn ours(paths: &Paths) -> Vec<plan::store::Item> {
-    plan::store::items(paths).into_iter().filter(|i| i.kind == "job" && i.name.as_deref() == Some(NAME)).collect()
+    plan::store::items(paths)
+        .into_iter()
+        .filter(|i| i.kind == "job" && i.name.as_deref() == Some(NAME))
+        .collect()
 }
 
 /// `achaja news morning 07:30 | off`: the hour in config.json, and the job follows it.
@@ -85,7 +92,11 @@ mod tests {
     fn one_job_follows_the_settings() {
         let dir = tempfile::tempdir().unwrap();
         let p = Paths::at(dir.path(), dir.path());
-        let mut f = NewsForm { morning: true, morning_at: "07:30".into(), ..NewsForm::default() };
+        let mut f = NewsForm {
+            morning: true,
+            morning_at: "07:30".into(),
+            ..NewsForm::default()
+        };
         sync(&p, &f);
         sync(&p, &f);
         assert_eq!(ours(&p).len(), 1);

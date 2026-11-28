@@ -25,7 +25,15 @@ struct Memory {
 
 pub fn spawn(app: AppHandle, st: Arc<AppState>) {
     std::thread::spawn(move || {
-        let mut m = Memory { config_mtime: mtime(&st.paths.config()), hidden_once: 0, auto_shown: false, next_update: now() + 20.0, announced: false, started: now(), next_call_check: 0.0 };
+        let mut m = Memory {
+            config_mtime: mtime(&st.paths.config()),
+            hidden_once: 0,
+            auto_shown: false,
+            next_update: now() + 20.0,
+            announced: false,
+            started: now(),
+            next_call_check: 0.0,
+        };
         while !st.quitting() {
             tick(&app, &st, &mut m);
             std::thread::sleep(Duration::from_millis(400));
@@ -113,7 +121,8 @@ fn tick(app: &AppHandle, st: &Arc<AppState>, m: &mut Memory) {
         m.next_update = now() + 15.0 * 60.0;
         crate::updater::check(app.clone(), st.clone(), false, false);
     }
-    st.visible.store(crate::window::main_window::is_visible(app), Ordering::Relaxed);
+    st.visible
+        .store(crate::window::main_window::is_visible(app), Ordering::Relaxed);
 }
 
 /// Settings turn mail on or off: the watcher follows.

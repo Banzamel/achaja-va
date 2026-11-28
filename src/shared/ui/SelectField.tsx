@@ -18,7 +18,9 @@ export function SelectField({ label, value, options, onChange, className }: Prop
       <span className="field-label">{label}</span>
       <select className="input select" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
-          <option key={o.value} value={o.value}>{o.label}</option>
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
         ))}
       </select>
     </label>

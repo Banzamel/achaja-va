@@ -33,13 +33,18 @@ impl Vosk {
         // SAFETY: loading libvosk runs its initializers; the flag makes Windows find the
         // dependent DLLs in the same folder.
         let lib = unsafe {
-            libloading::os::windows::Library::load_with_flags(dll, libloading::os::windows::LOAD_WITH_ALTERED_SEARCH_PATH)
-                .map(Library::from)
+            libloading::os::windows::Library::load_with_flags(
+                dll,
+                libloading::os::windows::LOAD_WITH_ALTERED_SEARCH_PATH,
+            )
+            .map(Library::from)
         };
         #[cfg(not(windows))]
         // SAFETY: as above, for the Linux library in tests.
         let lib = unsafe { Library::new(dll) };
-        let vosk = Vosk { lib: lib.map_err(|e| err(format!("{}: {e}", dll.display())))? };
+        let vosk = Vosk {
+            lib: lib.map_err(|e| err(format!("{}: {e}", dll.display())))?,
+        };
         if let Ok(set) = vosk.sym::<LogLevel>(b"vosk_set_log_level\0") {
             // SAFETY: a plain C call with an int.
             unsafe { set(-1) };
@@ -67,7 +72,10 @@ impl Model {
         if ptr.is_null() {
             return Err(err(format!("model {} could not be loaded", dir.display())));
         }
-        Ok(Model { vosk: vosk.clone(), ptr })
+        Ok(Model {
+            vosk: vosk.clone(),
+            ptr,
+        })
     }
 }
 
@@ -125,7 +133,9 @@ impl Recognizer {
     }
 
     fn text(&self, name: &[u8]) -> String {
-        let Ok(f) = self.vosk.sym::<Text>(name) else { return "{}".into() };
+        let Ok(f) = self.vosk.sym::<Text>(name) else {
+            return "{}".into();
+        };
         // SAFETY: Vosk returns a NUL-terminated string owned by the recognizer, valid until the
         // next call on it; it is copied at once.
         unsafe {

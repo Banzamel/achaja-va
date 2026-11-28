@@ -13,7 +13,12 @@ use crate::error::{AppError, Result};
 use crate::json::{mtime, now, read_value, write_json};
 use crate::paths::Paths;
 
-const FILES: &[&str] = &["config.json", ".mcp.json", ".claude/settings.local.json", ".claude/CLAUDE.local.md"];
+const FILES: &[&str] = &[
+    "config.json",
+    ".mcp.json",
+    ".claude/settings.local.json",
+    ".claude/CLAUDE.local.md",
+];
 const SKIP_DIRS: &[&str] = &["tts_cache", "__pycache__", "scan"];
 const SKIP_SUFFIX: &[&str] = &[".mp3", ".wav", ".pid", ".tmp"];
 
@@ -42,7 +47,11 @@ pub fn settings(paths: &Paths) -> Settings {
     let cfg = config::load_or_default(paths);
     let folder = cfg.str_or("backup.folder", "");
     Settings {
-        folder: if folder.is_empty() { paths.install.join("backups") } else { PathBuf::from(folder) },
+        folder: if folder.is_empty() {
+            paths.install.join("backups")
+        } else {
+            PathBuf::from(folder)
+        },
         keep: cfg.f64_or("backup.keep", 10.0) as usize,
         every_hours: cfg.f64_or("backup.every_hours", 24.0),
         auto: cfg.bool_or("backup.auto", true),
@@ -50,7 +59,11 @@ pub fn settings(paths: &Paths) -> Settings {
 }
 
 fn members(paths: &Paths) -> Vec<(PathBuf, String)> {
-    let mut out: Vec<(PathBuf, String)> = FILES.iter().map(|r| (paths.data.join(r), r.to_string())).filter(|(p, _)| p.is_file()).collect();
+    let mut out: Vec<(PathBuf, String)> = FILES
+        .iter()
+        .map(|r| (paths.data.join(r), r.to_string()))
+        .filter(|(p, _)| p.is_file())
+        .collect();
     fn walk(dir: &Path, rel: &str, out: &mut Vec<(PathBuf, String)>) {
         for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
@@ -74,7 +87,11 @@ pub fn backups(paths: &Paths) -> Vec<PathBuf> {
         .flatten()
         .flatten()
         .map(|e| e.path())
-        .filter(|p| p.file_name().map(|n| n.to_string_lossy()).is_some_and(|n| n.starts_with("Achaja-") && n.ends_with(".zip")))
+        .filter(|p| {
+            p.file_name()
+                .map(|n| n.to_string_lossy())
+                .is_some_and(|n| n.starts_with("Achaja-") && n.ends_with(".zip"))
+        })
         .collect();
     list.sort_by(|a, b| mtime(b).total_cmp(&mtime(a)));
     list
@@ -83,8 +100,15 @@ pub fn backups(paths: &Paths) -> Vec<PathBuf> {
 pub fn create(paths: &Paths, note: &str) -> Result<(PathBuf, usize)> {
     let s = settings(paths);
     std::fs::create_dir_all(&s.folder)?;
-    let suffix = if note.is_empty() { String::new() } else { format!("-{note}") };
-    let name = s.folder.join(format!("Achaja-{}{suffix}.zip", chrono::Local::now().format("%Y%m%d-%H%M%S")));
+    let suffix = if note.is_empty() {
+        String::new()
+    } else {
+        format!("-{note}")
+    };
+    let name = s.folder.join(format!(
+        "Achaja-{}{suffix}.zip",
+        chrono::Local::now().format("%Y%m%d-%H%M%S")
+    ));
     let mut zip = zip::ZipWriter::new(std::fs::File::create(&name)?);
     let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
     let mut count = 0;
@@ -95,7 +119,10 @@ pub fn create(paths: &Paths, note: &str) -> Result<(PathBuf, usize)> {
         count += 1;
     }
     zip.finish()?;
-    write_json(&paths.state_file("backup.json"), &json!({"at": now(), "file": name.to_string_lossy()}))?;
+    write_json(
+        &paths.state_file("backup.json"),
+        &json!({"at": now(), "file": name.to_string_lossy()}),
+    )?;
     for old in backups(paths).into_iter().skip(s.keep) {
         let _ = std::fs::remove_file(old);
     }
@@ -104,7 +131,12 @@ pub fn create(paths: &Paths, note: &str) -> Result<(PathBuf, usize)> {
 
 pub fn due(paths: &Paths) -> bool {
     let s = settings(paths);
-    s.auto && now() - read_value(&paths.state_file("backup.json"))["at"].as_f64().unwrap_or(0.0) >= s.every_hours * 3600.0
+    s.auto
+        && now()
+            - read_value(&paths.state_file("backup.json"))["at"]
+                .as_f64()
+                .unwrap_or(0.0)
+            >= s.every_hours * 3600.0
 }
 
 pub fn restore(paths: &Paths, file: &str) -> Result<(PathBuf, PathBuf)> {
@@ -112,8 +144,14 @@ pub fn restore(paths: &Paths, file: &str) -> Result<(PathBuf, PathBuf)> {
     let path = if given.is_file() {
         given
     } else {
-        let stem = given.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-        backups(paths).into_iter().find(|b| b.file_stem().map(|s| s.to_string_lossy() == stem).unwrap_or(false)).ok_or_else(|| AppError::msg(format!("Nie ma kopii {file}.")))?
+        let stem = given
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        backups(paths)
+            .into_iter()
+            .find(|b| b.file_stem().map(|s| s.to_string_lossy() == stem).unwrap_or(false))
+            .ok_or_else(|| AppError::msg(format!("Nie ma kopii {file}.")))?
     };
     let (safety, _) = create(paths, "przed-przywroceniem")?;
     let mut zip = zip::ZipArchive::new(std::fs::File::open(&path)?)?;
@@ -121,7 +159,9 @@ pub fn restore(paths: &Paths, file: &str) -> Result<(PathBuf, PathBuf)> {
         let mut f = zip.by_index(i)?;
         let name = f.name().replace('\\', "/");
         // a zip with "..\" never leaves the data folder; only Achaja's own files come back
-        if name.split('/').any(|p| p == ".." || p.contains(':')) || !(FILES.contains(&name.as_str()) || name.starts_with("state/")) {
+        if name.split('/').any(|p| p == ".." || p.contains(':'))
+            || !(FILES.contains(&name.as_str()) || name.starts_with("state/"))
+        {
             continue;
         }
         let target = paths.data.join(&name);
@@ -136,7 +176,11 @@ pub fn restore(paths: &Paths, file: &str) -> Result<(PathBuf, PathBuf)> {
 }
 
 pub fn run(paths: &Paths, cmd: BackupCmd) -> Result<i32> {
-    let name = |p: &Path| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = |p: &Path| {
+        p.file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    };
     match cmd {
         BackupCmd::Create => {
             let (n, c) = create(paths, "")?;
@@ -154,13 +198,21 @@ pub fn run(paths: &Paths, cmd: BackupCmd) -> Result<i32> {
             }
             for b in list {
                 let size = std::fs::metadata(&b).map(|m| m.len() / 1024).unwrap_or(0);
-                println!("{}  {size} KB  {}", crate::plan::schedule::from_ts(mtime(&b)).format("%d.%m.%Y %H:%M"), name(&b));
+                println!(
+                    "{}  {size} KB  {}",
+                    crate::plan::schedule::from_ts(mtime(&b)).format("%d.%m.%Y %H:%M"),
+                    name(&b)
+                );
             }
         }
         BackupCmd::Folder => println!("{}", settings(paths).folder.display()),
         BackupCmd::Restore { file } => {
             let (p, s) = restore(paths, &file)?;
-            println!("Przywrocono {}. Poprzedni stan zapisalam w {}. Uruchom Achaje ponownie.", name(&p), name(&s));
+            println!(
+                "Przywrocono {}. Poprzedni stan zapisalam w {}. Uruchom Achaje ponownie.",
+                name(&p),
+                name(&s)
+            );
         }
     }
     Ok(0)

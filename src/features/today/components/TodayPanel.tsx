@@ -40,7 +40,13 @@ export function TodayPanel() {
       limitReset: five?.resets_at ?? null,
       quietFrom: news?.quiet_from ?? '',
     },
-    { now: t('today.now'), morning: t('not.morning'), limit: t('today.limit_reset'), quiet: t('not.quiet_hours'), due: t('today.due_today') },
+    {
+      now: t('today.now'),
+      morning: t('not.morning'),
+      limit: t('today.limit_reset'),
+      quiet: t('not.quiet_hours'),
+      due: t('today.due_today'),
+    },
     6,
   );
   return (
@@ -64,7 +70,10 @@ export function TodayPanel() {
         {event && eventStart ? (
           <>
             <div className="today-big ellipsis">{event.title}</div>
-            <div className="today-sub">{eventStart.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}{event.location ? ` · ${event.location}` : ''}</div>
+            <div className="today-sub">
+              {eventStart.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}
+              {event.location ? ` · ${event.location}` : ''}
+            </div>
           </>
         ) : (
           <span className="today-sub">{t('today.no_event')}</span>
@@ -84,22 +93,50 @@ export function TodayPanel() {
           ))}
         </ol>
       </TodayCard>
-      <TodayCard title={t('today.jira')} pill={news?.open_issues.length ? String(news.open_issues.length) : undefined} wide>
+      <TodayCard
+        title={t('today.jira')}
+        pill={news?.open_issues.length ? String(news.open_issues.length) : undefined}
+        wide
+      >
         {news?.open_issues.length ? (
-          <ul className="today-list">{news.open_issues.slice(0, 3).map((i) => <li key={i.key}><span className="today-time today-key">{i.key}</span><span className="ellipsis">{i.title}</span></li>)}</ul>
+          <ul className="today-list">
+            {news.open_issues.slice(0, 3).map((i) => (
+              <li key={i.key}>
+                <span className="today-time today-key">{i.key}</span>
+                <span className="ellipsis">{i.title}</span>
+              </li>
+            ))}
+          </ul>
         ) : (
           <span className="today-sub">{t('today.jira_none')}</span>
         )}
       </TodayCard>
-      <TodayCard title={t('today.limits')} pill={five?.resets_at ? t('today.until', { at: hm(new Date(five.resets_at)) }) : undefined} tone="off" wide>
-        <div className="today-meter"><b style={{ width: `${Math.min(100, five?.percent ?? 0)}%` }} /></div>
-        <span className="today-sub">{five ? t('today.limit_line', { five: Math.round(five.percent), week: Math.round(week?.percent ?? 0) }) : t('claude.loading')}</span>
+      <TodayCard
+        title={t('today.limits')}
+        pill={five?.resets_at ? t('today.until', { at: hm(new Date(five.resets_at)) }) : undefined}
+        tone="off"
+        wide
+      >
+        <div className="today-meter">
+          <b style={{ width: `${Math.min(100, five?.percent ?? 0)}%` }} />
+        </div>
+        <span className="today-sub">
+          {five
+            ? t('today.limit_line', { five: Math.round(five.percent), week: Math.round(week?.percent ?? 0) })
+            : t('claude.loading')}
+        </span>
       </TodayCard>
-      <TodayCard title={t('today.mail')} pill={s.phone?.mail_important ? t('today.important', { count: s.phone.mail_important }) : undefined} wide>
+      <TodayCard
+        title={t('today.mail')}
+        pill={s.phone?.mail_important ? t('today.important', { count: s.phone.mail_important }) : undefined}
+        wide
+      >
         <span className="today-sub">{s.phone?.mail_important ? t('today.mail_some') : t('today.mail_none')}</span>
       </TodayCard>
       <TodayCard title={t('today.agents')} pill={working.length ? String(working.length) : undefined} wide>
-        <span className="today-sub ellipsis">{working.length ? working.map((a) => `${a.name} · ${a.minutes} min`).join(', ') : t('today.agents_none')}</span>
+        <span className="today-sub ellipsis">
+          {working.length ? working.map((a) => `${a.name} · ${a.minutes} min`).join(', ') : t('today.agents_none')}
+        </span>
       </TodayCard>
     </aside>
   );

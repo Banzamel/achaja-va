@@ -17,8 +17,14 @@ use crate::voice::speak::say_reply;
 
 fn marker() -> Option<&'static Regex> {
     static RE: OnceLock<Option<Regex>> = OnceLock::new();
-    RE.get_or_init(|| RegexBuilder::new(r"^\s*\[(?:G[ŁL]OS|VOICE)\]\s*:?\s*").case_insensitive(true).multi_line(true).build().ok())
-        .as_ref()
+    RE.get_or_init(|| {
+        RegexBuilder::new(r"^\s*\[(?:G[ŁL]OS|VOICE)\]\s*:?\s*")
+            .case_insensitive(true)
+            .multi_line(true)
+            .build()
+            .ok()
+    })
+    .as_ref()
 }
 
 pub fn has_marker(message: &str) -> bool {
@@ -45,7 +51,11 @@ pub fn voice_text(message: &str) -> String {
     if out.len() < 2 && start < trimmed.len() {
         out.push(trimmed[start..].trim().to_string());
     }
-    out.into_iter().filter(|s| !s.is_empty()).take(2).collect::<Vec<_>>().join(" ")
+    out.into_iter()
+        .filter(|s| !s.is_empty())
+        .take(2)
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn no_voice_reason(lang: &str) -> &'static str {
@@ -71,11 +81,21 @@ pub fn handle(paths: &Paths, data: &Value, session: bool, job: bool) -> Option<V
         state::set_work(paths, "idle", None);
         state::clear(paths, APPROVAL); // the approval lasts one turn
         chat::append(paths, "assistant", message);
-        crate::tokens::transcript::schedule(paths, data, &cfg.str_or("achaja.effort", ""), !message.trim().is_empty());
+        crate::tokens::transcript::schedule(
+            paths,
+            data,
+            &cfg.str_or("achaja.effort", ""),
+            !message.trim().is_empty(),
+        );
     }
     let mut text = voice_text(message);
     if text.is_empty() && session {
-        text = if cfg.lang2() == "en" { "I didn't get an answer. Please say that again." } else { "Nie dostałam odpowiedzi. Powtórz, proszę, polecenie." }.to_string();
+        text = if cfg.lang2() == "en" {
+            "I didn't get an answer. Please say that again."
+        } else {
+            "Nie dostałam odpowiedzi. Powtórz, proszę, polecenie."
+        }
+        .to_string();
     }
     if !text.is_empty() {
         state::set_last_voice(paths, &text);
@@ -95,7 +115,10 @@ mod tests {
     fn takes_the_last_voice_section() {
         assert_eq!(voice_text("Długi tekst.\n[GŁOS] Gotowe.\n"), "Gotowe.");
         assert_eq!(voice_text("a\n[VOICE]: Done?"), "Done?");
-        assert_eq!(voice_text("Pierwsze zdanie. Drugie! Trzecie."), "Pierwsze zdanie. Drugie!");
+        assert_eq!(
+            voice_text("Pierwsze zdanie. Drugie! Trzecie."),
+            "Pierwsze zdanie. Drugie!"
+        );
         assert!(!has_marker("bez znacznika"));
     }
 }

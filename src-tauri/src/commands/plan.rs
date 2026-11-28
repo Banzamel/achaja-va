@@ -29,13 +29,28 @@ pub fn plan_items(st: State<'_, Arc<AppState>>) -> Vec<PlanRow> {
         .into_iter()
         .map(|i| PlanRow {
             id: i.id,
-            label: i.name.clone().filter(|n| !n.is_empty()).unwrap_or_else(|| i.text.clone()),
+            label: i
+                .name
+                .clone()
+                .filter(|n| !n.is_empty())
+                .unwrap_or_else(|| i.text.clone()),
             kind: i.kind.clone(),
             next: i.next,
             repeat: i.repeat.is_some(),
             report_mtime: jobs::last_report_mtime(&st.paths, i.id),
             paused_until: i.paused_until,
-            last: if i.kind == "job" { jobs::last_report(&st.paths, i.id).and_then(|r| r.lines().map(str::trim).find(|l| !l.is_empty()).map(|l| achaja_core::text::truncate_chars(l, 140))).unwrap_or_default() } else { String::new() },
+            last: if i.kind == "job" {
+                jobs::last_report(&st.paths, i.id)
+                    .and_then(|r| {
+                        r.lines()
+                            .map(str::trim)
+                            .find(|l| !l.is_empty())
+                            .map(|l| achaja_core::text::truncate_chars(l, 140))
+                    })
+                    .unwrap_or_default()
+            } else {
+                String::new()
+            },
         })
         .collect()
 }
@@ -44,7 +59,9 @@ pub fn plan_items(st: State<'_, Arc<AppState>>) -> Vec<PlanRow> {
 #[tauri::command]
 pub fn plan_detail(st: State<'_, Arc<AppState>>, id: u64) -> Option<(String, Option<String>)> {
     let item = store::find(&st.paths, &id.to_string())?;
-    let report = (item.kind == "job").then(|| jobs::last_report(&st.paths, item.id)).flatten();
+    let report = (item.kind == "job")
+        .then(|| jobs::last_report(&st.paths, item.id))
+        .flatten();
     Some((plan::describe(&item), report))
 }
 
@@ -55,8 +72,14 @@ pub fn plan_remove(st: State<'_, Arc<AppState>>, id: u64) -> usize {
 
 #[tauri::command]
 pub fn plan_run(st: State<'_, Arc<AppState>>, id: u64) -> Result<String> {
-    let item = store::find(&st.paths, &id.to_string()).filter(|i| i.kind == "job").ok_or_else(|| AppError::msg("Nie ma takiego zadania w tle."))?;
-    Ok(format!("{}|{}", item.name.clone().unwrap_or_default(), jobs::start(&st.paths, &item)))
+    let item = store::find(&st.paths, &id.to_string())
+        .filter(|i| i.kind == "job")
+        .ok_or_else(|| AppError::msg("Nie ma takiego zadania w tle."))?;
+    Ok(format!(
+        "{}|{}",
+        item.name.clone().unwrap_or_default(),
+        jobs::start(&st.paths, &item)
+    ))
 }
 
 /// The switch of an item in the Plan panel: paused until resumed, or running again.

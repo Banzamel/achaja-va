@@ -19,11 +19,20 @@ pub fn resolve(items: &[Item], target: &str) -> Result<u64> {
     if let Some(i) = items.iter().find(|i| i.id.to_string() == t) {
         return Ok(i.id);
     }
-    let hits: Vec<&Item> = items.iter().filter(|i| i.name.as_deref().unwrap_or(&i.text).to_lowercase().contains(&t) || i.text.to_lowercase().contains(&t)).collect();
+    let hits: Vec<&Item> = items
+        .iter()
+        .filter(|i| {
+            i.name.as_deref().unwrap_or(&i.text).to_lowercase().contains(&t) || i.text.to_lowercase().contains(&t)
+        })
+        .collect();
     match hits.as_slice() {
         [one] => Ok(one.id),
-        [] => Err(AppError::msg(format!("Nie ma zadania „{target}” (achaja plan list pokazuje numery)."))),
-        _ => Err(AppError::msg(format!("„{target}” pasuje do kilku zadań - podaj numer (achaja plan list)."))),
+        [] => Err(AppError::msg(format!(
+            "Nie ma zadania „{target}” (achaja plan list pokazuje numery)."
+        ))),
+        _ => Err(AppError::msg(format!(
+            "„{target}” pasuje do kilku zadań - podaj numer (achaja plan list)."
+        ))),
     }
 }
 
@@ -31,7 +40,11 @@ pub fn resolve(items: &[Item], target: &str) -> Result<u64> {
 pub fn pause(paths: &Paths, target: &str, until: Option<f64>) -> Result<String> {
     let mut plan = load(paths);
     let id = resolve(&plan.items, target)?;
-    let item = plan.items.iter_mut().find(|i| i.id == id).ok_or_else(|| AppError::msg("Nie ma takiego zadania."))?;
+    let item = plan
+        .items
+        .iter_mut()
+        .find(|i| i.id == id)
+        .ok_or_else(|| AppError::msg("Nie ma takiego zadania."))?;
     item.paused_until = Some(until.filter(|u| *u > now()).unwrap_or(0.0));
     let name = item.name.clone().unwrap_or_else(|| item.text.clone());
     save(paths, &plan);
@@ -41,7 +54,11 @@ pub fn pause(paths: &Paths, target: &str, until: Option<f64>) -> Result<String> 
 pub fn resume(paths: &Paths, target: &str) -> Result<String> {
     let mut plan = load(paths);
     let id = resolve(&plan.items, target)?;
-    let item = plan.items.iter_mut().find(|i| i.id == id).ok_or_else(|| AppError::msg("Nie ma takiego zadania."))?;
+    let item = plan
+        .items
+        .iter_mut()
+        .find(|i| i.id == id)
+        .ok_or_else(|| AppError::msg("Nie ma takiego zadania."))?;
     item.paused_until = None;
     let name = item.name.clone().unwrap_or_else(|| item.text.clone());
     save(paths, &plan);
@@ -54,7 +71,17 @@ mod tests {
     use crate::plan::store::{take_due, Plan};
 
     fn job(id: u64, name: &str, next: f64) -> Item {
-        Item { id, kind: "job".into(), text: "t".into(), next, repeat: Some("daily 09:45".into()), name: Some(name.into()), rules: None, allow: None, paused_until: None }
+        Item {
+            id,
+            kind: "job".into(),
+            text: "t".into(),
+            next,
+            repeat: Some("daily 09:45".into()),
+            name: Some(name.into()),
+            rules: None,
+            allow: None,
+            paused_until: None,
+        }
     }
 
     #[test]
@@ -62,15 +89,40 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = Paths::at(dir.path(), dir.path());
         let t = now();
-        save(&p, &Plan { items: vec![job(1, "Obiad ze Slacka", t - 10.0), job(2, "Garaż", t - 10.0)], next_id: 3 });
+        save(
+            &p,
+            &Plan {
+                items: vec![job(1, "Obiad ze Slacka", t - 10.0), job(2, "Garaż", t - 10.0)],
+                next_id: 3,
+            },
+        );
         assert!(resolve(&load(&p).items, "zadanie").is_err());
         assert_eq!(pause(&p, "obiad", None).unwrap(), "Obiad ze Slacka");
         let due = take_due(&p, &["job"], Some(t));
-        assert_eq!(due.iter().map(|d| d.item.id).collect::<Vec<_>>(), [2], "the paused one does not run");
-        assert!(load(&p).items.iter().find(|i| i.id == 1).unwrap().next > t, "but its next time moves on");
+        assert_eq!(
+            due.iter().map(|d| d.item.id).collect::<Vec<_>>(),
+            [2],
+            "the paused one does not run"
+        );
+        assert!(
+            load(&p).items.iter().find(|i| i.id == 1).unwrap().next > t,
+            "but its next time moves on"
+        );
         resume(&p, "1").unwrap();
         assert!(load(&p).items.iter().all(|i| i.paused_until.is_none()));
-        assert!(paused_at(&Item { paused_until: Some(t + 60.0), ..job(3, "x", t) }, t));
-        assert!(!paused_at(&Item { paused_until: Some(t - 60.0), ..job(3, "x", t) }, t));
+        assert!(paused_at(
+            &Item {
+                paused_until: Some(t + 60.0),
+                ..job(3, "x", t)
+            },
+            t
+        ));
+        assert!(!paused_at(
+            &Item {
+                paused_until: Some(t - 60.0),
+                ..job(3, "x", t)
+            },
+            t
+        ));
     }
 }

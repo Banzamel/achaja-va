@@ -18,9 +18,13 @@ export function ControlBar() {
         <span className="control-label">{rec ? t('btn.send_rec') : t('btn.talk')}</span>
       </Button>
       {rec ? (
-        <Button variant="pill" onClick={() => svc.request('cancel')}>{t('btn.cancel')}</Button>
+        <Button variant="pill" onClick={() => svc.request('cancel')}>
+          {t('btn.cancel')}
+        </Button>
       ) : (
-        <Button variant="pill" disabled={key === 'off'} onClick={() => svc.togglePause()}>{tick?.paused ? t('btn.resume') : t('btn.pause')}</Button>
+        <Button variant="pill" disabled={key === 'off'} onClick={() => svc.togglePause()}>
+          {tick?.paused ? t('btn.resume') : t('btn.pause')}
+        </Button>
       )}
     </div>
   );

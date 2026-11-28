@@ -26,7 +26,13 @@ pub struct Texts {
 fn menu(app: &AppHandle, t: &Texts, paused: bool) -> tauri::Result<Menu<tauri::Wry>> {
     let show = MenuItem::with_id(app, "show", &t.show, true, None::<&str>)?;
     let talk = MenuItem::with_id(app, "talk", &t.talk, true, None::<&str>)?;
-    let pause = MenuItem::with_id(app, "pause", if paused { &t.resume } else { &t.pause }, true, None::<&str>)?;
+    let pause = MenuItem::with_id(
+        app,
+        "pause",
+        if paused { &t.resume } else { &t.pause },
+        true,
+        None::<&str>,
+    )?;
     let settings = MenuItem::with_id(app, "settings", &t.settings, true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", &t.quit, true, None::<&str>)?;
@@ -34,8 +40,18 @@ fn menu(app: &AppHandle, t: &Texts, paused: bool) -> tauri::Result<Menu<tauri::W
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let t = Texts { show: "Pokaż okno".into(), talk: "Mów".into(), pause: "Wstrzymaj nasłuch".into(), resume: "Wznów nasłuch".into(), settings: "Ustawienia".into(), quit: "Zakończ".into() };
-    let mut b = TrayIconBuilder::with_id(ID).tooltip("Achaja").menu(&menu(app, &t, false)?).show_menu_on_left_click(false);
+    let t = Texts {
+        show: "Pokaż okno".into(),
+        talk: "Mów".into(),
+        pause: "Wstrzymaj nasłuch".into(),
+        resume: "Wznów nasłuch".into(),
+        settings: "Ustawienia".into(),
+        quit: "Zakończ".into(),
+    };
+    let mut b = TrayIconBuilder::with_id(ID)
+        .tooltip("Achaja")
+        .menu(&menu(app, &t, false)?)
+        .show_menu_on_left_click(false);
     if let Some(icon) = app.default_window_icon() {
         b = b.icon(icon.clone());
     }
@@ -55,7 +71,12 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         }
     })
     .on_tray_icon_event(|t, e| {
-        if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
+        if let TrayIconEvent::Click {
+            button: MouseButton::Left,
+            button_state: MouseButtonState::Up,
+            ..
+        } = e
+        {
             crate::window::main_window::show(t.app_handle());
         }
     })
@@ -66,7 +87,11 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 /// Talk: starts a recording, or sends the one in progress.
 pub fn talk(st: &AppState) {
     if let Some(b) = st.bridge() {
-        b.request(if b.state() == "recording" { Request::Send } else { Request::Record });
+        b.request(if b.state() == "recording" {
+            Request::Send
+        } else {
+            Request::Record
+        });
     }
 }
 

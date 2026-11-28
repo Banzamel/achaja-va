@@ -4,5 +4,9 @@ import { useT } from '../../../shared/i18n/useT.ts';
 
 export function StateBadge({ state }: { state: State }) {
   const t = useT();
-  return <span className={`small mcp-state mcp-${state}`}>{state === 'ok' ? '●' : '○'} {t(`int.state_${state}`)}</span>;
+  return (
+    <span className={`small mcp-state mcp-${state}`}>
+      {state === 'ok' ? '●' : '○'} {t(`int.state_${state}`)}
+    </span>
+  );
 }

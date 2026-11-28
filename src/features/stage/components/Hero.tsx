@@ -21,7 +21,12 @@ export function Hero() {
   const dim = ['paused', 'off', 'closed', 'error'].includes(key);
   const live = tick ? liveText(key, tick) : { kind: 'none', text: '' };
   // the activity ("Pondering…") is already the state line; only dictation gets its own line
-  const liveLine = live.kind === 'dictation' ? (live.text ? `„${live.text}”` : t('live.rec', { end: info?.hint_words.end ?? '' })) : '';
+  const liveLine =
+    live.kind === 'dictation'
+      ? live.text
+        ? `„${live.text}”`
+        : t('live.rec', { end: info?.hint_words.end ?? '' })
+      : '';
   return (
     <div className="hero">
       <button
@@ -32,7 +37,9 @@ export function Hero() {
         aria-label={key === 'rec' ? t('btn.send_rec') : t('btn.talk')}
       >
         <span className="hero-bars" aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} />)}
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+            <i key={i} />
+          ))}
         </span>
       </button>
       <h1 className="hero-name">ACHAJA</h1>

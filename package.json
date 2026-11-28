@@ -22,6 +22,9 @@
     "start": "tauri dev",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test",
+    "format": "prettier --write src test vite.config.ts",
+    "format:check": "prettier --check src test vite.config.ts",
+    "fmt": "node scripts/docker.mjs cargo fmt --all",
     "fetch-vosk": "node scripts/docker.mjs cargo xtask fetch-vosk",
     "version:check": "node scripts/docker.mjs cargo xtask version check",
     "version": "node scripts/docker.mjs cargo xtask version stamp && git add CHANGELOG.md",
@@ -43,6 +46,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "prettier": "3.10.1",
     "typescript": "~5.9.3",
     "vite": "^8.0.4",
     "vitest": "^5.1.0"

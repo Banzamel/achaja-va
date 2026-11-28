@@ -29,11 +29,16 @@ pub fn log(paths: &Paths, msg: &str) {
     if std::fs::metadata(&file).map(|m| m.len() > 500_000).unwrap_or(false) {
         let _ = std::fs::rename(&file, file.with_extension("log.1"));
     }
-    let _ = append_line(&file, &format!("{} {msg}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")));
+    let _ = append_line(
+        &file,
+        &format!("{} {msg}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")),
+    );
 }
 
 pub fn strings(v: &Value) -> Vec<String> {
-    v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default()
+    v.as_array()
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+        .unwrap_or_default()
 }
 
 /// The new items (not seen before) and the updated seen list.
@@ -71,7 +76,10 @@ pub fn plan(s: &Settings, st: &Value, at: f64, force: bool, jira_ok: bool, slack
     if force {
         return (jira, slack);
     }
-    let (pj, ps) = (progress(st, "jira", s.jira_every, at), progress(st, "slack", s.slack_every, at));
+    let (pj, ps) = (
+        progress(st, "jira", s.jira_every, at),
+        progress(st, "slack", s.slack_every, at),
+    );
     let (dj, ds) = (jira && pj >= 1.0, slack && ps >= 1.0);
     // piggyback: one run is cheaper than two shortly after each other
     (dj || (ds && jira && pj >= 0.5), ds || (dj && slack && ps >= 0.5))
@@ -86,7 +94,10 @@ pub async fn round(paths: &Paths, cfg: &Config, force: bool) {
     let lang = crate::mail::accounts::lang(cfg);
     let mut st = state(paths);
     let started = now();
-    let (jira_ok, slack_ok) = (rounds::worth_asking(paths, "atlassian"), rounds::worth_asking(paths, "slack") && !super::slack::wanted(&s).is_empty());
+    let (jira_ok, slack_ok) = (
+        rounds::worth_asking(paths, "atlassian"),
+        rounds::worth_asking(paths, "slack") && !super::slack::wanted(&s).is_empty(),
+    );
     let (do_jira, do_slack) = plan(&s, &st, started, force, jira_ok, slack_ok);
     let alerts = match (do_jira, do_slack) {
         (true, true) => rounds::together(paths, &s, &mut st, lang),
@@ -105,7 +116,9 @@ pub fn run_loop(paths: &Paths) -> i32 {
         return 0;
     }
     let _ = write_json(&dir(paths).join("run.json"), &json!({"pid": std::process::id()}));
-    let Ok(rt) = crate::runtime::multi_thread() else { return 1 };
+    let Ok(rt) = crate::runtime::multi_thread() else {
+        return 1;
+    };
     loop {
         let cfg = crate::config::load_or_default(paths);
         if !super::settings(&cfg).enabled {
@@ -121,13 +134,48 @@ pub fn print_status(paths: &Paths) {
     let cfg = crate::config::load_or_default(paths);
     let s = super::settings(&cfg);
     let st = state(paths);
-    let when = |k: &str| st[k]["last"].as_f64().map(|t| crate::plan::schedule::from_ts(t).format("%H:%M").to_string()).unwrap_or_else(|| "nigdy".into());
-    let hours = if s.work_hours.is_empty() { "zawsze".to_string() } else { s.work_hours.clone() };
-    println!("wlaczone: {} | godziny pracy: {hours}{} | glos: {} ({}) | telefon: {}", s.enabled, if s.work_days_only { " pon-pt" } else { "" }, s.voice, s.voice_hours, s.phone);
-    println!("Jira: {} co {} min [{}] ostatnio {}", s.jira, s.jira_every / 60.0, st["jira"]["status"].as_str().unwrap_or("?"), when("jira"));
-    println!("Slack: {} co {} min [{}] ostatnio {} | DM: {} | wzmianki: {} | kanaly: {}", s.slack, s.slack_every / 60.0, st["slack"]["status"].as_str().unwrap_or("?"), when("slack"), s.slack_dm, s.slack_mentions, s.channels.join(", "));
+    let when = |k: &str| {
+        st[k]["last"]
+            .as_f64()
+            .map(|t| crate::plan::schedule::from_ts(t).format("%H:%M").to_string())
+            .unwrap_or_else(|| "nigdy".into())
+    };
+    let hours = if s.work_hours.is_empty() {
+        "zawsze".to_string()
+    } else {
+        s.work_hours.clone()
+    };
+    println!(
+        "wlaczone: {} | godziny pracy: {hours}{} | glos: {} ({}) | telefon: {}",
+        s.enabled,
+        if s.work_days_only { " pon-pt" } else { "" },
+        s.voice,
+        s.voice_hours,
+        s.phone
+    );
+    println!(
+        "Jira: {} co {} min [{}] ostatnio {}",
+        s.jira,
+        s.jira_every / 60.0,
+        st["jira"]["status"].as_str().unwrap_or("?"),
+        when("jira")
+    );
+    println!(
+        "Slack: {} co {} min [{}] ostatnio {} | DM: {} | wzmianki: {} | kanaly: {}",
+        s.slack,
+        s.slack_every / 60.0,
+        st["slack"]["status"].as_str().unwrap_or("?"),
+        when("slack"),
+        s.slack_dm,
+        s.slack_mentions,
+        s.channels.join(", ")
+    );
     for a in st["recent"].as_array().cloned().unwrap_or_default().iter().take(5) {
-        println!("- {} | {}", a["title"].as_str().unwrap_or(""), a["text"].as_str().unwrap_or(""));
+        println!(
+            "- {} | {}",
+            a["title"].as_str().unwrap_or(""),
+            a["text"].as_str().unwrap_or("")
+        );
     }
 }
 
@@ -137,13 +185,17 @@ mod tests {
     use chrono::TimeZone;
 
     fn settings() -> Settings {
-        super::super::settings(&Config::new(json!({"news": {"jira_minutes": 20, "slack_minutes": 10, "work_hours": "08:00-18:00", "work_days_only": true}})))
+        super::super::settings(&Config::new(
+            json!({"news": {"jira_minutes": 20, "slack_minutes": 10, "work_hours": "08:00-18:00", "work_days_only": true}}),
+        ))
     }
 
     #[test]
     fn only_unseen_items_and_a_bounded_memory() {
         let items = vec![json!({"id": "a"}), json!({"id": "b"}), json!({"id": ""})];
-        let (new, seen) = fresh(&items, &["a".to_string()], |i| i["id"].as_str().unwrap_or("").to_string());
+        let (new, seen) = fresh(&items, &["a".to_string()], |i| {
+            i["id"].as_str().unwrap_or("").to_string()
+        });
         assert_eq!(new.len(), 1);
         assert_eq!(seen, vec!["b", "a"]);
     }
@@ -165,7 +217,12 @@ mod tests {
     #[test]
     fn working_hours_and_days() {
         let s = settings();
-        let at = |d, h| chrono::Local.with_ymd_and_hms(2026, 11, d, h, 0, 0).single().expect("valid date");
+        let at = |d, h| {
+            chrono::Local
+                .with_ymd_and_hms(2026, 11, d, h, 0, 0)
+                .single()
+                .expect("valid date")
+        };
         assert!(working(&s, at(27, 9))); // Friday 9:00
         assert!(!working(&s, at(27, 19)));
         assert!(!working(&s, at(28, 9))); // Saturday

@@ -29,7 +29,13 @@ export function Sidebar({ tab, onTab }: { tab: TabKey; onTab: (t: TabKey) => voi
       </div>
       <div className="side-views side-label">{t('side.views')}</div>
       {TABS.map(([k, icon]) => (
-        <button type="button" key={k} className={`side-nav ${k === tab ? 'selected' : ''}`} title={t(`tab.${k}`)} onClick={() => onTab(k)}>
+        <button
+          type="button"
+          key={k}
+          className={`side-nav ${k === tab ? 'selected' : ''}`}
+          title={t(`tab.${k}`)}
+          onClick={() => onTab(k)}
+        >
           <Icon name={icon} />
           <span className="side-label">{t(`tab.${k}`)}</span>
         </button>

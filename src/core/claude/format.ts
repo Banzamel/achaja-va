@@ -11,7 +11,10 @@ export function human(n: number): string {
 
 export function windowLabel(key: string, lang: string): string {
   const pl = lang === 'pl';
-  const names: [string, string][] = [['five_hour', pl ? '5 godzin' : '5 hours'], ['seven_day', pl ? '7 dni' : '7 days']];
+  const names: [string, string][] = [
+    ['five_hour', pl ? '5 godzin' : '5 hours'],
+    ['seven_day', pl ? '7 dni' : '7 days'],
+  ];
   for (const [prefix, name] of names) {
     if (key === prefix) return name;
     if (key.startsWith(`${prefix}_`)) {
@@ -22,7 +25,10 @@ export function windowLabel(key: string, lang: string): string {
   return key.replace(/_/g, ' ');
 }
 
-const DAYS = { pl: ['nd', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
+const DAYS = {
+  pl: ['nd', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+};
 
 export function resetText(iso: string | null | undefined, lang: string, now: Date): string {
   if (!iso) return '';

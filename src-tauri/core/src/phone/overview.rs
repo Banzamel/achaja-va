@@ -44,7 +44,20 @@ fn events_today(st: &Value) -> Vec<Event> {
         .cloned()
         .unwrap_or_default()
         .iter()
-        .filter_map(|e| chrono::DateTime::parse_from_rfc3339(e["start"].as_str()?).ok().map(|t| (t, Event { title: s(&e["title"]), start: s(&e["start"]), location: s(&e["location"]) })))
+        .filter_map(|e| {
+            chrono::DateTime::parse_from_rfc3339(e["start"].as_str()?)
+                .ok()
+                .map(|t| {
+                    (
+                        t,
+                        Event {
+                            title: s(&e["title"]),
+                            start: s(&e["start"]),
+                            location: s(&e["location"]),
+                        },
+                    )
+                })
+        })
         .filter(|(t, _)| t.with_timezone(&chrono::Local).date_naive() == today)
         .collect();
     list.sort_by_key(|(t, _)| *t);
@@ -58,10 +71,18 @@ fn next_event(st: &Value) -> Option<Event> {
     st["cal_events"]
         .as_array()?
         .iter()
-        .filter_map(|e| chrono::DateTime::parse_from_rfc3339(e["start"].as_str()?).ok().map(|t| (t, e)))
+        .filter_map(|e| {
+            chrono::DateTime::parse_from_rfc3339(e["start"].as_str()?)
+                .ok()
+                .map(|t| (t, e))
+        })
         .filter(|(t, _)| *t > now)
         .min_by_key(|(t, _)| *t)
-        .map(|(_, e)| Event { title: s(&e["title"]), start: s(&e["start"]), location: s(&e["location"]) })
+        .map(|(_, e)| Event {
+            title: s(&e["title"]),
+            start: s(&e["start"]),
+            location: s(&e["location"]),
+        })
 }
 
 pub fn from(cfg: &Config, st: &Value) -> Overview {
@@ -85,8 +106,15 @@ pub fn from(cfg: &Config, st: &Value) -> Overview {
 pub fn overview(paths: &Paths) -> Overview {
     let st: Value = read_json(&paths.state().join("phone").join("state.json"), json!({}));
     let mut o = from(&crate::config::load_or_default(paths), &st);
-    let midnight = chrono::Local::now().date_naive().and_hms_opt(0, 0, 0).and_then(|d| d.and_local_timezone(chrono::Local).single()).map_or(0.0, |d| d.timestamp() as f64);
-    o.mail_important = crate::mail::log::load(paths).iter().filter(|e| e.at >= midnight && e.category == "important").count();
+    let midnight = chrono::Local::now()
+        .date_naive()
+        .and_hms_opt(0, 0, 0)
+        .and_then(|d| d.and_local_timezone(chrono::Local).single())
+        .map_or(0.0, |d| d.timestamp() as f64);
+    o.mail_important = crate::mail::log::load(paths)
+        .iter()
+        .filter(|e| e.at >= midnight && e.category == "important")
+        .count();
     o
 }
 
@@ -97,8 +125,20 @@ mod tests {
     #[test]
     fn reads_sources_and_last_state() {
         let cfg = Config::new(json!({"phone_alerts": {"enabled": true, "calendar": true}}));
-        let o = from(&cfg, &json!({"connector": "connected", "last_check": 12.0, "pending": [1, 2]}));
+        let o = from(
+            &cfg,
+            &json!({"connector": "connected", "last_check": 12.0, "pending": [1, 2]}),
+        );
         assert!(o.enabled && o.gmail && o.imap && o.calendar);
-        assert_eq!((o.gmail_status.as_str(), o.calendar_status.as_str(), o.last_check, o.pending, o.accounts), ("connected", "", 12.0, 2, 0));
+        assert_eq!(
+            (
+                o.gmail_status.as_str(),
+                o.calendar_status.as_str(),
+                o.last_check,
+                o.pending,
+                o.accounts
+            ),
+            ("connected", "", 12.0, 2, 0)
+        );
     }
 }

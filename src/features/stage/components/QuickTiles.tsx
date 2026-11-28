@@ -29,10 +29,26 @@ export function QuickTiles() {
     <div className="quick">
       {actions.map((a, i) => {
         const busy = tick?.busy?.[0] ?? false;
-        const icon: IconName = a.kind === 'pause' ? (tick?.paused ? 'mic' : 'pause') : a.kind === 'busy' ? 'mute' : a.kind === 'console' ? 'terminal' : SAY_ICONS[said++ % SAY_ICONS.length];
-        const label = a.kind === 'pause' && tick?.paused ? t('btn.resume') : a.kind === 'busy' && busy ? t('busy.off') : a.label;
+        const icon: IconName =
+          a.kind === 'pause'
+            ? tick?.paused
+              ? 'mic'
+              : 'pause'
+            : a.kind === 'busy'
+              ? 'mute'
+              : a.kind === 'console'
+                ? 'terminal'
+                : SAY_ICONS[said++ % SAY_ICONS.length];
+        const label =
+          a.kind === 'pause' && tick?.paused ? t('btn.resume') : a.kind === 'busy' && busy ? t('busy.off') : a.label;
         return (
-          <button type="button" key={i} className="quick-tile glass" onClick={() => run(a)} title={a.kind === 'say' ? a.text : label}>
+          <button
+            type="button"
+            key={i}
+            className="quick-tile glass"
+            onClick={() => run(a)}
+            title={a.kind === 'say' ? a.text : label}
+          >
             <Icon name={icon} size={22} />
             <span>{label}</span>
           </button>

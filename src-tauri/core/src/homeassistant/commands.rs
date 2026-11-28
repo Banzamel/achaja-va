@@ -16,10 +16,21 @@ fn describe(s: &Value, full: bool) -> String {
     if !full {
         return line;
     }
-    let skip = ["friendly_name", "entity_picture", "icon", "supported_features", "supported_color_modes"];
+    let skip = [
+        "friendly_name",
+        "entity_picture",
+        "icon",
+        "supported_features",
+        "supported_color_modes",
+    ];
     let attrs: Vec<String> = s["attributes"]
         .as_object()
-        .map(|o| o.iter().filter(|(k, _)| !skip.contains(&k.as_str())).map(|(k, v)| format!("  {k}: {v}")).collect())
+        .map(|o| {
+            o.iter()
+                .filter(|(k, _)| !skip.contains(&k.as_str()))
+                .map(|(k, v)| format!("  {k}: {v}"))
+                .collect()
+        })
         .unwrap_or_default();
     if attrs.is_empty() {
         line
@@ -36,7 +47,9 @@ pub fn refuse(what: &str) -> i32 {
 pub async fn state(ha: &mut Ha, target: &str) -> Result<i32> {
     let found = ha.find(target, None).await?;
     if found.is_empty() {
-        return Err(AppError::msg(format!("Nie znalazlam '{target}' (ani urzadzenia, ani obszaru).")));
+        return Err(AppError::msg(format!(
+            "Nie znalazlam '{target}' (ani urzadzenia, ani obszaru)."
+        )));
     }
     for s in found.iter().take(40) {
         println!("{}", describe(s, found.len() == 1));
@@ -53,26 +66,48 @@ pub async fn climate(ha: &mut Ha, target: &str, mode: Option<&str>, temp: Option
         0 => return Err(AppError::msg(format!("Nie znalazlam urzadzenia '{target}' (climate)."))),
         1 => found[0].clone(),
         _ => {
-            let names: Vec<String> = found.iter().take(8).map(|s| format!("{} ({})", eid(s), friendly(s))).collect();
-            return Err(AppError::msg(format!("Kilka urzadzen pasuje do '{target}': {}. Podaj dokladniejsza nazwe albo entity_id.", names.join(", "))));
+            let names: Vec<String> = found
+                .iter()
+                .take(8)
+                .map(|s| format!("{} ({})", eid(s), friendly(s)))
+                .collect();
+            return Err(AppError::msg(format!(
+                "Kilka urzadzen pasuje do '{target}': {}. Podaj dokladniejsza nazwe albo entity_id.",
+                names.join(", ")
+            )));
         }
     };
     let id = eid(&dev);
     if guarded(&dev) && !confirmed {
         return Ok(refuse(&id));
     }
-    let modes: Vec<String> = dev["attributes"]["hvac_modes"].as_array().map(|a| a.iter().filter_map(|m| m.as_str().map(str::to_string)).collect()).unwrap_or_default();
+    let modes: Vec<String> = dev["attributes"]["hvac_modes"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|m| m.as_str().map(str::to_string)).collect())
+        .unwrap_or_default();
     if let Some(m) = mode {
         if !modes.iter().any(|x| x == m) {
-            let list = if modes.is_empty() { "brak informacji".into() } else { modes.join(", ") };
-            return Err(AppError::msg(format!("{} nie obsluguje trybu '{m}'. Dostepne tryby: {list}.", friendly(&dev))));
+            let list = if modes.is_empty() {
+                "brak informacji".into()
+            } else {
+                modes.join(", ")
+            };
+            return Err(AppError::msg(format!(
+                "{} nie obsluguje trybu '{m}'. Dostepne tryby: {list}.",
+                friendly(&dev)
+            )));
         }
     }
     if let Some(t) = temp {
-        let (lo, hi) = (dev["attributes"]["min_temp"].as_f64(), dev["attributes"]["max_temp"].as_f64());
+        let (lo, hi) = (
+            dev["attributes"]["min_temp"].as_f64(),
+            dev["attributes"]["max_temp"].as_f64(),
+        );
         if let (Some(lo), Some(hi)) = (lo, hi) {
             if !(lo..=hi).contains(&t) {
-                return Err(AppError::msg(format!("Temperatura {t} poza zakresem urzadzenia ({lo}-{hi}).")));
+                return Err(AppError::msg(format!(
+                    "Temperatura {t} poza zakresem urzadzenia ({lo}-{hi})."
+                )));
             }
         }
         if mode == Some("off") {
@@ -84,13 +119,19 @@ pub async fn climate(ha: &mut Ha, target: &str, mode: Option<&str>, temp: Option
     }
     // the mode switches the device on; the temperature after it (some units reset it on a mode change)
     if let Some(m) = mode {
-        ha.service("climate", "set_hvac_mode", &json!({"entity_id": id, "hvac_mode": m})).await?;
+        ha.service("climate", "set_hvac_mode", &json!({"entity_id": id, "hvac_mode": m}))
+            .await?;
     } else if dev["state"] == "off" {
         ha.service("climate", "turn_on", &json!({"entity_id": id})).await?;
     }
     if let Some(t) = temp {
         let value = if t.fract() == 0.0 { json!(t as i64) } else { json!(t) };
-        ha.service("climate", "set_temperature", &json!({"entity_id": id, "temperature": value})).await?;
+        ha.service(
+            "climate",
+            "set_temperature",
+            &json!({"entity_id": id, "temperature": value}),
+        )
+        .await?;
     }
     if ha.dry_run {
         println!("[dry-run] potem GET /api/states/{id} po 2.5 s i porownanie z zadanym stanem");
@@ -100,7 +141,12 @@ pub async fn climate(ha: &mut Ha, target: &str, mode: Option<&str>, temp: Option
     let now = ha.state(&id).await?;
     let a = &now["attributes"];
     let st = now["state"].as_str().unwrap_or("");
-    println!("{}: tryb {st}, temperatura zadana {}, w pomieszczeniu {}", friendly(&now), a["temperature"], a["current_temperature"]);
+    println!(
+        "{}: tryb {st}, temperatura zadana {}, w pomieszczeniu {}",
+        friendly(&now),
+        a["temperature"],
+        a["current_temperature"]
+    );
     let mut problems = Vec::new();
     if let Some(m) = mode.filter(|m| *m != st) {
         problems.push(format!("tryb jest '{st}' zamiast '{m}'"));
@@ -120,11 +166,17 @@ pub async fn climate(ha: &mut Ha, target: &str, mode: Option<&str>, temp: Option
 
 pub async fn call(ha: &mut Ha, domain: &str, service: &str, data: &str, confirmed: bool) -> Result<i32> {
     if !ALLOWED.contains(&domain) {
-        return Err(AppError::msg(format!("Domena '{domain}' nie jest dozwolona. Dozwolone: {}.", ALLOWED.join(", "))));
+        return Err(AppError::msg(format!(
+            "Domena '{domain}' nie jest dozwolona. Dozwolone: {}.",
+            ALLOWED.join(", ")
+        )));
     }
-    let data: Value = serde_json::from_str(if data.trim().is_empty() { "{}" } else { data }).map_err(|e| AppError::msg(format!("Niepoprawny JSON: {e}")))?;
+    let data: Value = serde_json::from_str(if data.trim().is_empty() { "{}" } else { data })
+        .map_err(|e| AppError::msg(format!("Niepoprawny JSON: {e}")))?;
     if !data.is_object() {
-        return Err(AppError::msg("Dane uslugi musza byc obiektem JSON, np. {\"entity_id\": \"light.salon\"}."));
+        return Err(AppError::msg(
+            "Dane uslugi musza byc obiektem JSON, np. {\"entity_id\": \"light.salon\"}.",
+        ));
     }
     if !confirmed {
         if let Some(why) = unconfirmed_risk(ha, domain, service, &data).await {
@@ -135,7 +187,15 @@ pub async fn call(ha: &mut Ha, domain: &str, service: &str, data: &str, confirme
     if ha.dry_run {
         return Ok(0);
     }
-    let changed: Vec<String> = result.as_array().map(|a| a.iter().take(20).map(|s| format!("{}: {}", eid(s), s["state"].as_str().unwrap_or(""))).collect()).unwrap_or_default();
+    let changed: Vec<String> = result
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .take(20)
+                .map(|s| format!("{}: {}", eid(s), s["state"].as_str().unwrap_or("")))
+                .collect()
+        })
+        .unwrap_or_default();
     if changed.is_empty() {
         println!("OK (usluga wykonana).");
     } else {

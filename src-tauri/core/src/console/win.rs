@@ -8,11 +8,13 @@ use std::sync::Mutex;
 use windows_sys::Win32::Foundation::{CloseHandle, GENERIC_READ, GENERIC_WRITE, HANDLE, HWND, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Storage::FileSystem::{CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING};
 use windows_sys::Win32::System::Console::{
-    AttachConsole, FreeConsole, GetConsoleScreenBufferInfo, GetConsoleWindow, GetStdHandle, ReadConsoleOutputCharacterW,
-    SetConsoleCtrlHandler, SetStdHandle, WriteConsoleInputW, CONSOLE_SCREEN_BUFFER_INFO, COORD, INPUT_RECORD, KEY_EVENT,
-    STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+    AttachConsole, FreeConsole, GetConsoleScreenBufferInfo, GetConsoleWindow, GetStdHandle,
+    ReadConsoleOutputCharacterW, SetConsoleCtrlHandler, SetStdHandle, WriteConsoleInputW, CONSOLE_SCREEN_BUFFER_INFO,
+    COORD, INPUT_RECORD, KEY_EVENT, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
 };
-use windows_sys::Win32::UI::WindowsAndMessaging::{IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, SW_HIDE, SW_RESTORE, SW_SHOW};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, SW_HIDE, SW_RESTORE, SW_SHOW,
+};
 
 use super::keys::{expand, Key};
 use crate::error::{AppError, Result};
@@ -26,7 +28,9 @@ fn last_error(what: &str) -> AppError {
 
 /// Runs `f` while attached to the console of `pid`.
 fn attached<T>(pid: u32, f: impl FnOnce() -> Result<T>) -> Result<T> {
-    let _guard = LOCK.lock().map_err(|_| AppError::Console("console lock poisoned".into()))?;
+    let _guard = LOCK
+        .lock()
+        .map_err(|_| AppError::Console("console lock poisoned".into()))?;
     // SAFETY: Win32 console calls; the saved handles are put back before the lock is released.
     unsafe {
         let saved: Vec<HANDLE> = STD.iter().map(|n| GetStdHandle(*n)).collect();
@@ -52,7 +56,15 @@ fn open(name: &str) -> Result<HANDLE> {
     let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
     // SAFETY: NUL-terminated name; the handle is closed by the caller.
     let h = unsafe {
-        CreateFileW(wide.as_ptr(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, std::ptr::null(), OPEN_EXISTING, 0, std::ptr::null_mut())
+        CreateFileW(
+            wide.as_ptr(),
+            GENERIC_READ | GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            std::ptr::null(),
+            OPEN_EXISTING,
+            0,
+            std::ptr::null_mut(),
+        )
     };
     if h == INVALID_HANDLE_VALUE || h.is_null() {
         return Err(last_error(name));
@@ -74,7 +86,10 @@ fn record(k: &Key, down: bool) -> INPUT_RECORD {
 }
 
 pub fn write_keys(pid: u32, keys: &[String]) -> Result<()> {
-    let records: Vec<INPUT_RECORD> = expand(keys).iter().flat_map(|k| [record(k, true), record(k, false)]).collect();
+    let records: Vec<INPUT_RECORD> = expand(keys)
+        .iter()
+        .flat_map(|k| [record(k, true), record(k, false)])
+        .collect();
     if records.is_empty() {
         return Ok(());
     }
@@ -108,7 +123,15 @@ pub fn read_screen(pid: u32, history: i16) -> Result<Vec<String>> {
             for y in (win.Top - history).max(0)..=win.Bottom {
                 let mut read = 0u32;
                 // SAFETY: the buffer holds `width` characters.
-                unsafe { ReadConsoleOutputCharacterW(h, buf.as_mut_ptr(), width as u32, COORD { X: win.Left, Y: y }, &mut read) };
+                unsafe {
+                    ReadConsoleOutputCharacterW(
+                        h,
+                        buf.as_mut_ptr(),
+                        width as u32,
+                        COORD { X: win.Left, Y: y },
+                        &mut read,
+                    )
+                };
                 lines.push(String::from_utf16_lossy(&buf[..read as usize]).trim_end().to_string());
             }
             Ok(lines)
@@ -120,7 +143,9 @@ pub fn read_screen(pid: u32, history: i16) -> Result<Vec<String>> {
 
 fn console_window(pid: u32) -> Option<HWND> {
     // SAFETY: a query of the attached console.
-    attached(pid, || Ok(unsafe { GetConsoleWindow() })).ok().filter(|h| !h.is_null())
+    attached(pid, || Ok(unsafe { GetConsoleWindow() }))
+        .ok()
+        .filter(|h| !h.is_null())
 }
 
 /// Shows or hides Claude's console window (may not work when Windows Terminal hosts consoles).

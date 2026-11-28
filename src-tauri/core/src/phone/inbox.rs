@@ -42,7 +42,12 @@ async fn check_account(a: &Account, lang: &str, st: &mut Value) -> Result<Vec<Va
         return Ok(Vec::new());
     }
     let last = st["last_uid"].as_u64().unwrap_or(0) as u32;
-    let mut new: Vec<u32> = c.search(&format!("UID {}:*", last + 1)).await?.into_iter().filter(|u| *u > last).collect();
+    let mut new: Vec<u32> = c
+        .search(&format!("UID {}:*", last + 1))
+        .await?
+        .into_iter()
+        .filter(|u| *u > last)
+        .collect();
     if let Some(max) = new.iter().max() {
         st["last_uid"] = json!(max);
     }
@@ -50,12 +55,18 @@ async fn check_account(a: &Account, lang: &str, st: &mut Value) -> Result<Vec<Va
     new.truncate(MAX_PER_CHECK); // the newest ones after a long pause
     let fetched = c.fetch(&new, "BODY.PEEK[]").await?;
     c.logout().await;
-    let mails: Vec<(String, Mail)> = fetched.iter().filter_map(|f| Some((f.uid?.to_string(), parse(f.body()?)))).collect();
+    let mails: Vec<(String, Mail)> = fetched
+        .iter()
+        .filter_map(|f| Some((f.uid?.to_string(), parse(f.body()?))))
+        .collect();
     if mails.is_empty() {
         return Ok(Vec::new());
     }
     let verdicts = sort(&mails, a, lang);
-    Ok(mails.iter().filter_map(|(id, m)| verdicts.get(id).and_then(|v| item(m, v))).collect())
+    Ok(mails
+        .iter()
+        .filter_map(|(id, m)| verdicts.get(id).and_then(|v| item(m, v)))
+        .collect())
 }
 
 /// Alerts of all enabled accounts; `state` keeps each account's last UID. Errors go to `log`.
@@ -68,7 +79,11 @@ pub async fn check(cfg: &Config, lang: &str, state: &mut Value, log: &dyn Fn(&st
         let mut st = state[&a.name].clone();
         match check_account(&a, lang, &mut st).await {
             Ok(items) => out.extend(items),
-            Err(e) => log(&format!("[{}] {}", a.name, crate::text::truncate_chars(&e.to_string(), 200))),
+            Err(e) => log(&format!(
+                "[{}] {}",
+                a.name,
+                crate::text::truncate_chars(&e.to_string(), 200)
+            )),
         }
         state[&a.name] = st;
     }
@@ -81,10 +96,25 @@ mod tests {
 
     #[test]
     fn only_important_mail_becomes_an_alert() {
-        let m = Mail { from_name: "Kasia".into(), from_addr: "k@x.pl".into(), subject: "Spotkanie".into(), ..Default::default() };
-        let v = |c: &str, s: &str| ModelVerdict { category: c.into(), summary: s.into(), reason: String::new() };
-        assert_eq!(item(&m, &v("important", "")), Some(json!({"sender": "Kasia", "matter": "Spotkanie"})));
-        assert_eq!(item(&m, &v("important", "termin jutro")).map(|i| i["matter"].clone()), Some(json!("termin jutro")));
+        let m = Mail {
+            from_name: "Kasia".into(),
+            from_addr: "k@x.pl".into(),
+            subject: "Spotkanie".into(),
+            ..Default::default()
+        };
+        let v = |c: &str, s: &str| ModelVerdict {
+            category: c.into(),
+            summary: s.into(),
+            reason: String::new(),
+        };
+        assert_eq!(
+            item(&m, &v("important", "")),
+            Some(json!({"sender": "Kasia", "matter": "Spotkanie"}))
+        );
+        assert_eq!(
+            item(&m, &v("important", "termin jutro")).map(|i| i["matter"].clone()),
+            Some(json!("termin jutro"))
+        );
         assert_eq!(item(&m, &v("ad", "x")), None);
     }
 }

@@ -43,13 +43,21 @@ mod imp {
     pub fn decode(mp3: &[u8]) -> Result<Clip> {
         let source = Decoder::new(Cursor::new(mp3.to_vec())).map_err(|e| AppError::Audio(e.to_string()))?;
         let (channels, rate) = (source.channels(), source.sample_rate());
-        Ok(Clip { channels, rate, samples: source.collect() })
+        Ok(Clip {
+            channels,
+            rate,
+            samples: source.collect(),
+        })
     }
 
     pub fn play_clip(clip: &Clip, device: &str) -> Result<()> {
         let stream = open(device)?;
         let sink = Sink::connect_new(stream.mixer());
-        sink.append(rodio::buffer::SamplesBuffer::new(clip.channels, clip.rate, clip.samples.clone()));
+        sink.append(rodio::buffer::SamplesBuffer::new(
+            clip.channels,
+            clip.rate,
+            clip.samples.clone(),
+        ));
         sink.sleep_until_end();
         Ok(())
     }

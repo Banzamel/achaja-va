@@ -4,8 +4,8 @@
 
 use serde_json::{json, Value};
 
-use crate::connectors::{known::GMAIL, Ask, Statuses};
 use super::Settings;
+use crate::connectors::{known::GMAIL, Ask, Statuses};
 use crate::paths::Paths;
 use crate::tokens::ledger::{self, Entry};
 
@@ -20,11 +20,23 @@ fn schema() -> Value {
 /// (connector statuses, the items) of the messages since `since`; None when it could not check.
 pub fn fetch(paths: &Paths, s: &Settings, lang: &str, since: f64, seen: &[String]) -> (Statuses, Option<Vec<Value>>) {
     let system = SYSTEM.replace("{language}", if lang == "pl" { "Polish" } else { "English" });
-    let seen_list = if seen.is_empty() { "(none)".to_string() } else { seen.iter().take(100).cloned().collect::<Vec<_>>().join(", ") };
+    let seen_list = if seen.is_empty() {
+        "(none)".to_string()
+    } else {
+        seen.iter().take(100).cloned().collect::<Vec<_>>().join(", ")
+    };
     let prompt = format!("Search Gmail with search_threads using exactly this query: in:inbox after:{}\nLook at the newest message of each thread. Skip these message ids, they are already handled: {seen_list}\nOpen a thread with get_thread only when the subject and snippet are not enough to decide. Return the JSON.", (since - OVERLAP) as i64);
     let schema = schema();
-    let ask = Ask { model: &s.model, system: &system, prompt: &prompt, schema: &schema, parts: &[(GMAIL, Some(&["search_threads", "get_thread"]))] };
-    let Some(a) = crate::connectors::ask(paths, &ask) else { return (Statuses::new(), None) };
+    let ask = Ask {
+        model: &s.model,
+        system: &system,
+        prompt: &prompt,
+        schema: &schema,
+        parts: &[(GMAIL, Some(&["search_threads", "get_thread"]))],
+    };
+    let Some(a) = crate::connectors::ask(paths, &ask) else {
+        return (Statuses::new(), None);
+    };
     if a.result.is_object() {
         ledger::append(paths, &Entry::from_result("phone", "Gmail", &a.result, ""));
     }
@@ -37,6 +49,9 @@ mod tests {
     #[test]
     fn schema_requires_the_fields() {
         let s = super::schema();
-        assert_eq!(s["properties"]["items"]["items"]["required"].as_array().map(Vec::len), Some(5));
+        assert_eq!(
+            s["properties"]["items"]["items"]["required"].as_array().map(Vec::len),
+            Some(5)
+        );
     }
 }

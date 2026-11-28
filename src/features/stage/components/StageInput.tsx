@@ -30,15 +30,40 @@ export function StageInput() {
   return (
     <div className="ask">
       <div className="ask-chips">
-        {news?.morning ? <span className="top-chip glass"><i />{t('stage.morning', { at: news.morning_at })}</span> : null}
-        {rec ? <button type="button" className="top-chip glass warn" onClick={() => svc.request('cancel')}><i />{t('btn.cancel')}</button> : null}
+        {news?.morning ? (
+          <span className="top-chip glass">
+            <i />
+            {t('stage.morning', { at: news.morning_at })}
+          </span>
+        ) : null}
+        {rec ? (
+          <button type="button" className="top-chip glass warn" onClick={() => svc.request('cancel')}>
+            <i />
+            {t('btn.cancel')}
+          </button>
+        ) : null}
       </div>
       <div className="ask-bar glass">
-        <button type="button" className={`ask-mic ${rec ? 'rec' : ''}`} onClick={() => svc.talk()} aria-label={rec ? t('btn.send_rec') : t('btn.talk')} title={rec ? t('btn.send_rec') : t('btn.talk')}>
+        <button
+          type="button"
+          className={`ask-mic ${rec ? 'rec' : ''}`}
+          onClick={() => svc.talk()}
+          aria-label={rec ? t('btn.send_rec') : t('btn.talk')}
+          title={rec ? t('btn.send_rec') : t('btn.talk')}
+        >
           <Icon name="mic" size={20} />
         </button>
-        <input className="ask-input" value={text} placeholder={t('stage.placeholder')} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} aria-label={t('stage.placeholder')} />
-        <button type="button" className="ask-go" onClick={send} disabled={!text.trim()}>{t('stage.execute')} ›</button>
+        <input
+          className="ask-input"
+          value={text}
+          placeholder={t('stage.placeholder')}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={onKey}
+          aria-label={t('stage.placeholder')}
+        />
+        <button type="button" className="ask-go" onClick={send} disabled={!text.trim()}>
+          {t('stage.execute')} ›
+        </button>
       </div>
     </div>
   );

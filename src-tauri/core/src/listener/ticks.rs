@@ -22,7 +22,13 @@ pub struct Timers {
 impl Timers {
     pub fn new() -> Self {
         // the first backup check about a minute after the start
-        Timers { last_sync: 0.0, last_reminder: 0.0, last_plan: 0.0, last_backup: now() - 540.0, last_limits: now() - 240.0 }
+        Timers {
+            last_sync: 0.0,
+            last_reminder: 0.0,
+            last_plan: 0.0,
+            last_backup: now() - 540.0,
+            last_limits: now() - 240.0,
+        }
     }
 }
 
@@ -58,15 +64,23 @@ pub fn tick(ctl: &mut Ctl, t: &mut Timers) {
             ctl.started = n;
             ctl.last_speech = n;
             state::stamp(ctl.paths, state::RECORDING);
-            ctl.bridge.log("Claude nagrywa (wlaczone poza mna) - dolaczam. Stan: NAGRYWAM");
+            ctl.bridge
+                .log("Claude nagrywa (wlaczone poza mna) - dolaczam. Stan: NAGRYWAM");
         }
     }
     let max_rec = ctl.cfg.f64_or("wake.max_recording_seconds", 110.0);
     let silence = ctl.cfg.f64_or("wake.silence_stop_seconds", 17.0);
-    if ctl.mode == Mode::Recording && !ctl.screen_ok && (n - ctl.started > max_rec || n - ctl.started.max(ctl.last_speech) > silence) {
+    if ctl.mode == Mode::Recording
+        && !ctl.screen_ok
+        && (n - ctl.started > max_rec || n - ctl.started.max(ctl.last_speech) > silence)
+    {
         ctl.to_idle("Cisza lub limit czasu - Claude sam zakonczyl nagrywanie.");
     }
-    if ctl.mode == Mode::Idle && ctl.cfg.bool_or("wake.auto_listen_after_question", true) && !ctl.bridge.paused() && followup_ready(ctl) {
+    if ctl.mode == Mode::Idle
+        && ctl.cfg.bool_or("wake.auto_listen_after_question", true)
+        && !ctl.bridge.paused()
+        && followup_ready(ctl)
+    {
         ctl.start_recording("Achaja zadala pytanie - slucham odpowiedzi.");
     }
     let remind_after = ctl.cfg.f64_or("voice.working_reminder_after_seconds", 30.0);
@@ -75,12 +89,22 @@ pub fn tick(ctl: &mut Ctl, t: &mut Timers) {
         let busy_for = n - since;
         let every = ctl.cfg.f64_or("voice.working_reminder_every_seconds", 60.0);
         let max = ctl.cfg.f64_or("voice.working_reminder_max_seconds", 900.0);
-        if work == "busy" && (remind_after..max).contains(&busy_for) && (t.last_reminder < since || n - t.last_reminder >= every) && !state::speaking(ctl.paths) {
+        if work == "busy"
+            && (remind_after..max).contains(&busy_for)
+            && (t.last_reminder < since || n - t.last_reminder >= every)
+            && !state::speaking(ctl.paths)
+        {
             t.last_reminder = n;
             let phrases = ctl.cfg.strs("voice.working_phrases");
-            let phrase = phrases.choose(&mut rand::rng()).cloned().unwrap_or_else(|| "Nadal pracuję.".into());
+            let phrase = phrases
+                .choose(&mut rand::rng())
+                .cloned()
+                .unwrap_or_else(|| "Nadal pracuję.".into());
             say(ctl.paths, &phrase);
-            ctl.bridge.log(&format!("Achaja pracuje od {} s - przypomnienie glosowe.", busy_for as u64));
+            ctl.bridge.log(&format!(
+                "Achaja pracuje od {} s - przypomnienie glosowe.",
+                busy_for as u64
+            ));
         }
     }
     // the plan's usage every 5 minutes, in its own thread (a web request); not into a recording
@@ -118,13 +142,24 @@ fn plan(ctl: &mut Ctl) {
             }
             "job" => {
                 // a recurring job waits while the plan's limit or the daily cost is used up
-                if let Some(why) = due.item.repeat.as_ref().and_then(|_| crate::tokens::guard::jobs_paused_now(ctl.paths)) {
+                if let Some(why) = due
+                    .item
+                    .repeat
+                    .as_ref()
+                    .and_then(|_| crate::tokens::guard::jobs_paused_now(ctl.paths))
+                {
                     jobs::skipped(ctl.paths, &due.item, &why);
-                    ctl.bridge.log(&format!("Zadanie w tle '{}' pominiete: {why}", due.item.name.clone().unwrap_or_default()));
+                    ctl.bridge.log(&format!(
+                        "Zadanie w tle '{}' pominiete: {why}",
+                        due.item.name.clone().unwrap_or_default()
+                    ));
                     continue;
                 }
                 let started = jobs::start(ctl.paths, &due.item);
-                ctl.bridge.log(&format!("Zadanie w tle '{}': {started}", due.item.name.clone().unwrap_or_default()));
+                ctl.bridge.log(&format!(
+                    "Zadanie w tle '{}': {started}",
+                    due.item.name.clone().unwrap_or_default()
+                ));
             }
             _ => {
                 ctl.submit(&format!("{} {}", crate::plan::SCHEDULED, due.text));

@@ -46,7 +46,9 @@ pub fn write_text(path: &Path, text: &str) -> Result<()> {
 }
 
 pub fn read_text(path: &Path) -> Option<String> {
-    std::fs::read(path).ok().map(|b| String::from_utf8_lossy(strip_bom(&b)).into_owned())
+    std::fs::read(path)
+        .ok()
+        .map(|b| String::from_utf8_lossy(strip_bom(&b)).into_owned())
 }
 
 pub fn append_line(path: &Path, line: &str) -> Result<()> {

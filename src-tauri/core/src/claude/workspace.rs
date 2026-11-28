@@ -44,7 +44,13 @@ pub fn settings(paths: &Paths, cfg: &Config) -> Value {
         .get("language")
         .and_then(Value::as_str)
         .map(str::to_string)
-        .unwrap_or_else(|| if cfg.language() == "en" { "english".into() } else { "polish".into() });
+        .unwrap_or_else(|| {
+            if cfg.language() == "en" {
+                "english".into()
+            } else {
+                "polish".into()
+            }
+        });
     if let Value::Object(map) = &mut template {
         map.insert("language".into(), Value::String(language));
     }
@@ -87,7 +93,11 @@ mod tests {
         std::fs::create_dir_all(r.join("skills").join("poczta")).unwrap();
         std::fs::write(r.join("CLAUDE.md"), "rules").unwrap();
         std::fs::write(r.join("skills").join("poczta").join("SKILL.md"), "mail").unwrap();
-        std::fs::write(r.join("settings.json"), r#"{"hooks": {"x": "__ACHAJA_EXE__ hook gate"}}"#).unwrap();
+        std::fs::write(
+            r.join("settings.json"),
+            r#"{"hooks": {"x": "__ACHAJA_EXE__ hook gate"}}"#,
+        )
+        .unwrap();
         let p = Paths::at(data.path(), res.path());
         let dir = p.claude_dir();
         std::fs::create_dir_all(&dir).unwrap();
@@ -96,7 +106,10 @@ mod tests {
         write_files(&p, &Config::new(Value::Null)).unwrap();
         assert_eq!(std::fs::read_to_string(dir.join("CLAUDE.md")).unwrap(), "rules");
         assert!(dir.join("skills").join("poczta").join("SKILL.md").is_file());
-        assert!(read_value(&dir.join("settings.json"))["hooks"]["x"].as_str().unwrap().ends_with(" hook gate"));
+        assert!(read_value(&dir.join("settings.json"))["hooks"]["x"]
+            .as_str()
+            .unwrap()
+            .ends_with(" hook gate"));
         assert_eq!(std::fs::read_to_string(dir.join("CLAUDE.local.md")).unwrap(), "mine");
         assert_eq!(std::fs::read_to_string(dir.join("settings.local.json")).unwrap(), "{}");
         assert!(data.path().join("achaja.cmd").is_file());

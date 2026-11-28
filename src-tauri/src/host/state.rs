@@ -28,7 +28,11 @@ pub struct Feed {
 impl Feed {
     pub fn push(&mut self, kind: &str, text: String) {
         self.next += 1;
-        self.items.push(FeedItem { seq: self.next, kind: kind.into(), text });
+        self.items.push(FeedItem {
+            seq: self.next,
+            kind: kind.into(),
+            text,
+        });
         if self.items.len() > 3000 {
             self.items.drain(..1000);
         }
@@ -91,7 +95,10 @@ impl AppState {
     }
 
     pub fn cfg(&self) -> Config {
-        self.cfg.read().map(|c| c.clone()).unwrap_or_else(|_| Config::new(serde_json::Value::Null))
+        self.cfg
+            .read()
+            .map(|c| c.clone())
+            .unwrap_or_else(|_| Config::new(serde_json::Value::Null))
     }
 
     pub fn bridge(&self) -> Option<Arc<Bridge>> {
@@ -100,7 +107,9 @@ impl AppState {
 
     /// Claude's PID when the session is alive.
     pub fn claude_pid(&self) -> Option<u32> {
-        self.bridge().map(|b| b.pid()).filter(|p| *p > 0 && achaja_core::process::pid_alive(*p))
+        self.bridge()
+            .map(|b| b.pid())
+            .filter(|p| *p > 0 && achaja_core::process::pid_alive(*p))
     }
 
     pub fn log(&self, text: &str) {

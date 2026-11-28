@@ -58,7 +58,9 @@ export function localRows(data: Integrations): LocalRow[] {
 // claude.ai connectors without an Achaja feature, and servers of plugins (not in .mcp.json).
 export function otherServers(data: Integrations): McpServer[] {
   const local = new Set(data.local.map((s) => s.name));
-  return data.inventory.servers.filter((s) => (s.claude_ai ? !s.known || !KNOWN.some((k) => k.key === s.known) : !local.has(s.name)));
+  return data.inventory.servers.filter((s) =>
+    s.claude_ai ? !s.known || !KNOWN.some((k) => k.key === s.known) : !local.has(s.name),
+  );
 }
 
 export interface OtherRow {

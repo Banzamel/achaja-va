@@ -46,9 +46,14 @@ pub enum MailCmd {
         all: bool,
     },
     /// Pelna tresc (nie oznacza jako przeczytanej)
-    Show { id: u64 },
+    Show {
+        id: u64,
+    },
     /// Poprawka klasyfikacji / przywrocenie do skrzynki
-    Move { id: u64, target: String },
+    Move {
+        id: u64,
+        target: String,
+    },
     /// Ponowny przeglad poczty w skrzynce
     Rescan {
         #[arg(long)]
@@ -132,9 +137,20 @@ pub async fn test_account(a: &accounts::Account) -> Vec<(bool, String)> {
             let folder = c.server_folder(&a.folder()).await;
             let info = c.session.examine(imap::quote(&folder)).await;
             let unseen = c.session.search("UNSEEN").await.map(|s| s.len()).unwrap_or(0);
-            let idle = if c.has("IDLE") { "tak".to_string() } else { format!("nie (odpytywanie co {} s)", a.n("poll_seconds", 120.0)) };
+            let idle = if c.has("IDLE") {
+                "tak".to_string()
+            } else {
+                format!("nie (odpytywanie co {} s)", a.n("poll_seconds", 120.0))
+            };
             let exists = info.map(|m| m.exists).unwrap_or(0);
-            out.push((true, format!("odbieranie: {exists} wiadomosci w {} (nieprzeczytane: {unseen}) | IDLE: {idle} | MOVE: {}", a.folder(), if c.has("MOVE") { "tak" } else { "nie" })));
+            out.push((
+                true,
+                format!(
+                    "odbieranie: {exists} wiadomosci w {} (nieprzeczytane: {unseen}) | IDLE: {idle} | MOVE: {}",
+                    a.folder(),
+                    if c.has("MOVE") { "tak" } else { "nie" }
+                ),
+            ));
             c.logout().await;
         }
         Err(e) => out.push((false, format!("odbieranie (IMAP): {e}"))),

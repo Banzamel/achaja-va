@@ -31,19 +31,38 @@ export function MailAccounts() {
     const r = await commands.mailTest(accounts[i]).catch((e) => [[false, errorMessage(e)]] as [boolean, string][]);
     setStatus((s) => ({ ...s, [i]: resultsText(r).replace(/\n/g, ' · ') }));
   };
-  const add = <Button variant="key" onClick={() => setEditing({ index: null, account: newAccount() })}>+ {t('set.add')}</Button>;
+  const add = (
+    <Button variant="key" onClick={() => setEditing({ index: null, account: newAccount() })}>
+      + {t('set.add')}
+    </Button>
+  );
   return (
     <SetSection title={t('con.mail')} aside={add}>
       <SetRow label={t('con.mail_sort')} hint={t('con.mail_sort_hint')} disabled={!accounts.length}>
-        <Toggle label={t('con.mail_sort')} checked={form.mail.enabled && accounts.length > 0} disabled={!accounts.length} onChange={(enabled) => svc.update((f) => ({ ...f, mail: { ...f.mail, enabled } }))} />
+        <Toggle
+          label={t('con.mail_sort')}
+          checked={form.mail.enabled && accounts.length > 0}
+          disabled={!accounts.length}
+          onChange={(enabled) => svc.update((f) => ({ ...f, mail: { ...f.mail, enabled } }))}
+        />
       </SetRow>
       {accounts.length ? null : <div className="set-empty">{t('con.mail_none')}</div>}
       {accounts.map((a, i) => (
         <SetRow key={`${a.key}${i}`} label={a.name || a.user} hint={status[i] || `${a.user} · ${a.host}`}>
           <div className="set-inline">
-            <Button variant="key" onClick={() => void test(i)}>{t('set.test')}</Button>
-            <Button variant="key" onClick={() => setEditing({ index: i, account: { ...a, password: '' } })}>{t('set.edit')}</Button>
-            <Button variant="key" onClick={() => setAccounts(accounts.filter((_, j) => j !== i))} aria-label={t('set.remove')}>✕</Button>
+            <Button variant="key" onClick={() => void test(i)}>
+              {t('set.test')}
+            </Button>
+            <Button variant="key" onClick={() => setEditing({ index: i, account: { ...a, password: '' } })}>
+              {t('set.edit')}
+            </Button>
+            <Button
+              variant="key"
+              onClick={() => setAccounts(accounts.filter((_, j) => j !== i))}
+              aria-label={t('set.remove')}
+            >
+              ✕
+            </Button>
           </div>
         </SetRow>
       ))}

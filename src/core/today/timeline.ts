@@ -32,7 +32,8 @@ export interface TimelineWords {
 
 export function timeline(input: TimelineInput, w: TimelineWords, limit = 8): TimelineItem[] {
   const items: TimelineItem[] = [];
-  const add = (time: string, title: string, sub = '') => valid(time) && title && items.push({ time, title, sub, now: false });
+  const add = (time: string, title: string, sub = '') =>
+    valid(time) && title && items.push({ time, title, sub, now: false });
   if (input.morningAt) add(input.morningAt, w.morning);
   for (const e of input.events) {
     const d = new Date(e.start);

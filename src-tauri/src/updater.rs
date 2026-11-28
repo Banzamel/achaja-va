@@ -110,7 +110,9 @@ async fn run(app: &AppHandle, st: &AppState, download: bool) -> Result<(), Strin
 
 /// Closes everything and runs the installer (it starts Achaja again when `restart`).
 pub fn install_now(app: &AppHandle, st: &AppState, restart: bool) {
-    let Some((update, bytes)) = READY.lock().ok().and_then(|mut r| r.take()) else { return };
+    let Some((update, bytes)) = READY.lock().ok().and_then(|mut r| r.take()) else {
+        return;
+    };
     crate::window::main_window::save_geometry(app, st);
     crate::host::shutdown::stop_everything(st);
     let update = update.restart_after_install(restart);

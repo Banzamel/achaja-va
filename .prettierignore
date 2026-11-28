@@ -1,0 +1,9 @@
+dist/
+release/
+build/
+node_modules/
+resources/
+src-tauri/
+src/lang/
+package-lock.json
+CHANGELOG.md

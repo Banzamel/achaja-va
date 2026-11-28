@@ -25,12 +25,19 @@ pub fn plan_warning(paths: &Paths, cfg: &Config, windows: &[UsageWindow]) -> Opt
         _ => Map::new(),
     };
     let reset = |w: &UsageWindow| Value::String(w.resets_at.clone().unwrap_or_default());
-    let w = windows.iter().filter(|w| w.percent >= at && warned.get(&w.key) != Some(&reset(w))).max_by(|a, b| a.percent.total_cmp(&b.percent))?;
+    let w = windows
+        .iter()
+        .filter(|w| w.percent >= at && warned.get(&w.key) != Some(&reset(w)))
+        .max_by(|a, b| a.percent.total_cmp(&b.percent))?;
     warned.insert(w.key.clone(), reset(w));
     state::write(paths, WARNED, &Value::Object(warned));
     let lang = cfg.lang2();
     let when = reset_text(w.resets_at.as_deref(), lang, chrono::Local::now());
-    let when = if when.is_empty() { String::new() } else { format!(", {when}") };
+    let when = if when.is_empty() {
+        String::new()
+    } else {
+        format!(", {when}")
+    };
     let (pct, name) = (w.percent.round(), window_label(&w.key, lang));
     Some(if lang == "en" {
         format!("Heads up: {pct} percent of the Claude limit for {name} is used{when}.")
@@ -43,7 +50,9 @@ pub fn plan_warning(paths: &Paths, cfg: &Config, windows: &[UsageWindow]) -> Opt
 /// few minutes in its own thread: the request may take a few seconds).
 pub fn check_plan(paths: &Paths) {
     let cfg = config::load_or_default(paths);
-    let Ok(windows) = crate::runtime::block_on(usage(paths, false)) else { return };
+    let Ok(windows) = crate::runtime::block_on(usage(paths, false)) else {
+        return;
+    };
     if let Some(text) = plan_warning(paths, &cfg, &windows) {
         crate::voice::speak::say(paths, &text);
     }
@@ -53,13 +62,22 @@ pub fn check_plan(paths: &Paths) {
 pub fn jobs_paused(cfg: &Config, windows: &[UsageWindow], cost_today: f64) -> Option<String> {
     let at = cfg.f64_or("limits.pause_jobs_at", 95.0);
     if at > 0.0 {
-        if let Some(w) = windows.iter().find(|w| MAIN.contains(&w.key.as_str()) && w.percent >= at) {
-            return Some(format!("limit {} wykorzystany w {:.0}%", window_label(&w.key, "pl"), w.percent));
+        if let Some(w) = windows
+            .iter()
+            .find(|w| MAIN.contains(&w.key.as_str()) && w.percent >= at)
+        {
+            return Some(format!(
+                "limit {} wykorzystany w {:.0}%",
+                window_label(&w.key, "pl"),
+                w.percent
+            ));
         }
     }
     let max = cfg.f64_or("limits.daily_cost_usd", 0.0);
     if max > 0.0 && cost_today >= max {
-        return Some(format!("dzisiejszy szacowany koszt {cost_today:.2} USD przekroczył limit {max:.2} USD"));
+        return Some(format!(
+            "dzisiejszy szacowany koszt {cost_today:.2} USD przekroczył limit {max:.2} USD"
+        ));
     }
     None
 }
@@ -67,7 +85,11 @@ pub fn jobs_paused(cfg: &Config, windows: &[UsageWindow], cost_today: f64) -> Op
 /// jobs_paused() with the usage last read from disk and today's ledger.
 pub fn jobs_paused_now(paths: &Paths) -> Option<String> {
     let cfg = config::load_or_default(paths);
-    let cost = if cfg.f64_or("limits.daily_cost_usd", 0.0) > 0.0 { super::stats::cost_today(paths) } else { 0.0 };
+    let cost = if cfg.f64_or("limits.daily_cost_usd", 0.0) > 0.0 {
+        super::stats::cost_today(paths)
+    } else {
+        0.0
+    };
     jobs_paused(&cfg, &cached_usage(paths), cost)
 }
 
@@ -77,7 +99,11 @@ mod tests {
     use serde_json::json;
 
     fn w(key: &str, percent: f64, reset: &str) -> UsageWindow {
-        UsageWindow { key: key.into(), percent, resets_at: Some(reset.into()) }
+        UsageWindow {
+            key: key.into(),
+            percent,
+            resets_at: Some(reset.into()),
+        }
     }
 
     #[test]
@@ -90,7 +116,14 @@ mod tests {
         assert!(text.contains("96 procent") && text.contains("5 godzin"), "{text}");
         assert_eq!(plan_warning(&paths, &cfg, &list), None);
         assert!(plan_warning(&paths, &cfg, &[w("five_hour", 97.0, "r3")]).is_some());
-        assert_eq!(plan_warning(&paths, &Config::new(json!({"limits": {"warn_at": 0}})), &[w("seven_day", 99.0, "x")]), None);
+        assert_eq!(
+            plan_warning(
+                &paths,
+                &Config::new(json!({"limits": {"warn_at": 0}})),
+                &[w("seven_day", 99.0, "x")]
+            ),
+            None
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

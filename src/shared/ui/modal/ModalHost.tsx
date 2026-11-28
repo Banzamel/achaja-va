@@ -22,7 +22,12 @@ export function ModalHost() {
         <p className="modal-text">{s.text}</p>
         <div className="modal-buttons">
           {s.buttons.map((b) => (
-            <Button key={b.label} variant={b.accent ? 'accent' : 'normal'} onClick={() => modal.answer(b.value)} autoFocus={b.accent}>
+            <Button
+              key={b.label}
+              variant={b.accent ? 'accent' : 'normal'}
+              onClick={() => modal.answer(b.value)}
+              autoFocus={b.accent}
+            >
               {b.label}
             </Button>
           ))}

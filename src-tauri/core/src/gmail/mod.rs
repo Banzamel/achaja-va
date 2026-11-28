@@ -26,9 +26,17 @@ pub enum GmailCmd {
         sender: String,
     },
     /// Zawsze zachowuj nadawce
-    Keep { sender: String, #[arg(long, default_value = "")] note: String },
+    Keep {
+        sender: String,
+        #[arg(long, default_value = "")]
+        note: String,
+    },
     /// Zawsze do kosza
-    Junk { sender: String, #[arg(long, default_value = "")] note: String },
+    Junk {
+        sender: String,
+        #[arg(long, default_value = "")]
+        note: String,
+    },
     /// Usun zasade
     Forget { sender: String },
     /// Zasady i historia wypisan
@@ -61,7 +69,9 @@ pub fn norm(sender: &str) -> String {
 pub fn run(paths: &Paths, cmd: GmailCmd) -> Result<i32> {
     let rules_file = file(paths, "rules.json");
     match cmd {
-        GmailCmd::Unsubscribe { header, post, sender } => crate::runtime::block_on(async { Ok(unsubscribe::unsubscribe(paths, &header, &post, &sender).await) }),
+        GmailCmd::Unsubscribe { header, post, sender } => {
+            crate::runtime::block_on(async { Ok(unsubscribe::unsubscribe(paths, &header, &post, &sender).await) })
+        }
         cmd @ (GmailCmd::Keep { .. } | GmailCmd::Junk { .. } | GmailCmd::Forget { .. }) => {
             let (kind, sender, note) = match cmd {
                 GmailCmd::Keep { sender, note } => ("keep", sender, note),
@@ -82,7 +92,14 @@ pub fn run(paths: &Paths, cmd: GmailCmd) -> Result<i32> {
                 rules[kind][&key] = json!({"note": note, "at": chrono::Local::now().format("%Y-%m-%d").to_string()});
             }
             write_json(&rules_file, &rules)?;
-            println!("{}: {key}", match kind { "keep" => "Zachowuje", "junk" => "Do kosza", _ => "Usunieto zasade" });
+            println!(
+                "{}: {key}",
+                match kind {
+                    "keep" => "Zachowuje",
+                    "junk" => "Do kosza",
+                    _ => "Usunieto zasade",
+                }
+            );
             Ok(0)
         }
         GmailCmd::Rules => {
@@ -90,20 +107,38 @@ pub fn run(paths: &Paths, cmd: GmailCmd) -> Result<i32> {
             for (kind, title) in [("keep", "ZAWSZE ZACHOWAJ"), ("junk", "ZAWSZE DO KOSZA")] {
                 println!("{title}:");
                 for (s, info) in rules[kind].as_object().cloned().unwrap_or_default() {
-                    let note = info["note"].as_str().filter(|n| !n.is_empty()).map(|n| format!("  - {n}")).unwrap_or_default();
+                    let note = info["note"]
+                        .as_str()
+                        .filter(|n| !n.is_empty())
+                        .map(|n| format!("  - {n}"))
+                        .unwrap_or_default();
                     println!("  {s}{note}");
                 }
             }
             println!("WYPISANIA (ostatnie 20):");
-            for u in read_json::<Vec<Value>>(&file(paths, "unsubscribed.json"), Vec::new()).iter().take(20) {
-                println!("  {}  {}  {}  {}", u["at"].as_str().unwrap_or(""), u["sender"].as_str().unwrap_or(""), u["how"].as_str().unwrap_or(""), if u["ok"] == json!(true) { "OK" } else { "czeka" });
+            for u in read_json::<Vec<Value>>(&file(paths, "unsubscribed.json"), Vec::new())
+                .iter()
+                .take(20)
+            {
+                println!(
+                    "  {}  {}  {}  {}",
+                    u["at"].as_str().unwrap_or(""),
+                    u["sender"].as_str().unwrap_or(""),
+                    u["how"].as_str().unwrap_or(""),
+                    if u["ok"] == json!(true) { "OK" } else { "czeka" }
+                );
             }
             if let Some(r) = read_json::<Vec<Value>>(&file(paths, "runs.json"), Vec::new()).first() {
                 println!("OSTATNI PRZEGLAD: {r}");
             }
             Ok(0)
         }
-        GmailCmd::Log { trashed, spam, unsubscribed, kept } => {
+        GmailCmd::Log {
+            trashed,
+            spam,
+            unsubscribed,
+            kept,
+        } => {
             let mut runs: Vec<Value> = read_json(&file(paths, "runs.json"), Vec::new());
             runs.insert(0, json!({"at": chrono::Local::now().format("%Y-%m-%d %H:%M").to_string(), "trashed": trashed, "spam": spam, "unsubscribed": unsubscribed, "kept": kept}));
             runs.truncate(200);

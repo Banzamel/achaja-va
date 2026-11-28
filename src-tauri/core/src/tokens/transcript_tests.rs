@@ -9,7 +9,9 @@ fn closing(ts: &str, ms: u64) -> String {
 }
 
 fn ts(text: &str) -> f64 {
-    chrono::DateTime::parse_from_rfc3339(text).map(|t| t.timestamp() as f64).unwrap_or(0.0)
+    chrono::DateTime::parse_from_rfc3339(text)
+        .map(|t| t.timestamp() as f64)
+        .unwrap_or(0.0)
 }
 
 #[test]
@@ -26,16 +28,33 @@ fn counts_each_message_once_since_the_command() {
     .join("\n");
     let m = parse(&text, ts("2026-11-14T10:04:00Z"));
     assert_eq!(m.len(), 2);
-    assert_eq!(m["claude-sonnet-5-5"], Tokens { input: 1, output: 10, ..Default::default() });
+    assert_eq!(
+        m["claude-sonnet-5-5"],
+        Tokens {
+            input: 1,
+            output: 10,
+            ..Default::default()
+        }
+    );
     assert_eq!(m["claude-haiku-5-5"].output, 3);
 }
 
 #[test]
 fn finds_the_end_of_the_turn() {
     let old = closing("2026-11-14T10:00:00Z", 900);
-    let text = format!("{old}\n{}\n{}\nrest\n", line("a", "2026-11-14T10:05:00Z", "x", 1), closing("2026-11-14T10:05:02Z", 3670));
+    let text = format!(
+        "{old}\n{}\n{}\nrest\n",
+        line("a", "2026-11-14T10:05:00Z", "x", 1),
+        closing("2026-11-14T10:05:02Z", 3670)
+    );
     let (end, ms) = turn_end(&text, ts("2026-11-14T10:04:00Z")).unwrap_or_default();
-    assert_eq!((text[..end].ends_with("3670,\"timestamp\":\"2026-11-14T10:05:02Z\"}\n"), ms), (true, 3670));
+    assert_eq!(
+        (
+            text[..end].ends_with("3670,\"timestamp\":\"2026-11-14T10:05:02Z\"}\n"),
+            ms
+        ),
+        (true, 3670)
+    );
     assert_eq!(turn_end(&old, ts("2026-11-14T10:04:00Z")), None);
 }
 
@@ -46,12 +65,20 @@ fn records_the_pending_turn_once_written() {
     std::fs::create_dir_all(paths.state()).ok();
     let file = dir.join("t.jsonl");
     let now_ts = chrono::Utc::now().to_rfc3339();
-    let body = format!("{}\n{}\n", line("a", &now_ts, "claude-opus-5-5", 5), closing(&now_ts, 4200));
+    let body = format!(
+        "{}\n{}\n",
+        line("a", &now_ts, "claude-opus-5-5", 5),
+        closing(&now_ts, 4200)
+    );
     std::fs::write(&file, format!("{body}{{\"half")).ok();
     state::write(&paths, TURN, &json!({"at": now() - 5.0}));
     let p = file.to_string_lossy().to_string();
     // the hook itself (without spawning: the test binary is not Achaja.exe)
-    state::write(&paths, PENDING, &json!({"path": p, "session": "s", "since": now() - 6.0, "ms": 5000, "effort": "low", "ok": true}));
+    state::write(
+        &paths,
+        PENDING,
+        &json!({"path": p, "session": "s", "since": now() - 6.0, "ms": 5000, "effort": "low", "ok": true}),
+    );
     record_pending(&paths);
     let e = ledger::read(&paths, 0.0);
     assert_eq!(e.len(), 1);

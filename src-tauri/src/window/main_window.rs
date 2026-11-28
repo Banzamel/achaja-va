@@ -13,7 +13,11 @@ pub const LABEL: &str = "main";
 const LAYOUT: u64 = 5; // a new layout ignores geometry saved for the old one (5: sections + Today panel)
 
 pub fn create(app: &AppHandle, st: &AppState, visible: bool) -> tauri::Result<()> {
-    let page = if visible { "index.html" } else { "index.html?minimized=1" };
+    let page = if visible {
+        "index.html"
+    } else {
+        "index.html?minimized=1"
+    };
     let w = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(page.into()))
         .title("Achaja")
         .inner_size(1240.0, 800.0)
@@ -26,10 +30,18 @@ pub fn create(app: &AppHandle, st: &AppState, visible: bool) -> tauri::Result<()
         .build()?;
     let saved = read_value(&st.paths.state_file("app_window.json"));
     if saved["layout"].as_u64() == Some(LAYOUT) {
-        if let (Some(x), Some(y), Some(width), Some(height)) = (saved["x"].as_i64(), saved["y"].as_i64(), saved["w"].as_u64(), saved["h"].as_u64()) {
+        if let (Some(x), Some(y), Some(width), Some(height)) = (
+            saved["x"].as_i64(),
+            saved["y"].as_i64(),
+            saved["w"].as_u64(),
+            saved["h"].as_u64(),
+        ) {
             let on_screen = w.available_monitors().unwrap_or_default().iter().any(|m| {
                 let (p, s) = (m.position(), m.size());
-                x + 200 > i64::from(p.x) && x < i64::from(p.x) + i64::from(s.width) && y + 60 > i64::from(p.y) && y < i64::from(p.y) + i64::from(s.height)
+                x + 200 > i64::from(p.x)
+                    && x < i64::from(p.x) + i64::from(s.width)
+                    && y + 60 > i64::from(p.y)
+                    && y < i64::from(p.y) + i64::from(s.height)
             });
             if on_screen {
                 let _ = w.set_size(PhysicalSize::new(width as u32, height as u32));
@@ -54,7 +66,10 @@ pub fn save_geometry(app: &AppHandle, st: &AppState) {
         return;
     }
     if let (Ok(p), Ok(s)) = (w.outer_position(), w.outer_size()) {
-        let _ = write_json(&st.paths.state_file("app_window.json"), &json!({"x": p.x, "y": p.y, "w": s.width, "h": s.height, "layout": LAYOUT}));
+        let _ = write_json(
+            &st.paths.state_file("app_window.json"),
+            &json!({"x": p.x, "y": p.y, "w": s.width, "h": s.height, "layout": LAYOUT}),
+        );
     }
 }
 
@@ -73,5 +88,6 @@ pub fn hide(app: &AppHandle) {
 }
 
 pub fn is_visible(app: &AppHandle) -> bool {
-    app.get_webview_window(LABEL).is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
+    app.get_webview_window(LABEL)
+        .is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
 }

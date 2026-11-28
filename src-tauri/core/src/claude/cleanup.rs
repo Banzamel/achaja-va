@@ -72,7 +72,9 @@ fn delete_known(paths: &Paths, project_id: &str, s: &Session, force: bool) -> Re
         return Err(AppError::msg("To biezaca rozmowa Achai - nie usuwam jej."));
     }
     if s.active && !force {
-        return Err(AppError::msg("Ta sesja wlasnie pracuje (zapis w ostatnich 2 minutach) - nie usuwam jej."));
+        return Err(AppError::msg(
+            "Ta sesja wlasnie pracuje (zapis w ostatnich 2 minutach) - nie usuwam jej.",
+        ));
     }
     let mut freed = 0;
     for p in session_files(project_id, &s.id) {
@@ -95,7 +97,9 @@ pub fn delete_session(paths: &Paths, project_id: &str, sid: &str) -> Result<u64>
 pub fn delete_project(paths: &Paths, project_id: &str) -> Result<u64> {
     let list = sessions(paths, project_id);
     if list.iter().any(|s| s.current || s.active) {
-        return Err(AppError::msg("W tym projekcie jest aktywna sesja albo biezaca rozmowa Achai - usun pojedyncze sesje."));
+        return Err(AppError::msg(
+            "W tym projekcie jest aktywna sesja albo biezaca rozmowa Achai - usun pojedyncze sesje.",
+        ));
     }
     let mut freed = 0;
     for s in &list {
@@ -127,7 +131,11 @@ pub fn clean(paths: &Paths, days: u64, apply: bool) -> (usize, usize, u64) {
         }
     }
     for name in CLEAN_DIRS {
-        for entry in std::fs::read_dir(claude_home().join(name)).into_iter().flatten().flatten() {
+        for entry in std::fs::read_dir(claude_home().join(name))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
             let path = entry.path();
             if mtime(&path) < limit {
                 n_files += 1;

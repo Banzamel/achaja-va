@@ -12,13 +12,21 @@ export function TerminalView({ screen, dialog }: { screen: Screen | null; dialog
   const text = screen && screen.lines.length ? terminalText(screen.lines) : t('term.empty');
   return (
     <div className="tab-page">
-      <div className="card grow-card"><TextPanel text={text} mono className="term" /></div>
+      <div className="card grow-card">
+        <TextPanel text={text} mono className="term" />
+      </div>
       <div className="key-row">
-        {dialog ? TERMINAL_KEYS.map((k) => (
-          <Button key={k.label} variant="key" onClick={() => void commands.request(`keys:${k.keys.join(',')}`)}>{k.label}</Button>
-        )) : null}
+        {dialog
+          ? TERMINAL_KEYS.map((k) => (
+              <Button key={k.label} variant="key" onClick={() => void commands.request(`keys:${k.keys.join(',')}`)}>
+                {k.label}
+              </Button>
+            ))
+          : null}
         <span className="grow" />
-        <Button variant="key" onClick={() => void commands.toggleConsole()}>⧉  {t('term.console')}</Button>
+        <Button variant="key" onClick={() => void commands.toggleConsole()}>
+          ⧉ {t('term.console')}
+        </Button>
       </div>
     </div>
   );

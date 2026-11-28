@@ -38,20 +38,27 @@ export function SettingsView({ onClose }: { onClose: (saved: boolean) => void })
       <nav className="set-tabs" aria-label={t('set.title')}>
         {list.map((k, i) => (
           <button type="button" key={k} className={`set-tab ${i === index ? 'on' : ''}`} onClick={() => svc.go(i)}>
-            {wizard ? `${i + 1}. ` : ''}{t(`set.${k}`)}
+            {wizard ? `${i + 1}. ` : ''}
+            {t(`set.${k}`)}
           </button>
         ))}
       </nav>
-      <div className="settings-notice"><ModelNotice /></div>
+      <div className="settings-notice">
+        <ModelNotice />
+      </div>
       <PageBody page={key} />
       <div className="settings-nav">
         <span className="set-saved">{status}</span>
         <span className="grow" />
         {wizard && index > 0 ? <Button onClick={() => svc.go(index - 1)}>{t('set.back')}</Button> : null}
         {wizard && !last ? (
-          <Button variant="primary" onClick={() => svc.go(index + 1)}>{t('set.next')} ›</Button>
+          <Button variant="primary" onClick={() => svc.go(index + 1)}>
+            {t('set.next')} ›
+          </Button>
         ) : (
-          <Button variant="primary" onClick={() => void save()}>{wizard ? t('set.save') : t('set.save_changes')}</Button>
+          <Button variant="primary" onClick={() => void save()}>
+            {wizard ? t('set.save') : t('set.save_changes')}
+          </Button>
         )}
       </div>
     </div>

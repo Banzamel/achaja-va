@@ -26,9 +26,18 @@ export function VoiceSection() {
     const all = shown && !names.includes(shown) ? [shown, ...names] : names;
     return [{ value: '', label: t('set.default_dev') }, ...all.map((n) => ({ value: n, label: n }))];
   };
-  const select = (label: string, value: string, options: { value: string; label: string }[], onChange: (v: string) => void) => (
+  const select = (
+    label: string,
+    value: string,
+    options: { value: string; label: string }[],
+    onChange: (v: string) => void,
+  ) => (
     <select className="input select" value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
-      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
     </select>
   );
   const find = async () => {
@@ -39,25 +48,63 @@ export function VoiceSection() {
     setFound('');
   };
   const rate = rateKey(v.rate);
-  const rates = [...RATES.map(([k]) => ({ value: k, label: t(`gen.rate_${k}`) })), ...(rate === 'custom' ? [{ value: 'custom', label: v.rate }] : [])];
+  const rates = [
+    ...RATES.map(([k]) => ({ value: k, label: t(`gen.rate_${k}`) })),
+    ...(rate === 'custom' ? [{ value: 'custom', label: v.rate }] : []),
+  ];
   return (
     <SetSection title={t('gen.voice')}>
-      <SetRow label={t('set.mic')}>{select(t('set.mic'), matchDevice(v.microphone, devices.input), devicesOf(devices.input, v.microphone), (microphone) => set({ microphone }))}</SetRow>
-      <SetRow label={t('gen.speaker')}>{select(t('gen.speaker'), matchDevice(v.local_device, devices.output), devicesOf(devices.output, v.local_device), (local_device) => set({ local_device }))}</SetRow>
-      <SetRow label={t('gen.rate')}>{select(t('gen.rate'), rate, rates, (k) => set({ rate: RATES.find(([r]) => r === k)?.[1] ?? v.rate }))}</SetRow>
+      <SetRow label={t('set.mic')}>
+        {select(
+          t('set.mic'),
+          matchDevice(v.microphone, devices.input),
+          devicesOf(devices.input, v.microphone),
+          (microphone) => set({ microphone }),
+        )}
+      </SetRow>
+      <SetRow label={t('gen.speaker')}>
+        {select(
+          t('gen.speaker'),
+          matchDevice(v.local_device, devices.output),
+          devicesOf(devices.output, v.local_device),
+          (local_device) => set({ local_device }),
+        )}
+      </SetRow>
+      <SetRow label={t('gen.rate')}>
+        {select(t('gen.rate'), rate, rates, (k) => set({ rate: RATES.find(([r]) => r === k)?.[1] ?? v.rate }))}
+      </SetRow>
       <SetRow label={t('gen.cast')} hint={v.cast_host ? `${v.cast_name || v.cast_host}` : found || t('gen.cast_hint')}>
         <div className="set-inline">
-          <Button variant="key" onClick={() => void find()}>{t('gen.cast_find')}</Button>
-          <Toggle label={t('gen.cast')} checked={v.cast_enabled} disabled={!v.cast_host} onChange={(cast_enabled) => set({ cast_enabled })} />
+          <Button variant="key" onClick={() => void find()}>
+            {t('gen.cast_find')}
+          </Button>
+          <Toggle
+            label={t('gen.cast')}
+            checked={v.cast_enabled}
+            disabled={!v.cast_host}
+            onChange={(cast_enabled) => set({ cast_enabled })}
+          />
         </div>
       </SetRow>
       {found === t('set.none_found') || (v.cast_enabled && !v.cast_name) ? (
         <SetRow label={t('set.cast_host')} hint={t('gen.cast_host_hint')}>
-          <input className="input" value={v.cast_host} placeholder="192.168.1.20" aria-label={t('set.cast_host')} onChange={(e) => set({ cast_host: e.target.value.trim() })} />
+          <input
+            className="input"
+            value={v.cast_host}
+            placeholder="192.168.1.20"
+            aria-label={t('set.cast_host')}
+            onChange={(e) => set({ cast_host: e.target.value.trim() })}
+          />
         </SetRow>
       ) : null}
       {v.cast_enabled ? (
-        <SetRow label={t('gen.cast_default')}><Toggle label={t('gen.cast_default')} checked={v.default_cast} onChange={(default_cast) => set({ default_cast })} /></SetRow>
+        <SetRow label={t('gen.cast_default')}>
+          <Toggle
+            label={t('gen.cast_default')}
+            checked={v.default_cast}
+            onChange={(default_cast) => set({ default_cast })}
+          />
+        </SetRow>
       ) : null}
     </SetSection>
   );

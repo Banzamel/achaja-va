@@ -2,10 +2,31 @@ import { describe, expect, it } from 'vitest';
 import { busyFor, hintKind, liveText, stateKey } from '../../../src/core/assistant/stateKey';
 import type { Screen, Tick } from '../../../src/core/assistant/types';
 
-const screen = (patch: Partial<Screen> = {}): Screen => ({ lines: [], rec: false, input: '', activity: '', busy: false, dialog: false, ...patch });
+const screen = (patch: Partial<Screen> = {}): Screen => ({
+  lines: [],
+  rec: false,
+  input: '',
+  activity: '',
+  busy: false,
+  dialog: false,
+  ...patch,
+});
 const tick = (patch: Partial<Tick> = {}): Tick => ({
-  state: 'idle', paused: false, heard: '', problem: null, screen: screen(), work: 'idle', work_since: 0, work_kind: '',
-  speaking: false, feed: [], chat: [], chat_offset: 0, update: { phase: '', version: '', pct: 0, error: '', manual: false }, tray: true, busy: [false, false],
+  state: 'idle',
+  paused: false,
+  heard: '',
+  problem: null,
+  screen: screen(),
+  work: 'idle',
+  work_since: 0,
+  work_kind: '',
+  speaking: false,
+  feed: [],
+  chat: [],
+  chat_offset: 0,
+  update: { phase: '', version: '', pct: 0, error: '', manual: false },
+  tray: true,
+  busy: [false, false],
   ...patch,
 });
 

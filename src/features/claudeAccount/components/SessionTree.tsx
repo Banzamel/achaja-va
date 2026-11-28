@@ -19,7 +19,14 @@ export function SessionTree() {
       onDoubleClick={project ? () => void svc.toggle(project) : undefined}
     >
       {project ? (
-        <button type="button" className="tree-toggle" onClick={(e) => { e.stopPropagation(); void svc.toggle(project); }}>
+        <button
+          type="button"
+          className="tree-toggle"
+          onClick={(e) => {
+            e.stopPropagation();
+            void svc.toggle(project);
+          }}
+        >
           {s.open.includes(project) ? '▾' : '▸'}
         </button>
       ) : null}
@@ -33,7 +40,12 @@ export function SessionTree() {
     rows.push(row(`p:${p.id}`, `${baseName(p.path)}  (${p.sessions})`, p.size, p.last, 0, p.id));
     if (!s.open.includes(p.id)) continue;
     const list = s.sessions[p.id];
-    if (!list) rows.push(<div key={`w:${p.id}`} className="tree-row muted" style={{ paddingLeft: 26 }}>{t('claude.loading')}</div>);
+    if (!list)
+      rows.push(
+        <div key={`w:${p.id}`} className="tree-row muted" style={{ paddingLeft: 26 }}>
+          {t('claude.loading')}
+        </div>,
+      );
     for (const x of list ?? []) {
       const state = x.current ? t('claude.current') : x.active ? t('claude.active') : '';
       const flags = [state, x.agent ? t('claude.agent', { name: x.agent }) : ''].filter(Boolean);

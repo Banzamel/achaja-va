@@ -25,11 +25,17 @@ export function Bubble({ m }: { m: Message }) {
         <span className="chat-time">{m.time}</span>
       </div>
       <div className="bubble">
-        {m.body ? <div className="bubble-body"><RichText text={m.body} /></div> : null}
-        {m.voice ? <div className="bubble-voice">♪  {m.voice}</div> : null}
+        {m.body ? (
+          <div className="bubble-body">
+            <RichText text={m.body} />
+          </div>
+        ) : null}
+        {m.voice ? <div className="bubble-voice">♪ {m.voice}</div> : null}
       </div>
       {mine ? null : (
-        <button type="button" className="copy-link" onClick={copy}>{copied ? `✓ ${t('chat.copied')}` : `⧉ ${t('chat.copy')}`}</button>
+        <button type="button" className="copy-link" onClick={copy}>
+          {copied ? `✓ ${t('chat.copied')}` : `⧉ ${t('chat.copy')}`}
+        </button>
       )}
     </div>
   );

@@ -65,7 +65,11 @@ pub fn app_info(st: St) -> AppInfo {
         version: achaja_core::VERSION.into(),
         language: cfg.language(),
         theme: cfg.str_or("app.theme", "auto"),
-        hint_words: HintWords { end: cfg.first("wake.end", "wykonaj"), cancel: cfg.first("wake.cancel", "anuluj"), clear: cfg.first("wake.clear", "nowa rozmowa") },
+        hint_words: HintWords {
+            end: cfg.first("wake.end", "wykonaj"),
+            cancel: cfg.first("wake.cancel", "anuluj"),
+            clear: cfg.first("wake.clear", "nowa rozmowa"),
+        },
         data: st.paths.data.to_string_lossy().into_owned(),
         first_run: st.first_run.load(Ordering::Relaxed),
         open_settings: st.open_settings.swap(false, Ordering::Relaxed),
@@ -76,14 +80,22 @@ pub fn app_info(st: St) -> AppInfo {
 pub fn tick(app: AppHandle, st: St, feed_after: u64, chat_offset: u64) -> Tick {
     let bridge = st.bridge();
     let term_open = st.term_open.load(Ordering::Relaxed);
-    let mut screen = st.claude_pid().and_then(|_| st.screen.lock().ok().and_then(|s| s.clone()));
+    let mut screen = st
+        .claude_pid()
+        .and_then(|_| st.screen.lock().ok().and_then(|s| s.clone()));
     if let (Some(s), false) = (screen.as_mut(), term_open) {
         s.lines.clear(); // the lines only for the Terminal tab
     }
     let (work, work_since, work_kind) = state::work(&st.paths);
     let (chat, chat_offset) = chat::read_since(&st.paths, chat_offset);
     Tick {
-        state: bridge.as_ref().map(|b| b.state()).unwrap_or_else(|| if st.no_listener { "off".into() } else { "start".into() }),
+        state: bridge.as_ref().map(|b| b.state()).unwrap_or_else(|| {
+            if st.no_listener {
+                "off".into()
+            } else {
+                "start".into()
+            }
+        }),
         paused: bridge.as_ref().is_some_and(|b| b.paused()),
         heard: bridge.as_ref().map(|b| b.heard()).unwrap_or_default(),
         problem: bridge.as_ref().and_then(|b| b.take_problem()),
@@ -92,7 +104,10 @@ pub fn tick(app: AppHandle, st: St, feed_after: u64, chat_offset: u64) -> Tick {
         work_since,
         work_kind,
         speaking: state::speaking(&st.paths),
-        busy: { let (on, auto, _) = achaja_core::voice::busy::status(&st.paths); (on, auto) },
+        busy: {
+            let (on, auto, _) = achaja_core::voice::busy::status(&st.paths);
+            (on, auto)
+        },
         feed: st.feed.lock().map(|f| f.since(feed_after)).unwrap_or_default(),
         chat,
         chat_offset,

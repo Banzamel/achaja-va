@@ -17,7 +17,9 @@ export function SetDialog({ title, onClose, children }: { title: string; onClose
       <div className="modal card set-dialog" role="dialog" aria-label={title}>
         <div className="drawer-head">
           <span className="drawer-title">{title}</span>
-          <button type="button" className="drawer-close" onClick={onClose} aria-label={t('btn.close')}>✕</button>
+          <button type="button" className="drawer-close" onClick={onClose} aria-label={t('btn.close')}>
+            ✕
+          </button>
         </div>
         <div className="set-dialog-body">{children}</div>
       </div>

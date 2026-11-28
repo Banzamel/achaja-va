@@ -18,7 +18,9 @@ use store::Note;
 #[derive(Debug, Subcommand)]
 pub enum KnowledgeCmd {
     /// Notatki pasujace do pytania (najlepsze najpierw)
-    Find { query: Vec<String> },
+    Find {
+        query: Vec<String>,
+    },
     /// Zapisz streszczenie przeczytanej strony
     Save {
         #[arg(long)]
@@ -41,11 +43,18 @@ pub enum KnowledgeCmd {
         summary_file: Option<String>,
     },
     /// Strona ma nadal te wersje: notatka aktualna
-    Confirm { id: String, version: String },
+    Confirm {
+        id: String,
+        version: String,
+    },
     /// Pelna notatka
-    Show { id: String },
+    Show {
+        id: String,
+    },
     List,
-    Remove { id: String },
+    Remove {
+        id: String,
+    },
 }
 
 fn age_days(n: &Note) -> f64 {
@@ -57,8 +66,20 @@ fn max_age(paths: &Paths) -> f64 {
 }
 
 fn line(n: &Note, old: f64) -> String {
-    let fresh = if age_days(n) > old { "SPRAWDZ WERSJE (stara notatka)" } else { "aktualna" };
-    format!("[{}] {} | przestrzen {} | wersja {} | {} | {:.0} dni", n.id, n.title, if n.space.is_empty() { "?" } else { &n.space }, n.version, fresh, age_days(n))
+    let fresh = if age_days(n) > old {
+        "SPRAWDZ WERSJE (stara notatka)"
+    } else {
+        "aktualna"
+    };
+    format!(
+        "[{}] {} | przestrzen {} | wersja {} | {} | {:.0} dni",
+        n.id,
+        n.title,
+        if n.space.is_empty() { "?" } else { &n.space },
+        n.version,
+        fresh,
+        age_days(n)
+    )
 }
 
 pub fn cli(paths: &Paths, cmd: KnowledgeCmd) -> Result<i32> {
@@ -74,14 +95,40 @@ pub fn cli(paths: &Paths, cmd: KnowledgeCmd) -> Result<i32> {
                 println!("{} | trafnosc {score}\n{}\n", line(n, old), n.summary);
             }
         }
-        KnowledgeCmd::Save { id, title, version, space, url, keywords, summary, summary_file } => {
+        KnowledgeCmd::Save {
+            id,
+            title,
+            version,
+            space,
+            url,
+            keywords,
+            summary,
+            summary_file,
+        } => {
             let summary = match (summary, summary_file) {
                 (Some(s), _) => s,
-                (None, Some(f)) => read_text(std::path::Path::new(&f)).ok_or_else(|| AppError::msg(format!("Nie moge przeczytac {f}.")))?,
+                (None, Some(f)) => read_text(std::path::Path::new(&f))
+                    .ok_or_else(|| AppError::msg(format!("Nie moge przeczytac {f}.")))?,
                 (None, None) => return Err(AppError::msg("Podaj --summary albo --summary-file.")),
             };
-            let keywords = keywords.split(',').map(|k| k.trim().to_string()).filter(|k| !k.is_empty()).collect();
-            store::save(paths, &Note { id, title, space, url, version, keywords, summary, ..Note::default() })?;
+            let keywords = keywords
+                .split(',')
+                .map(|k| k.trim().to_string())
+                .filter(|k| !k.is_empty())
+                .collect();
+            store::save(
+                paths,
+                &Note {
+                    id,
+                    title,
+                    space,
+                    url,
+                    version,
+                    keywords,
+                    summary,
+                    ..Note::default()
+                },
+            )?;
             println!("Zapisano notatke.");
         }
         KnowledgeCmd::Confirm { id, version } => match store::confirm(paths, &id, &version)? {
@@ -100,7 +147,14 @@ pub fn cli(paths: &Paths, cmd: KnowledgeCmd) -> Result<i32> {
                 println!("{}", line(n, old));
             }
         }
-        KnowledgeCmd::Remove { id } => println!("{}", if store::remove(paths, &id)? { "Usunieto." } else { "Nie ma takiej notatki." }),
+        KnowledgeCmd::Remove { id } => println!(
+            "{}",
+            if store::remove(paths, &id)? {
+                "Usunieto."
+            } else {
+                "Nie ma takiej notatki."
+            }
+        ),
     }
     Ok(0)
 }

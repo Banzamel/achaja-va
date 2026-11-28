@@ -16,26 +16,40 @@ pub const USER_TURN: &str = "user_turn.json";
 const TURN_TTL: f64 = 30.0 * 60.0;
 
 pub fn is_busy(paths: &Paths) -> bool {
-    read_json::<serde_json::Value>(&paths.state_file(FILE), json!({}))["on"].as_bool().unwrap_or(false)
+    read_json::<serde_json::Value>(&paths.state_file(FILE), json!({}))["on"]
+        .as_bool()
+        .unwrap_or(false)
 }
 
 /// Switched by the user: stays until the user switches it back.
 pub fn set(paths: &Paths, on: bool) {
-    let _ = write_json(&paths.state_file(FILE), &json!({ "on": on, "auto": false, "at": now() }));
+    let _ = write_json(
+        &paths.state_file(FILE),
+        &json!({ "on": on, "auto": false, "at": now() }),
+    );
 }
 
 /// The call detector's view (calls.rs): on while another program records, off again after it -
 /// but never over the user's own choice. Returns Some(new state) when it changed.
 pub fn follow_call(paths: &Paths, call: Option<&str>) -> Option<bool> {
     let st: serde_json::Value = read_json(&paths.state_file(FILE), json!({}));
-    let (on, auto) = (st["on"].as_bool().unwrap_or(false), st["auto"].as_bool().unwrap_or(false));
+    let (on, auto) = (
+        st["on"].as_bool().unwrap_or(false),
+        st["auto"].as_bool().unwrap_or(false),
+    );
     match call {
         Some(app) if !on => {
-            let _ = write_json(&paths.state_file(FILE), &json!({ "on": true, "auto": true, "app": app, "at": now() }));
+            let _ = write_json(
+                &paths.state_file(FILE),
+                &json!({ "on": true, "auto": true, "app": app, "at": now() }),
+            );
             Some(true)
         }
         None if on && auto => {
-            let _ = write_json(&paths.state_file(FILE), &json!({ "on": false, "auto": false, "at": now() }));
+            let _ = write_json(
+                &paths.state_file(FILE),
+                &json!({ "on": false, "auto": false, "at": now() }),
+            );
             Some(false)
         }
         _ => None,
@@ -45,7 +59,11 @@ pub fn follow_call(paths: &Paths, call: Option<&str>) -> Option<bool> {
 /// (busy, set by the call detector, the program in the call).
 pub fn status(paths: &Paths) -> (bool, bool, String) {
     let st: serde_json::Value = read_json(&paths.state_file(FILE), json!({}));
-    (st["on"].as_bool().unwrap_or(false), st["auto"].as_bool().unwrap_or(false), st["app"].as_str().unwrap_or("").to_string())
+    (
+        st["on"].as_bool().unwrap_or(false),
+        st["auto"].as_bool().unwrap_or(false),
+        st["app"].as_str().unwrap_or("").to_string(),
+    )
 }
 
 /// The current turn was started by the user, so its answer may be spoken.

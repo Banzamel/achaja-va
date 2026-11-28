@@ -14,7 +14,11 @@ pub const MODES: &[&str] = &["space", "wallpaper", "image", "solid"];
 /// "solid".
 pub fn mode(cfg: &Config) -> String {
     let m = cfg.str_or("app.background", "space");
-    if MODES.contains(&m.as_str()) { m } else { "space".into() }
+    if MODES.contains(&m.as_str()) {
+        m
+    } else {
+        "space".into()
+    }
 }
 
 #[cfg(windows)]
@@ -27,7 +31,11 @@ fn desktop() -> Option<PathBuf> {
     let path = (ok != 0 && len > 0).then(|| PathBuf::from(String::from_utf16_lossy(&buf[..len])));
     // a slideshow or a picture from a removed drive: Windows keeps the current one transcoded
     path.filter(|p| p.is_file()).or_else(|| {
-        let p = PathBuf::from(std::env::var_os("APPDATA")?).join("Microsoft").join("Windows").join("Themes").join("TranscodedWallpaper");
+        let p = PathBuf::from(std::env::var_os("APPDATA")?)
+            .join("Microsoft")
+            .join("Windows")
+            .join("Themes")
+            .join("TranscodedWallpaper");
         p.is_file().then_some(p)
     })
 }

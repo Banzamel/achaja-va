@@ -16,8 +16,14 @@ pub fn spawn(st: Arc<AppState>) {
         while !st.quitting() {
             let marks = markers(&st.cfg());
             let screen = st.claude_pid().and_then(|pid| {
-                let history = if st.term_open.load(Ordering::Relaxed) { HISTORY } else { 0 };
-                achaja_core::console::read_screen(pid, history).ok().map(|lines| parse(&lines, &marks))
+                let history = if st.term_open.load(Ordering::Relaxed) {
+                    HISTORY
+                } else {
+                    0
+                };
+                achaja_core::console::read_screen(pid, history)
+                    .ok()
+                    .map(|lines| parse(&lines, &marks))
             });
             if let Ok(mut s) = st.screen.lock() {
                 *s = screen;

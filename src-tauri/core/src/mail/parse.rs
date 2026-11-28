@@ -35,7 +35,17 @@ pub struct Mail {
 }
 
 fn addresses(a: Option<&Address>) -> Vec<(String, String)> {
-    a.map(|a| a.iter().map(|x| (x.name().unwrap_or("").to_string(), x.address().unwrap_or("").to_string())).collect()).unwrap_or_default()
+    a.map(|a| {
+        a.iter()
+            .map(|x| {
+                (
+                    x.name().unwrap_or("").to_string(),
+                    x.address().unwrap_or("").to_string(),
+                )
+            })
+            .collect()
+    })
+    .unwrap_or_default()
 }
 
 pub fn format_addr(name: &str, addr: &str) -> String {
@@ -47,7 +57,10 @@ pub fn format_addr(name: &str, addr: &str) -> String {
 }
 
 fn joined(list: &[(String, String)]) -> String {
-    list.iter().map(|(n, a)| format_addr(n, a)).collect::<Vec<_>>().join(", ")
+    list.iter()
+        .map(|(n, a)| format_addr(n, a))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn header_text(v: &HeaderValue) -> String {
@@ -89,13 +102,17 @@ fn tidy(text: &str) -> String {
 }
 
 pub fn parse(raw: &[u8]) -> Mail {
-    let Some(msg) = MessageParser::default().parse(raw) else { return Mail::default() };
+    let Some(msg) = MessageParser::default().parse(raw) else {
+        return Mail::default();
+    };
     let from = addresses(msg.from());
     let (from_name, from_addr) = from.first().cloned().unwrap_or_default();
     let raw_header = |name: &str| msg.header_raw(name).map(|s| s.trim().to_string()).unwrap_or_default();
     let auth = raw_header("Authentication-Results").to_lowercase();
     static AUTH: OnceLock<Option<Regex>> = OnceLock::new();
-    let mut found: Vec<String> = re(&AUTH, r"\b(?:dmarc|spf|dkim)=\w+").map(|r| r.find_iter(&auth).map(|m| m.as_str().to_string()).collect()).unwrap_or_default();
+    let mut found: Vec<String> = re(&AUTH, r"\b(?:dmarc|spf|dkim)=\w+")
+        .map(|r| r.find_iter(&auth).map(|m| m.as_str().to_string()).collect())
+        .unwrap_or_default();
     found.sort();
     found.dedup();
     let spam_flag = raw_header("X-Spam-Flag").to_lowercase();
@@ -110,17 +127,29 @@ pub fn parse(raw: &[u8]) -> Mail {
     let text = plain.unwrap_or_else(|| msg.body_html(0).map(|h| html_to_text(&h)).unwrap_or_default());
     let attachments = msg
         .attachments()
-        .map(|p| Attachment { name: p.attachment_name().unwrap_or("bez_nazwy").to_string(), size: p.contents().len(), data: p.contents().to_vec() })
+        .map(|p| Attachment {
+            name: p.attachment_name().unwrap_or("bez_nazwy").to_string(),
+            size: p.contents().len(),
+            data: p.contents().to_vec(),
+        })
         .collect();
     Mail {
         from_name: from_name.trim().trim_matches('"').to_string(),
         from_addr: from_addr.to_lowercase(),
-        reply_to: addresses(msg.reply_to()).into_iter().map(|(_, a)| a).filter(|a| !a.is_empty()).collect::<Vec<_>>().join(", "),
+        reply_to: addresses(msg.reply_to())
+            .into_iter()
+            .map(|(_, a)| a)
+            .filter(|a| !a.is_empty())
+            .collect::<Vec<_>>()
+            .join(", "),
         to: joined(&addresses(msg.to())),
         cc: joined(&addresses(msg.cc())),
         subject: crate::text::squash(msg.subject().unwrap_or("")),
         date: msg.date().map(|d| d.to_rfc822()).unwrap_or_default(),
-        message_id: msg.message_id().map(|m| format!("<{}>", m.trim_matches(['<', '>']))).unwrap_or_default(),
+        message_id: msg
+            .message_id()
+            .map(|m| format!("<{}>", m.trim_matches(['<', '>'])))
+            .unwrap_or_default(),
         references: crate::text::squash(&header_text(msg.references())),
         auth: found.join(" "),
         newsletter: !raw_header("List-Unsubscribe").is_empty() || !raw_header("List-Id").is_empty(),

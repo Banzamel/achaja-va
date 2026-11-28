@@ -33,11 +33,21 @@ pub fn lang(cfg: &Config) -> &'static str {
 
 /// Where each category goes: a folder name, "keep" (stays in the inbox) or "delete".
 pub fn default_handling(lang: &str) -> BTreeMap<String, String> {
-    let (ad, threat) = if lang == "pl" { ("Achaja/Reklamy", "Achaja/Kwarantanna") } else { ("Achaja/Ads", "Achaja/Quarantine") };
-    [("important", "keep"), ("normal", "keep"), ("ad", ad), ("spam", "Achaja/Spam"), ("threat", threat)]
-        .into_iter()
-        .map(|(k, v)| (k.to_string(), v.to_string()))
-        .collect()
+    let (ad, threat) = if lang == "pl" {
+        ("Achaja/Reklamy", "Achaja/Kwarantanna")
+    } else {
+        ("Achaja/Ads", "Achaja/Quarantine")
+    };
+    [
+        ("important", "keep"),
+        ("normal", "keep"),
+        ("ad", ad),
+        ("spam", "Achaja/Spam"),
+        ("threat", threat),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_string(), v.to_string()))
+    .collect()
 }
 
 #[derive(Debug, Clone)]
@@ -57,13 +67,20 @@ impl Account {
         }
     }
     pub fn n(&self, key: &str, default: f64) -> f64 {
-        self.raw.get(key).and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.parse().ok()))).unwrap_or(default)
+        self.raw
+            .get(key)
+            .and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.parse().ok())))
+            .unwrap_or(default)
     }
     pub fn b(&self, key: &str, default: bool) -> bool {
         self.raw.get(key).and_then(Value::as_bool).unwrap_or(default)
     }
     pub fn list(&self, key: &str) -> Vec<String> {
-        self.raw.get(key).and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default()
+        self.raw
+            .get(key)
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+            .unwrap_or_default()
     }
     pub fn host(&self) -> String {
         self.s("host")
@@ -102,7 +119,10 @@ impl Account {
     }
     /// A file-name safe form of the name (the account's state file).
     pub fn safe_name(&self) -> String {
-        self.name.chars().map(|c| if c.is_alphanumeric() { c } else { '_' }).collect()
+        self.name
+            .chars()
+            .map(|c| if c.is_alphanumeric() { c } else { '_' })
+            .collect()
     }
 }
 
@@ -136,10 +156,23 @@ pub fn accounts(cfg: &Config, include_disabled: bool) -> Vec<Account> {
                 }
             }
         }
-        let a = Account { raw: acct, name: String::new(), address: String::new(), handling };
+        let a = Account {
+            raw: acct,
+            name: String::new(),
+            address: String::new(),
+            handling,
+        };
         let user = a.user();
-        let name = if a.s("name").is_empty() { user.clone() } else { a.s("name") };
-        let address = if a.s("address").is_empty() { user.clone() } else { a.s("address") };
+        let name = if a.s("name").is_empty() {
+            user.clone()
+        } else {
+            a.s("name")
+        };
+        let address = if a.s("address").is_empty() {
+            user.clone()
+        } else {
+            a.s("address")
+        };
         if a.host().is_empty() || user.is_empty() {
             continue;
         }
@@ -164,8 +197,10 @@ mod tests {
 
     #[test]
     fn merges_shared_settings_and_overrides() {
-        let cfg = Config::new(json!({"language": "pl", "mail": {"enabled": true, "delete_after_days": 3, "handling": {"spam": "delete"},
-            "accounts": [{"host": "h", "user": "a@b.pl", "delete_after_days": 1}, {"host": "", "user": "x"}, {"host": "h2", "user": "c@d", "enabled": false}]}}));
+        let cfg = Config::new(
+            json!({"language": "pl", "mail": {"enabled": true, "delete_after_days": 3, "handling": {"spam": "delete"},
+            "accounts": [{"host": "h", "user": "a@b.pl", "delete_after_days": 1}, {"host": "", "user": "x"}, {"host": "h2", "user": "c@d", "enabled": false}]}}),
+        );
         let list = accounts(&cfg, false);
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].name, "a@b.pl");

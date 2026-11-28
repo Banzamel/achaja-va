@@ -21,7 +21,11 @@ fn tag<'a>(block: &'a str, name: &str) -> &'a str {
 
 /// One short line per notification for the chat, in the window's language.
 pub fn notes(prompt: &str, lang: &str) -> Vec<String> {
-    prompt.split("<task-notification>").skip(1).map(|block| note(block, lang)).collect()
+    prompt
+        .split("<task-notification>")
+        .skip(1)
+        .map(|block| note(block, lang))
+        .collect()
 }
 
 fn note(block: &str, lang: &str) -> String {
@@ -57,8 +61,13 @@ mod tests {
     fn agent_runs_become_short_notes() {
         assert_eq!(notes(AGENT, "pl"), vec!["Agent vector skończył pracę."]);
         assert_eq!(notes(AGENT, "en"), vec!["Agent vector has finished."]);
-        let failed = AGENT.replace("completed</status>", "failed</status>").replace("exit code 0", "exit code 1");
-        assert_eq!(notes(&failed, "pl"), vec!["Agent vector zakończył się problemem (failed)."]);
+        let failed = AGENT
+            .replace("completed</status>", "failed</status>")
+            .replace("exit code 0", "exit code 1");
+        assert_eq!(
+            notes(&failed, "pl"),
+            vec!["Agent vector zakończył się problemem (failed)."]
+        );
     }
 
     #[test]
@@ -66,6 +75,9 @@ mod tests {
         let two = "<task-notification><status>completed</status><summary>Background command \"npm test\" completed (exit code 0)</summary></task-notification>\n<task-notification><status>killed</status><summary>x</summary></task-notification>";
         let n = notes(two, "pl");
         assert_eq!(n.len(), 2);
-        assert_eq!(n[0], "Zadanie w tle: Background command \"npm test\" completed (exit code 0)");
+        assert_eq!(
+            n[0],
+            "Zadanie w tle: Background command \"npm test\" completed (exit code 0)"
+        );
     }
 }

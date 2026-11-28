@@ -28,8 +28,14 @@ pub fn append(paths: &Paths, role: &str, text: &str) {
 /// Complete lines after byte `offset`; returns them and the new offset (only whole lines count,
 /// a line being written right now waits for the next read). A shorter file starts over.
 pub fn read_since(paths: &Paths, offset: u64) -> (Vec<ChatLine>, u64) {
-    let Ok(bytes) = std::fs::read(paths.state_file(FILE)) else { return (Vec::new(), 0) };
-    let start = if (bytes.len() as u64) < offset { 0 } else { offset as usize };
+    let Ok(bytes) = std::fs::read(paths.state_file(FILE)) else {
+        return (Vec::new(), 0);
+    };
+    let start = if (bytes.len() as u64) < offset {
+        0
+    } else {
+        offset as usize
+    };
     let rest = &bytes[start..];
     let end = rest.iter().rposition(|b| *b == b'\n').map(|p| p + 1).unwrap_or(0);
     let lines = String::from_utf8_lossy(&rest[..end])
@@ -42,7 +48,9 @@ pub fn read_since(paths: &Paths, offset: u64) -> (Vec<ChatLine>, u64) {
 /// Keeps the file short: the newest `keep` lines once it has grown past twice that.
 pub fn trim(paths: &Paths, keep: usize) {
     let file = paths.state_file(FILE);
-    let Ok(text) = std::fs::read_to_string(&file) else { return };
+    let Ok(text) = std::fs::read_to_string(&file) else {
+        return;
+    };
     let lines: Vec<&str> = text.lines().collect();
     if lines.len() > keep * 2 {
         let _ = std::fs::write(&file, lines[lines.len() - keep..].join("\n") + "\n");

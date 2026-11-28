@@ -11,7 +11,9 @@ export function UsageBars({ windows, lang }: { windows: UsageWindow[]; lang: str
           <div key={w.key} className="usage-row">
             <div className="usage-head">
               <span className="usage-name">{windowLabel(w.key, lang)}</span>
-              <span className="muted small">{pct.toFixed(0)}%  {resetText(w.resets_at, lang, new Date())}</span>
+              <span className="muted small">
+                {pct.toFixed(0)}% {resetText(w.resets_at, lang, new Date())}
+              </span>
             </div>
             <div className="usage-track">
               <div className={`usage-fill ${usageColor(pct)}`} style={{ width: `${Math.max(pct, 1)}%` }} />

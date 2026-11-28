@@ -14,13 +14,31 @@ export function WindowControls({ frame, labels, maximized }: Props) {
   const resize = maximized ? 'restore' : 'maximize';
   return (
     <div className="titlebar-controls">
-      <button type="button" className="titlebar-button" title={labels.minimize} aria-label={labels.minimize} onClick={() => void frame.minimize()}>
+      <button
+        type="button"
+        className="titlebar-button"
+        title={labels.minimize}
+        aria-label={labels.minimize}
+        onClick={() => void frame.minimize()}
+      >
         <WindowGlyph kind="minimize" pixelRatio={pixelRatio} />
       </button>
-      <button type="button" className="titlebar-button" title={labels[resize]} aria-label={labels[resize]} onClick={() => void frame.toggleMaximize()}>
+      <button
+        type="button"
+        className="titlebar-button"
+        title={labels[resize]}
+        aria-label={labels[resize]}
+        onClick={() => void frame.toggleMaximize()}
+      >
         <WindowGlyph kind={resize} pixelRatio={pixelRatio} />
       </button>
-      <button type="button" className="titlebar-button close" title={labels.close} aria-label={labels.close} onClick={() => void frame.close()}>
+      <button
+        type="button"
+        className="titlebar-button close"
+        title={labels.close}
+        aria-label={labels.close}
+        onClick={() => void frame.close()}
+      >
         <WindowGlyph kind="close" pixelRatio={pixelRatio} />
       </button>
     </div>

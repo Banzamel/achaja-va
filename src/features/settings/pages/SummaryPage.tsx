@@ -10,15 +10,25 @@ export function SummaryPage() {
   const { form, status } = useStore(useService(SettingsService).store);
   if (!form) return null;
   const words = {
-    language: t('set.language'), model: t('set.model'), mic: t('set.sum_mic'), out: t('set.sum_out'), cast: t('set.sum_cast'),
-    roots: t('set.sum_roots'), accounts: t('set.sum_accounts'), mailOff: t('set.sum_mail_off'), ha: t('set.sum_ha'), off: t('set.off'),
+    language: t('set.language'),
+    model: t('set.model'),
+    mic: t('set.sum_mic'),
+    out: t('set.sum_out'),
+    cast: t('set.sum_cast'),
+    roots: t('set.sum_roots'),
+    accounts: t('set.sum_accounts'),
+    mailOff: t('set.sum_mail_off'),
+    ha: t('set.sum_ha'),
+    off: t('set.off'),
     systemDefault: t('set.default_dev'),
   };
   return (
     <div className="column-gap">
       <div className="card">
         {summaryLines(form, words, LANGUAGES[form.language] ?? form.language).map((line) => (
-          <div key={line} className="summary-line"><span className="accent">✓</span> {line}</div>
+          <div key={line} className="summary-line">
+            <span className="accent">✓</span> {line}
+          </div>
         ))}
       </div>
       <div className="muted">{status}</div>

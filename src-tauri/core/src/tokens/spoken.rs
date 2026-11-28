@@ -33,9 +33,22 @@ fn sentence(label: &str, t: &Totals) -> String {
     if t.count == 0 {
         return format!("{label}: brak zapisanej pracy.");
     }
-    let errors = if t.errors > 0 { format!(", w tym {} z błędem", t.errors) } else { String::new() };
-    let time = if t.avg_ms > 0 { format!(", średni czas odpowiedzi {:.0} s", t.avg_ms as f64 / 1000.0) } else { String::new() };
-    format!("{label}: {}{errors}, {} tokenów, szacunkowo {} w cenach API{time}.", runs(t.count), tokens(t.tokens.total()), usd(t.cost))
+    let errors = if t.errors > 0 {
+        format!(", w tym {} z błędem", t.errors)
+    } else {
+        String::new()
+    };
+    let time = if t.avg_ms > 0 {
+        format!(", średni czas odpowiedzi {:.0} s", t.avg_ms as f64 / 1000.0)
+    } else {
+        String::new()
+    };
+    format!(
+        "{label}: {}{errors}, {} tokenów, szacunkowo {} w cenach API{time}.",
+        runs(t.count),
+        tokens(t.tokens.total()),
+        usd(t.cost)
+    )
 }
 
 /// Today, the week and the most expensive item of the week.
@@ -59,12 +72,26 @@ pub fn summary(s: &Stats) -> String {
 pub fn details(s: &Stats) -> String {
     let mut out = vec![summary(s), String::new(), "Rodzaj / model (7 dni):".into()];
     for r in s.kinds.iter().chain(s.models.iter()) {
-        out.push(format!("  {:<28} {:>4}x  błędy {:>2}  {:>10} tok.  {:>12}  śr. {:.1} s", r.key, r.count, r.errors, tokens(r.tokens), usd(r.cost), r.avg_ms as f64 / 1000.0));
+        out.push(format!(
+            "  {:<28} {:>4}x  błędy {:>2}  {:>10} tok.  {:>12}  śr. {:.1} s",
+            r.key,
+            r.count,
+            r.errors,
+            tokens(r.tokens),
+            usd(r.cost),
+            r.avg_ms as f64 / 1000.0
+        ));
     }
     out.push(String::new());
     out.push("Dni:".into());
     for d in &s.days {
-        out.push(format!("  {}  {:>4}x  {:>10} tok.  {}", d.date, d.count, tokens(d.tokens), usd(d.cost)));
+        out.push(format!(
+            "  {}  {:>4}x  {:>10} tok.  {}",
+            d.date,
+            d.count,
+            tokens(d.tokens),
+            usd(d.cost)
+        ));
     }
     out.join("\n")
 }
@@ -77,12 +104,24 @@ mod tests {
     fn speaks_counts_and_cost() {
         let mut s = Stats::default();
         assert!(summary(&s).starts_with("Dzisiaj: brak zapisanej pracy."));
-        s.today = Totals { count: 3, errors: 1, cost: 1.234, avg_ms: 4200, ..Default::default() };
+        s.today = Totals {
+            count: 3,
+            errors: 1,
+            cost: 1.234,
+            avg_ms: 4200,
+            ..Default::default()
+        };
         s.today.tokens.output = 2_500_000;
         let text = summary(&s);
-        assert!(text.contains("3 uruchomienia, w tym 1 z błędem, 2,5 mln tokenów, szacunkowo 1,23 USD"), "{text}");
+        assert!(
+            text.contains("3 uruchomienia, w tym 1 z błędem, 2,5 mln tokenów, szacunkowo 1,23 USD"),
+            "{text}"
+        );
         assert!(text.contains("średni czas odpowiedzi 4 s"));
         assert!(details(&s).contains("Dni:"));
-        assert_eq!([runs(1), runs(3), runs(5), runs(12), runs(22)].join("|"), "1 uruchomienie|3 uruchomienia|5 uruchomień|12 uruchomień|22 uruchomienia");
+        assert_eq!(
+            [runs(1), runs(3), runs(5), runs(12), runs(22)].join("|"),
+            "1 uruchomienie|3 uruchomienia|5 uruchomień|12 uruchomień|22 uruchomienia"
+        );
     }
 }

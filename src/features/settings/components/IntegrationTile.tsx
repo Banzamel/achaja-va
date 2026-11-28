@@ -19,10 +19,15 @@ export function IntegrationTile({ icon, name, hint, state, stateText, children }
   return (
     <div className={`int-tile ${state}`}>
       <div className="int-head">
-        <span className="int-icon"><Icon name={icon} size={22} /></span>
+        <span className="int-icon">
+          <Icon name={icon} size={22} />
+        </span>
         <div className="int-name">
           <b>{name}</b>
-          <span className={`int-state mcp-${state}`}><i />{stateText ?? t(`int.state_${state}`)}</span>
+          <span className={`int-state mcp-${state}`}>
+            <i />
+            {stateText ?? t(`int.state_${state}`)}
+          </span>
         </div>
       </div>
       <div className="int-hint">{hint}</div>

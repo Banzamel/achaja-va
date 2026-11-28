@@ -8,10 +8,20 @@ pub const TRUSTED_CLIENT_TOKEN: &str = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
 const WIN_EPOCH: u64 = 11_644_473_600;
 
 const CS64: [(u32, u32); 14] = [
-    (0xE82E91B1, 0xB32700D0), (0x44DE24C6, 0x88DFF51D), (0x3BEB65BC, 0x29514038), (0xC89C5933, 0xB328CBDF),
-    (0x8D1EC211, 0xD405B4D5), (0x314EF5D5, 0x26E55F3C), (0xE92491B1, 0x607801C6), (0xF0A5B9D5, 0x82B2C1FB),
-    (0x06064CF3, 0xFA51A3DA), (0xDA79FA60, 0x207CC464), (0xBED20560, 0x3C3C74F3), (0x89F9C9F8, 0xD2D14B61),
-    (0x35FA38C6, 0xBB04A2C1), (0xCB49E3C6, 0xC5626167),
+    (0xE82E91B1, 0xB32700D0),
+    (0x44DE24C6, 0x88DFF51D),
+    (0x3BEB65BC, 0x29514038),
+    (0xC89C5933, 0xB328CBDF),
+    (0x8D1EC211, 0xD405B4D5),
+    (0x314EF5D5, 0x26E55F3C),
+    (0xE92491B1, 0x607801C6),
+    (0xF0A5B9D5, 0x82B2C1FB),
+    (0x06064CF3, 0xFA51A3DA),
+    (0xDA79FA60, 0x207CC464),
+    (0xBED20560, 0x3C3C74F3),
+    (0x89F9C9F8, 0xD2D14B61),
+    (0x35FA38C6, 0xBB04A2C1),
+    (0xCB49E3C6, 0xC5626167),
 ];
 const CS64_FACTOR: u32 = 0x82893933;
 const CS64_ADJUSTMENT0: u32 = 0xF2F90B1A;
@@ -27,8 +37,10 @@ fn words_le_even(data: &[u8]) -> Vec<u32> {
     while padded.len() % 4 != 0 {
         padded.push(0);
     }
-    let mut words: Vec<u32> =
-        padded.chunks(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    let mut words: Vec<u32> = padded
+        .chunks(4)
+        .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .collect();
     if words.len() % 2 == 1 {
         words.push(0);
     }
@@ -39,7 +51,11 @@ fn cs64(data: &[u8], digest: &[u8; 32]) -> (u32, u32) {
     let key_a = u32::from_le_bytes([digest[0], digest[1], digest[2], digest[3]]) | 1;
     let key_b = u32::from_le_bytes([digest[4], digest[5], digest[6], digest[7]]) | 1;
     let factors = [key_a.wrapping_mul(CS64_FACTOR), key_b.wrapping_mul(CS64_FACTOR)];
-    let mut terms: Vec<u32> = CS64.iter().enumerate().map(|(i, (c, _))| c.wrapping_mul(factors[i % 2])).collect();
+    let mut terms: Vec<u32> = CS64
+        .iter()
+        .enumerate()
+        .map(|(i, (c, _))| c.wrapping_mul(factors[i % 2]))
+        .collect();
     let mut offsets: Vec<u32> = CS64.iter().map(|(_, o)| *o).collect();
     let mut input = vec![0u8];
     input.extend_from_slice(data);
@@ -113,6 +129,9 @@ mod tests {
     #[test]
     fn digest_matches_edge_tts() {
         let d = drm_sha::digest(b"13377734400000000006A5AA1D4EAFF4E9FB37E23D68491D6F4");
-        assert_eq!(hex::encode(d), "d3fbbaddad1e147e5bc331e869144e7ed4588eb1bec11c04e3f87ed078efbf17");
+        assert_eq!(
+            hex::encode(d),
+            "d3fbbaddad1e147e5bc331e869144e7ed4588eb1bec11c04e3f87ed078efbf17"
+        );
     }
 }

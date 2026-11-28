@@ -38,12 +38,16 @@ pub fn settings_save(st: St, form: SettingsForm) -> Result<()> {
 
 #[tauri::command]
 pub async fn audio_devices() -> DeviceNames {
-    tauri::async_runtime::spawn_blocking(achaja_core::voice::devices::list).await.unwrap_or_default()
+    tauri::async_runtime::spawn_blocking(achaja_core::voice::devices::list)
+        .await
+        .unwrap_or_default()
 }
 
 #[tauri::command]
 pub async fn cast_discover() -> Vec<achaja_core::cast::Speaker> {
-    tauri::async_runtime::spawn_blocking(|| achaja_core::cast::discover(6)).await.unwrap_or_default()
+    tauri::async_runtime::spawn_blocking(|| achaja_core::cast::discover(6))
+        .await
+        .unwrap_or_default()
 }
 
 /// Tests one account of the form (an empty password = the saved one).
@@ -53,16 +57,36 @@ pub async fn mail_test(st: St<'_>, row: AccountForm) -> Result<Vec<(bool, String
         return Ok(vec![(false, "Podaj serwer i login.".into())]);
     }
     let raw = achaja_core::config::peek_raw(&st.paths);
-    let prev = raw["mail"]["accounts"].as_array().cloned().unwrap_or_default().into_iter().find(|a| format!("{}@{}", a["user"].as_str().unwrap_or(""), a["host"].as_str().unwrap_or("")) == row.key).unwrap_or(json!({}));
+    let prev = raw["mail"]["accounts"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .find(|a| {
+            format!(
+                "{}@{}",
+                a["user"].as_str().unwrap_or(""),
+                a["host"].as_str().unwrap_or("")
+            ) == row.key
+        })
+        .unwrap_or(json!({}));
     let mut acct = prev.clone();
-    for (k, v) in [("name", json!(row.name)), ("host", json!(row.host)), ("user", json!(row.user)), ("security", json!(row.security)), ("port", json!(row.port))] {
+    for (k, v) in [
+        ("name", json!(row.name)),
+        ("host", json!(row.host)),
+        ("user", json!(row.user)),
+        ("security", json!(row.security)),
+        ("port", json!(row.port)),
+    ] {
         acct[k] = v;
     }
     if !row.password.is_empty() {
         acct["password"] = json!(row.password);
     }
     let cfg = achaja_core::config::Config::new(json!({"language": raw["language"], "mail": {"accounts": [acct]}}));
-    let Some(a) = achaja_core::mail::accounts::accounts(&cfg, true).into_iter().next() else { return Ok(vec![(false, "Podaj serwer i login.".into())]) };
+    let Some(a) = achaja_core::mail::accounts::accounts(&cfg, true).into_iter().next() else {
+        return Ok(vec![(false, "Podaj serwer i login.".into())]);
+    };
     Ok(achaja_core::mail::test_account(&a).await)
 }
 
@@ -75,7 +99,9 @@ pub async fn ha_test(st: St<'_>, url: String, token: String) -> Result<(bool, St
 #[tauri::command]
 pub async fn phone_connectors(st: St<'_>, refresh: bool) -> Result<std::collections::BTreeMap<String, String>> {
     let paths = st.paths.clone();
-    tauri::async_runtime::spawn_blocking(move || achaja_core::connectors::probe(&paths, refresh).statuses()).await.map_err(|e| AppError::msg(e.to_string()))
+    tauri::async_runtime::spawn_blocking(move || achaja_core::connectors::probe(&paths, refresh).statuses())
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))
 }
 
 /// The phone alerts at a glance (the window's Today panel).

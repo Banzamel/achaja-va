@@ -16,7 +16,15 @@ fn file(paths: &Paths) -> std::path::PathBuf {
 }
 
 fn upper(s: &str) -> String {
-    s.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' }).collect()
+    s.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_uppercase()
+            } else {
+                '_'
+            }
+        })
+        .collect()
 }
 
 /// The environment variable of one secret: ACHAJA_MCP_JIRA_LOCAL_AUTHORIZATION.
@@ -26,11 +34,16 @@ pub fn var(server: &str, key: &str) -> String {
 
 /// "${VAR}" -> VAR, when the value is exactly a reference to one of our secrets.
 pub fn reference(value: &str) -> Option<&str> {
-    value.strip_prefix("${").and_then(|v| v.strip_suffix('}')).filter(|v| v.starts_with("ACHAJA_MCP_"))
+    value
+        .strip_prefix("${")
+        .and_then(|v| v.strip_suffix('}'))
+        .filter(|v| v.starts_with("ACHAJA_MCP_"))
 }
 
 pub fn has(paths: &Paths, var: &str) -> bool {
-    read_json::<Store>(&file(paths), Store::new()).get(var).is_some_and(|v| !v.is_empty())
+    read_json::<Store>(&file(paths), Store::new())
+        .get(var)
+        .is_some_and(|v| !v.is_empty())
 }
 
 pub fn set(paths: &Paths, var: &str, value: &str) -> Result<()> {
@@ -49,7 +62,10 @@ pub fn forget(paths: &Paths, server: &str) -> Result<()> {
 
 /// For the environment of the Claude sessions that read .mcp.json.
 pub fn env(paths: &Paths) -> Vec<(String, String)> {
-    read_json::<Store>(&file(paths), Store::new()).into_iter().filter(|(_, v)| !v.is_empty()).collect()
+    read_json::<Store>(&file(paths), Store::new())
+        .into_iter()
+        .filter(|(_, v)| !v.is_empty())
+        .collect()
 }
 
 #[cfg(test)]

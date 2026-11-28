@@ -30,7 +30,10 @@ fn request(url: &str) -> Result<tokio_tungstenite::tungstenite::handshake::clien
     let headers = [
         ("Pragma", "no-cache".to_string()),
         ("Cache-Control", "no-cache".to_string()),
-        ("Origin", "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold".to_string()),
+        (
+            "Origin",
+            "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold".to_string(),
+        ),
         ("User-Agent", protocol::user_agent()),
         ("Accept-Encoding", "gzip, deflate, br, zstd".to_string()),
         ("Accept-Language", "en-US,en;q=0.9".to_string()),
@@ -56,8 +59,12 @@ fn url() -> String {
 /// Remembers how far our clock is from the server's (from the Date of a refused handshake).
 fn adjust_skew(err: &WsError) -> bool {
     let WsError::Http(resp) = err else { return false };
-    let Some(date) = resp.headers().get("Date").and_then(|d| d.to_str().ok()) else { return false };
-    let Ok(server) = chrono::DateTime::parse_from_rfc2822(date) else { return false };
+    let Some(date) = resp.headers().get("Date").and_then(|d| d.to_str().ok()) else {
+        return false;
+    };
+    let Ok(server) = chrono::DateTime::parse_from_rfc2822(date) else {
+        return false;
+    };
     let skew = server.timestamp() - chrono::Utc::now().timestamp();
     CLOCK_SKEW.store(skew, Ordering::Relaxed);
     true
@@ -74,7 +81,9 @@ async fn synth_part(escaped: &str, voice: &str, rate: &str) -> Result<Vec<u8>> {
     };
     let stamp = protocol::date_string(now_corrected());
     let send = |m: String| Message::Text(m.into());
-    ws.send(send(protocol::speech_config(&stamp))).await.map_err(|e| AppError::Http(e.to_string()))?;
+    ws.send(send(protocol::speech_config(&stamp)))
+        .await
+        .map_err(|e| AppError::Http(e.to_string()))?;
     let body = protocol::ssml(voice, rate, escaped);
     ws.send(send(protocol::ssml_message(&connect_id(), &stamp, &body)))
         .await
@@ -98,7 +107,9 @@ async fn synth_part(escaped: &str, voice: &str, rate: &str) -> Result<Vec<u8>> {
     }
     let _ = ws.close(None).await;
     if audio.is_empty() {
-        return Err(AppError::Http("edge-tts: no audio received (check the voice name)".into()));
+        return Err(AppError::Http(
+            "edge-tts: no audio received (check the voice name)".into(),
+        ));
     }
     Ok(audio)
 }
@@ -111,7 +122,13 @@ pub async fn synthesize(text: &str, voice: &str, rate: &str) -> Result<Vec<u8>> 
         // a dropped connection is tried again; no audio means a wrong voice name, which stays wrong
         let part = part.as_str();
         let audio = retry::run(&retry::NETWORK, move || async move {
-            synth_part(part, voice, rate).await.map_err(|e| if e.to_string().contains("no audio") { Fail::Fatal(e) } else { Fail::Transient(e) })
+            synth_part(part, voice, rate).await.map_err(|e| {
+                if e.to_string().contains("no audio") {
+                    Fail::Fatal(e)
+                } else {
+                    Fail::Transient(e)
+                }
+            })
         })
         .await?;
         out.extend(audio);

@@ -8,7 +8,11 @@ export function DayBars({ days }: { days: StatDay[] }) {
   return (
     <div className="day-bars">
       {days.map((d, i) => (
-        <div key={d.date} className="day-bar" title={`${dayLabel(d.date)}: ${usdText(d.cost)} · ${tokensText(d.tokens)} · ×${d.count}`}>
+        <div
+          key={d.date}
+          className="day-bar"
+          title={`${dayLabel(d.date)}: ${usdText(d.cost)} · ${tokensText(d.tokens)} · ×${d.count}`}
+        >
           <div className="day-fill" style={{ height: `${heights[i]}%` }} />
           <span className="day-label">{(days.length - 1 - i) % 2 ? '' : dayLabel(d.date)}</span>
         </div>

@@ -26,9 +26,15 @@ pub fn dir(paths: &Paths) -> PathBuf {
 }
 
 fn safe(id: &str) -> Result<String> {
-    let s: String = id.trim().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
+    let s: String = id
+        .trim()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .collect();
     if s.is_empty() || s.len() > 80 {
-        return Err(AppError::msg("Podaj identyfikator strony (cyfry z adresu albo z wyniku wyszukiwania)."));
+        return Err(AppError::msg(
+            "Podaj identyfikator strony (cyfry z adresu albo z wyniku wyszukiwania).",
+        ));
     }
     Ok(s)
 }
@@ -47,9 +53,17 @@ pub fn render(n: &Note) -> String {
 pub fn parse(text: &str) -> Option<Note> {
     let rest = text.strip_prefix("---\n")?;
     let (head, body) = rest.split_once("\n---\n")?;
-    let mut n = Note { summary: body.trim().to_string(), ..Note::default() };
+    let mut n = Note {
+        summary: body.trim().to_string(),
+        ..Note::default()
+    };
     for line in head.lines() {
-        let Some((k, v)) = line.split_once(": ").or_else(|| line.strip_suffix(':').map(|k| (k, ""))) else { continue };
+        let Some((k, v)) = line
+            .split_once(": ")
+            .or_else(|| line.strip_suffix(':').map(|k| (k, "")))
+        else {
+            continue;
+        };
         let v = v.trim().to_string();
         match k {
             "id" => n.id = v,
@@ -59,7 +73,13 @@ pub fn parse(text: &str) -> Option<Note> {
             "version" => n.version = v,
             "saved_at" => n.saved_at = v.parse().unwrap_or(0.0),
             "checked_at" => n.checked_at = v.parse().unwrap_or(0.0),
-            "keywords" => n.keywords = v.split(',').map(|k| k.trim().to_string()).filter(|k| !k.is_empty()).collect(),
+            "keywords" => {
+                n.keywords = v
+                    .split(',')
+                    .map(|k| k.trim().to_string())
+                    .filter(|k| !k.is_empty())
+                    .collect()
+            }
             _ => {}
         }
     }
@@ -71,7 +91,9 @@ pub fn load(paths: &Paths, id: &str) -> Option<Note> {
 }
 
 pub fn all(paths: &Paths) -> Vec<Note> {
-    let Ok(entries) = std::fs::read_dir(dir(paths)) else { return Vec::new() };
+    let Ok(entries) = std::fs::read_dir(dir(paths)) else {
+        return Vec::new();
+    };
     let mut out: Vec<Note> = entries
         .filter_map(|e| e.ok())
         .filter(|e| e.path().extension().is_some_and(|x| x == "md"))
@@ -117,15 +139,36 @@ mod tests {
     fn round_trip_confirm_and_remove() {
         let dir = tempfile::tempdir().unwrap();
         let p = Paths::at(dir.path(), dir.path());
-        let n = Note { id: "12345".into(), title: "Wdrożenia na produkcję".into(), space: "DEV".into(), version: "7".into(), keywords: vec!["deploy".into(), "produkcja".into()], summary: "Wdrożenia w piątki do 14:00.\nZgoda leada.".into(), ..Note::default() };
+        let n = Note {
+            id: "12345".into(),
+            title: "Wdrożenia na produkcję".into(),
+            space: "DEV".into(),
+            version: "7".into(),
+            keywords: vec!["deploy".into(), "produkcja".into()],
+            summary: "Wdrożenia w piątki do 14:00.\nZgoda leada.".into(),
+            ..Note::default()
+        };
         save(&p, &n).unwrap();
         let back = load(&p, "12345").unwrap();
-        assert_eq!((back.title.as_str(), back.version.as_str(), back.keywords.len()), ("Wdrożenia na produkcję", "7", 2));
+        assert_eq!(
+            (back.title.as_str(), back.version.as_str(), back.keywords.len()),
+            ("Wdrożenia na produkcję", "7", 2)
+        );
         assert!(back.summary.contains("Zgoda leada."));
         assert_eq!(confirm(&p, "12345", "7").unwrap(), Some(true));
         assert_eq!(confirm(&p, "12345", "8").unwrap(), Some(false));
         assert_eq!(confirm(&p, "999", "1").unwrap(), None);
-        assert!(save(&p, &Note { id: "../x".into(), ..n.clone() }).is_ok(), "the id is cleaned, not a path");
+        assert!(
+            save(
+                &p,
+                &Note {
+                    id: "../x".into(),
+                    ..n.clone()
+                }
+            )
+            .is_ok(),
+            "the id is cleaned, not a path"
+        );
         assert!(dir.path().join("knowledge").join("x.md").exists());
         assert!(remove(&p, "12345").unwrap());
         assert_eq!(all(&p).len(), 1);

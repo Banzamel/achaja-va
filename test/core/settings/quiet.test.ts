@@ -3,7 +3,11 @@ import { invertRange, quietHours, rateKey, setQuietHours, validRange } from '../
 import type { SettingsForm } from '../../../src/core/settings/types';
 
 const form = (quiet: string, newsVoice: string) =>
-  ({ mail: { quiet_hours: quiet }, news: { voice_hours: newsVoice }, ha: { phone: { voice_hours: '08:00-22:00' } } }) as unknown as SettingsForm;
+  ({
+    mail: { quiet_hours: quiet },
+    news: { voice_hours: newsVoice },
+    ha: { phone: { voice_hours: '08:00-22:00' } },
+  }) as unknown as SettingsForm;
 
 describe('quiet hours', () => {
   it('inverts ranges across midnight', () => {
@@ -17,7 +21,11 @@ describe('quiet hours', () => {
     expect(quietHours(form('', '08:00-20:00'))).toBe('20:00-08:00');
     expect(quietHours(form('23:00-06:00', '08:00-20:00'))).toBe('23:00-06:00');
     const f = setQuietHours(form('', ''), '22:00-07:00');
-    expect([f.mail.quiet_hours, f.news.voice_hours, f.ha.phone.voice_hours]).toEqual(['22:00-07:00', '07:00-22:00', '07:00-22:00']);
+    expect([f.mail.quiet_hours, f.news.voice_hours, f.ha.phone.voice_hours]).toEqual([
+      '22:00-07:00',
+      '07:00-22:00',
+      '07:00-22:00',
+    ]);
     const off = setQuietHours(form('22:00-07:00', ''), '');
     expect([off.mail.quiet_hours, off.news.voice_hours]).toEqual(['', '']);
   });

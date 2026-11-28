@@ -21,12 +21,22 @@ static PATHS: OnceLock<Paths> = OnceLock::new();
 impl Paths {
     fn detect() -> Paths {
         let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("Achaja.exe"));
-        let install = exe.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
-        let data = std::env::var_os("ACHAJA_DATA").map(PathBuf::from).unwrap_or_else(|| install.join("data"));
+        let install = exe
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from("."));
+        let data = std::env::var_os("ACHAJA_DATA")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| install.join("data"));
         let resources = std::env::var_os("ACHAJA_RESOURCES")
             .map(PathBuf::from)
             .unwrap_or_else(|| install.join("resources"));
-        Paths { exe, install, data, resources }
+        Paths {
+            exe,
+            install,
+            data,
+            resources,
+        }
     }
 
     /// Tests and tools point everything at one folder.
@@ -73,7 +83,9 @@ impl Paths {
     /// resources\vosk\libvosk.dll, joined part by part (Windows' DLL search with
     /// LOAD_WITH_ALTERED_SEARCH_PATH fails on a "/" in the path).
     pub fn bundled(&self, rel: &str) -> PathBuf {
-        rel.split(['/', '\\']).filter(|p| !p.is_empty()).fold(self.resources.clone(), |acc, part| acc.join(part))
+        rel.split(['/', '\\'])
+            .filter(|p| !p.is_empty())
+            .fold(self.resources.clone(), |acc, part| acc.join(part))
     }
 }
 
@@ -90,8 +102,7 @@ pub fn set_paths(p: Paths) {
 /// Creates the data folders; the error names the folder that cannot be written.
 pub fn ensure_dirs(p: &Paths) -> std::io::Result<()> {
     for dir in [p.data.clone(), p.state(), p.agents(), p.models()] {
-        std::fs::create_dir_all(&dir)
-            .map_err(|e| std::io::Error::new(e.kind(), format!("{}: {e}", dir.display())))?;
+        std::fs::create_dir_all(&dir).map_err(|e| std::io::Error::new(e.kind(), format!("{}: {e}", dir.display())))?;
     }
     Ok(())
 }

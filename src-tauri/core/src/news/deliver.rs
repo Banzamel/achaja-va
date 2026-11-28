@@ -24,7 +24,11 @@ pub fn remember(st: &mut Value, alerts: &[Value]) {
 }
 
 fn summary(n: usize, lang: &str) -> Value {
-    let text = if lang == "pl" { format!("Jeszcze {n} nowości z pracy.") } else { format!("{n} more work updates.") };
+    let text = if lang == "pl" {
+        format!("Jeszcze {n} nowości z pracy.")
+    } else {
+        format!("{n} more work updates.")
+    };
     json!({"source": "news", "title": "Achaja", "text": text, "voice": text})
 }
 
@@ -37,24 +41,39 @@ pub async fn deliver(paths: &Paths, cfg: &Config, s: &Settings, alerts: Vec<Valu
         list.push(summary(alerts.len() - MAX_AT_ONCE, lang));
     }
     for a in &alerts {
-        let note = format!("{} — {}", a["title"].as_str().unwrap_or(""), a["text"].as_str().unwrap_or(""));
+        let note = format!(
+            "{} — {}",
+            a["title"].as_str().unwrap_or(""),
+            a["text"].as_str().unwrap_or("")
+        );
         crate::chat::append(paths, "note", &note);
     }
     for a in &list {
         super::toast::show(a);
     }
-    let speak_now = s.voice && (s.voice_hours.trim().is_empty() || crate::mail::watch::announce::inside(&s.voice_hours, chrono::Local::now().time())) && !crate::state::user_busy(paths);
+    let speak_now = s.voice
+        && (s.voice_hours.trim().is_empty()
+            || crate::mail::watch::announce::inside(&s.voice_hours, chrono::Local::now().time()))
+        && !crate::state::user_busy(paths);
     if speak_now {
-        let text = list.iter().filter_map(|a| a["voice"].as_str()).collect::<Vec<_>>().join(" ");
+        let text = list
+            .iter()
+            .filter_map(|a| a["voice"].as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
         crate::state::set_last_voice(paths, &text);
         crate::voice::speak::say(paths, &text);
     }
     let phone = crate::phone::settings(cfg);
     if s.phone && phone.enabled && !phone.service.is_empty() {
-        let phone_voice = phone.voice_hours.trim().is_empty() || crate::mail::watch::announce::inside(&phone.voice_hours, chrono::Local::now().time());
+        let phone_voice = phone.voice_hours.trim().is_empty()
+            || crate::mail::watch::announce::inside(&phone.voice_hours, chrono::Local::now().time());
         for a in &list {
             if let Err(e) = crate::phone::send(paths, a, &phone, phone_voice, true).await {
-                log(&format!("Home Assistant nie przyjal powiadomienia: {}", crate::text::truncate_chars(&e.to_string(), 200)));
+                log(&format!(
+                    "Home Assistant nie przyjal powiadomienia: {}",
+                    crate::text::truncate_chars(&e.to_string(), 200)
+                ));
                 break;
             }
         }

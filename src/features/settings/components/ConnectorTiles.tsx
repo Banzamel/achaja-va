@@ -42,16 +42,35 @@ export function ConnectorTiles({ data, onRefresh, onStatus }: Props) {
   return (
     <>
       {knownRows(data.inventory.servers, data.disabled).map((r) => (
-        <IntegrationTile key={r.key} icon={ICONS[r.key] ?? 'plug'} name={r.label} hint={t(`int.uses_${r.key}`)} state={r.state}>
+        <IntegrationTile
+          key={r.key}
+          icon={ICONS[r.key] ?? 'plug'}
+          name={r.label}
+          hint={t(`int.uses_${r.key}`)}
+          state={r.state}
+        >
           {r.state === 'ok' && r.server ? (
             <>
-              <Button variant="key" disabled={busy === r.server} onClick={() => void toggle(r.server ?? '', true)}>{t('int.switch_off')}</Button>
-              <Button variant="key" onClick={account} title={t('int.remove_account')} aria-label={t('int.remove_account')}>⋯</Button>
+              <Button variant="key" disabled={busy === r.server} onClick={() => void toggle(r.server ?? '', true)}>
+                {t('int.switch_off')}
+              </Button>
+              <Button
+                variant="key"
+                onClick={account}
+                title={t('int.remove_account')}
+                aria-label={t('int.remove_account')}
+              >
+                ⋯
+              </Button>
             </>
           ) : r.state === 'off' && r.server ? (
-            <Button variant="key" disabled={busy === r.server} onClick={() => void toggle(r.server ?? '', false)}>{t('int.switch_on')}</Button>
+            <Button variant="key" disabled={busy === r.server} onClick={() => void toggle(r.server ?? '', false)}>
+              {t('int.switch_on')}
+            </Button>
           ) : (
-            <Button variant="accent" onClick={account}>{t('int.connect')}</Button>
+            <Button variant="accent" onClick={account}>
+              {t('int.connect')}
+            </Button>
           )}
         </IntegrationTile>
       ))}

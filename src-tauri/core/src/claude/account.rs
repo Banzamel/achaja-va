@@ -30,7 +30,10 @@ pub struct UsageWindow {
 }
 
 fn credentials() -> Value {
-    read_value(&claude_home().join(".credentials.json")).get("claudeAiOauth").cloned().unwrap_or(Value::Null)
+    read_value(&claude_home().join(".credentials.json"))
+        .get("claudeAiOauth")
+        .cloned()
+        .unwrap_or(Value::Null)
 }
 
 /// "Max 5x", "Pro"... from the subscription type and the rate-limit tier.
@@ -44,7 +47,9 @@ pub fn plan_name(subscription: &str, tier: &str) -> String {
         "free" => "Free".into(),
         other => crate::text::cap(other),
     };
-    let times = regex::Regex::new(r"max_(\d+)x").ok().and_then(|r| r.captures(tier).map(|c| c[1].to_string()));
+    let times = regex::Regex::new(r"max_(\d+)x")
+        .ok()
+        .and_then(|r| r.captures(tier).map(|c| c[1].to_string()));
     match times {
         Some(n) if base == "Max" => format!("Max {n}x"),
         _ => base,
@@ -52,10 +57,17 @@ pub fn plan_name(subscription: &str, tier: &str) -> String {
 }
 
 pub fn account() -> Account {
-    let acct = read_value(&global_config()).get("oauthAccount").cloned().unwrap_or(Value::Null);
+    let acct = read_value(&global_config())
+        .get("oauthAccount")
+        .cloned()
+        .unwrap_or(Value::Null);
     let cred = credentials();
     let s = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-    let sub = if s(&cred, "subscriptionType").is_empty() { s(&acct, "subscriptionType") } else { s(&cred, "subscriptionType") };
+    let sub = if s(&cred, "subscriptionType").is_empty() {
+        s(&acct, "subscriptionType")
+    } else {
+        s(&cred, "subscriptionType")
+    };
     Account {
         email: s(&acct, "emailAddress"),
         name: s(&acct, "displayName"),
@@ -71,7 +83,9 @@ pub fn parse_usage(raw: &Value) -> Vec<UsageWindow> {
         .as_object()
         .map(|o| {
             o.iter()
-                .filter(|(k, v)| (k.starts_with("five_hour") || k.starts_with("seven_day")) && v["utilization"].is_number())
+                .filter(|(k, v)| {
+                    (k.starts_with("five_hour") || k.starts_with("seven_day")) && v["utilization"].is_number()
+                })
                 .map(|(k, v)| UsageWindow {
                     key: k.clone(),
                     percent: v["utilization"].as_f64().unwrap_or(0.0),
@@ -80,7 +94,15 @@ pub fn parse_usage(raw: &Value) -> Vec<UsageWindow> {
                 .collect()
         })
         .unwrap_or_default();
-    let order = |k: &str| if k == "five_hour" { 0 } else if k == "seven_day" { 1 } else { 2 };
+    let order = |k: &str| {
+        if k == "five_hour" {
+            0
+        } else if k == "seven_day" {
+            1
+        } else {
+            2
+        }
+    };
     windows.sort_by(|a, b| (order(&a.key), &a.key).cmp(&(order(&b.key), &b.key)));
     windows
 }
@@ -96,10 +118,14 @@ pub async fn usage(paths: &Paths, force: bool) -> Result<Vec<UsageWindow>> {
     let cred = credentials();
     let token = cred["accessToken"].as_str().unwrap_or("");
     if token.is_empty() {
-        return Err(AppError::msg("Brak zalogowanego konta claude.ai w Claude Code (uruchom claude i zaloguj sie)."));
+        return Err(AppError::msg(
+            "Brak zalogowanego konta claude.ai w Claude Code (uruchom claude i zaloguj sie).",
+        ));
     }
     if num(&cred, "expiresAt") > 0.0 && num(&cred, "expiresAt") / 1000.0 < now() {
-        return Err(AppError::msg("Token Claude Code wygasl - odswiezy sie przy najblizszym uzyciu claude."));
+        return Err(AppError::msg(
+            "Token Claude Code wygasl - odswiezy sie przy najblizszym uzyciu claude.",
+        ));
     }
     let resp = crate::runtime::http(15)?
         .get(USAGE_URL)
@@ -110,7 +136,10 @@ pub async fn usage(paths: &Paths, force: bool) -> Result<Vec<UsageWindow>> {
         .await
         .map_err(|e| AppError::msg(format!("Limity: brak polaczenia ({e}).")))?;
     if !resp.status().is_success() {
-        return Err(AppError::msg(format!("Limity: HTTP {} z api.anthropic.com.", resp.status().as_u16())));
+        return Err(AppError::msg(format!(
+            "Limity: HTTP {} z api.anthropic.com.",
+            resp.status().as_u16()
+        )));
     }
     let windows = parse_usage(&resp.json::<Value>().await?);
     let _ = write_json(&cache_file, &json!({ "at": now(), "windows": windows }));
@@ -133,7 +162,12 @@ mod tests {
     fn plan_and_usage() {
         assert_eq!(plan_name("max", "default_claude_max_5x"), "Max 5x");
         assert_eq!(plan_name("pro", ""), "Pro");
-        let w = parse_usage(&json!({"seven_day": {"utilization": 12.0}, "five_hour": {"utilization": 40.5, "resets_at": "x"}, "other": 1}));
-        assert_eq!(w.iter().map(|x| x.key.as_str()).collect::<Vec<_>>(), ["five_hour", "seven_day"]);
+        let w = parse_usage(
+            &json!({"seven_day": {"utilization": 12.0}, "five_hour": {"utilization": 40.5, "resets_at": "x"}, "other": 1}),
+        );
+        assert_eq!(
+            w.iter().map(|x| x.key.as_str()).collect::<Vec<_>>(),
+            ["five_hour", "seven_day"]
+        );
     }
 }

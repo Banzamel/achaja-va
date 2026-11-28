@@ -81,7 +81,10 @@ fn wait_turn(paths: &Paths) {
 
 fn release_turn(paths: &Paths) {
     let file = paths.state_file(TTS_PID);
-    if read_text(&file).map(|t| t.trim() == std::process::id().to_string()).unwrap_or(false) {
+    if read_text(&file)
+        .map(|t| t.trim() == std::process::id().to_string())
+        .unwrap_or(false)
+    {
         remove(&file);
     }
 }
@@ -95,9 +98,16 @@ pub fn play(paths: &Paths, cfg: &Config, mp3: &[u8], since: f64) -> Result<()> {
         match crate::cast::play(mp3, &out.cast_name, &out.host, &stop) {
             Ok(()) => return Ok(()),
             Err(e) => {
-                let _ = write_text(&paths.state_file(SPEAK_ERROR), &format!("{}: {e}", chrono::Local::now().format("%c")));
+                let _ = write_text(
+                    &paths.state_file(SPEAK_ERROR),
+                    &format!("{}: {e}", chrono::Local::now().format("%c")),
+                );
                 let (list, _) = super::outputs::outputs(cfg);
-                let local = list.iter().find(|o| o.kind == "local").map(|o| o.device.clone()).unwrap_or_default();
+                let local = list
+                    .iter()
+                    .find(|o| o.kind == "local")
+                    .map(|o| o.device.clone())
+                    .unwrap_or_default();
                 return super::playback::play_mp3(mp3, &local, &stop);
             }
         }
@@ -134,7 +144,10 @@ mod tests {
 
     #[test]
     fn cleans_markdown_and_links() {
-        assert_eq!(clean("**Gotowe** zobacz https://x.pl/a  `kod`", 100), "Gotowe zobacz link kod");
+        assert_eq!(
+            clean("**Gotowe** zobacz https://x.pl/a  `kod`", 100),
+            "Gotowe zobacz link kod"
+        );
         assert_eq!(clean("abcdef", 3), "abc");
     }
 }

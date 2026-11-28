@@ -24,8 +24,19 @@ fn background_pids(p: &Paths) -> Vec<u32> {
         pids.extend(map.values().filter_map(|r| r["pid"].as_u64()).map(|x| x as u32));
     }
     let mut files = vec![p.state_file("tts.pid")];
-    files.extend(std::fs::read_dir(p.state().join("jobs")).into_iter().flatten().flatten().map(|e| e.path()).filter(|f| f.extension().is_some_and(|e| e == "pid")));
-    pids.extend(files.iter().filter_map(|f| read_text(f).and_then(|t| t.trim().parse::<u32>().ok())));
+    files.extend(
+        std::fs::read_dir(p.state().join("jobs"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|f| f.extension().is_some_and(|e| e == "pid")),
+    );
+    pids.extend(
+        files
+            .iter()
+            .filter_map(|f| read_text(f).and_then(|t| t.trim().parse::<u32>().ok())),
+    );
     pids
 }
 

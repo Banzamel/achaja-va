@@ -1,15 +1,79 @@
 import { describe, expect, it } from 'vitest';
-import { finishAccount, matchDevice, newAccount, pages, phoneMode, portFor, resultsText, setPhoneMode, summaryLines } from '../../../src/core/settings/form';
+import {
+  finishAccount,
+  matchDevice,
+  newAccount,
+  pages,
+  phoneMode,
+  portFor,
+  resultsText,
+  setPhoneMode,
+  summaryLines,
+} from '../../../src/core/settings/form';
 import type { SettingsForm } from '../../../src/core/settings/types';
 
 const form = (): SettingsForm => ({
-  language: 'pl', model: 'sonnet', effort: 'low', theme: 'auto',
+  language: 'pl',
+  model: 'sonnet',
+  effort: 'low',
+  theme: 'auto',
   app: { update_check: true, update_install_on_quit: true, close_to_tray: true, show_console_on_prompt: false },
-  voice: { microphone: '', local_device: 'JBL', rate: '+15%', cast_enabled: true, cast_name: 'Kuchnia', cast_host: '10.0.0.5', default_cast: false },
+  voice: {
+    microphone: '',
+    local_device: 'JBL',
+    rate: '+15%',
+    cast_enabled: true,
+    cast_name: 'Kuchnia',
+    cast_host: '10.0.0.5',
+    default_cast: false,
+  },
   project_roots: ['C:\\projekty'],
-  ha: { enabled: false, url: '', token: '', has_token: false, phone: { enabled: false, notify_service: '', push: true, voice: true, silent_override: true, voice_hours: '', gmail: true, imap: true, calendar: false, calendar_minutes: 15 } },
-  mail: { enabled: true, important_hint: '', quiet_hours: '', delete_after_days: 7, important_senders: '', ignored_senders: '', digest_at: '', announce: [], accounts: [{ ...newAccount(), name: 'firma', user: 'a@b.pl', host: 'h' }] },
-  news: { enabled: false, jira: true, jira_minutes: 15, slack: true, slack_minutes: 5, slack_dm: true, slack_mentions: true, slack_channels: '', voice: false, phone: false, voice_hours: '08:00-20:00', work_hours: '07:00-19:00', work_days_only: true, morning: false, morning_at: '08:00' },
+  ha: {
+    enabled: false,
+    url: '',
+    token: '',
+    has_token: false,
+    phone: {
+      enabled: false,
+      notify_service: '',
+      push: true,
+      voice: true,
+      silent_override: true,
+      voice_hours: '',
+      gmail: true,
+      imap: true,
+      calendar: false,
+      calendar_minutes: 15,
+    },
+  },
+  mail: {
+    enabled: true,
+    important_hint: '',
+    quiet_hours: '',
+    delete_after_days: 7,
+    important_senders: '',
+    ignored_senders: '',
+    digest_at: '',
+    announce: [],
+    accounts: [{ ...newAccount(), name: 'firma', user: 'a@b.pl', host: 'h' }],
+  },
+  news: {
+    enabled: false,
+    jira: true,
+    jira_minutes: 15,
+    slack: true,
+    slack_minutes: 5,
+    slack_dm: true,
+    slack_mentions: true,
+    slack_channels: '',
+    voice: false,
+    phone: false,
+    voice_hours: '08:00-20:00',
+    work_hours: '07:00-19:00',
+    work_days_only: true,
+    morning: false,
+    morning_at: '08:00',
+  },
   look: { background: 'space', background_image: '', ui_scale: 'auto', fullscreen: true, quick_actions: [] },
   autostart: false,
   editing: false,
@@ -29,16 +93,40 @@ describe('settings form', () => {
 
   it('finishes accounts and picks ports', () => {
     expect(finishAccount(newAccount())).toBeNull();
-    expect(finishAccount({ ...newAccount(), host: 'h', user: 'u@x', password: 'p' })).toMatchObject({ name: 'u@x', has_password: true });
+    expect(finishAccount({ ...newAccount(), host: 'h', user: 'u@x', password: 'p' })).toMatchObject({
+      name: 'u@x',
+      has_password: true,
+    });
     expect(portFor('starttls')).toBe(143);
   });
 
   it('summarizes and matches devices', () => {
-    const lines = summaryLines(form(), { language: 'Język', model: 'Model', mic: 'mikrofon: {}', out: 'wyjście: {}', cast: 'głośnik: {}', roots: 'foldery: {}', accounts: 'konta: {}', mailOff: 'off', ha: 'HA: {}', off: 'wył.', systemDefault: '(domyślne)' }, 'polski');
+    const lines = summaryLines(
+      form(),
+      {
+        language: 'Język',
+        model: 'Model',
+        mic: 'mikrofon: {}',
+        out: 'wyjście: {}',
+        cast: 'głośnik: {}',
+        roots: 'foldery: {}',
+        accounts: 'konta: {}',
+        mailOff: 'off',
+        ha: 'HA: {}',
+        off: 'wył.',
+        systemDefault: '(domyślne)',
+      },
+      'polski',
+    );
     expect(lines).toContain('mikrofon: (domyślne)');
     expect(lines).toContain('głośnik: Kuchnia (10.0.0.5)');
     expect(lines).toContain('konta: firma');
     expect(matchDevice('jbl', ['Głośniki (Realtek)', 'Słuchawki (JBL TUNE510BT)'])).toBe('Słuchawki (JBL TUNE510BT)');
-    expect(resultsText([[true, 'ok'], [false, 'bad']])).toBe('✓ ok\n✗ bad');
+    expect(
+      resultsText([
+        [true, 'ok'],
+        [false, 'bad'],
+      ]),
+    ).toBe('✓ ok\n✗ bad');
   });
 });

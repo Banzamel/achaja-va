@@ -72,7 +72,12 @@ pub fn mcp_risky(name: &str) -> bool {
             .build()
             .ok()
     });
-    let safe = SAFE.get_or_init(|| RegexBuilder::new("draft|^get|^list|^search|^read|^query").case_insensitive(true).build().ok());
+    let safe = SAFE.get_or_init(|| {
+        RegexBuilder::new("draft|^get|^list|^search|^read|^query")
+            .case_insensitive(true)
+            .build()
+            .ok()
+    });
     risky.as_ref().is_some_and(|r| r.is_match(name)) && !safe.as_ref().is_some_and(|s| s.is_match(name))
 }
 
@@ -83,7 +88,10 @@ pub fn risky(tool: &str, input: &Value) -> Option<(String, &'static str)> {
         for rule in rules() {
             for m in rule.re.find_iter(command) {
                 let rest = command[m.end()..].lines().next().unwrap_or("");
-                let excused = rule.unless_after.and_then(|u| Regex::new(u).ok()).is_some_and(|u| u.is_match(rest));
+                let excused = rule
+                    .unless_after
+                    .and_then(|u| Regex::new(u).ok())
+                    .is_some_and(|u| u.is_match(rest));
                 if !excused {
                     return Some((rule.what.to_string(), rule.category));
                 }
@@ -127,7 +135,11 @@ pub fn decide(paths: &Paths, data: &Value, session: bool, job_allow: Option<&str
     if !session && job_allow.is_none() {
         return None;
     }
-    let input = if data["tool_input"].is_object() { data["tool_input"].clone() } else { json!({}) };
+    let input = if data["tool_input"].is_object() {
+        data["tool_input"].clone()
+    } else {
+        json!({})
+    };
     let (what, category) = risky(data["tool_name"].as_str().unwrap_or(""), &input)?;
     if let Some(allow) = job_allow {
         let allowed = allow.split(',').any(|a| a == category) && category != "system";
@@ -150,9 +162,18 @@ mod tests {
         assert_eq!(bash("Remove-Item -Recurse x"), Some("delete"));
         assert_eq!(bash(r#".\achaja.cmd mail reply 4 --text-file f.txt"#), Some("mail"));
         assert_eq!(bash(r#".\achaja.cmd mail reply 4 --text-file f.txt --draft"#), None);
-        assert_eq!(bash(r#"& "$env:ACHAJA_EXE" ha call cover open_cover '{}' --confirmed"#), Some("home"));
-        assert_eq!(bash("achaja plan add --job x --allow mail --daily 08:00"), Some("system"));
-        assert_eq!(bash(r#"python -m achaja.claude.data clean --days 30 --apply"#), Some("delete"));
+        assert_eq!(
+            bash(r#"& "$env:ACHAJA_EXE" ha call cover open_cover '{}' --confirmed"#),
+            Some("home")
+        );
+        assert_eq!(
+            bash("achaja plan add --job x --allow mail --daily 08:00"),
+            Some("system")
+        );
+        assert_eq!(
+            bash(r#"python -m achaja.claude.data clean --days 30 --apply"#),
+            Some("delete")
+        );
         assert_eq!(bash("achaja.cmd plan list"), None);
         assert_eq!(bash("Get-ChildItem"), None);
     }
@@ -167,10 +188,27 @@ mod tests {
     #[test]
     fn work_connectors_write_only_after_yes() {
         let a = "mcp__claude_ai_Atlassian_MCP__";
-        for write in ["createJiraIssue", "editJiraIssue", "transitionJiraIssue", "addOrEditJiraIssueComment", "createConfluenceContent", "updateConfluenceContent", "executeWrite", "executeDestructive"] {
+        for write in [
+            "createJiraIssue",
+            "editJiraIssue",
+            "transitionJiraIssue",
+            "addOrEditJiraIssueComment",
+            "createConfluenceContent",
+            "updateConfluenceContent",
+            "executeWrite",
+            "executeDestructive",
+        ] {
             assert!(risky(&format!("{a}{write}"), &json!({})).is_some(), "{write}");
         }
-        for read in ["getJiraIssue", "searchJiraIssuesUsingJql", "searchConfluence", "getConfluenceContent", "atlassianUserInfo", "getAccessibleAtlassianResources", "executeRead"] {
+        for read in [
+            "getJiraIssue",
+            "searchJiraIssuesUsingJql",
+            "searchConfluence",
+            "getConfluenceContent",
+            "atlassianUserInfo",
+            "getAccessibleAtlassianResources",
+            "executeRead",
+        ] {
             assert!(risky(&format!("{a}{read}"), &json!({})).is_none(), "{read}");
         }
         let s = "mcp__claude_ai_Slack__";
@@ -180,7 +218,10 @@ mod tests {
         assert!(risky(&format!("{s}slack_read_channel"), &json!({})).is_none());
         assert!(risky(&format!("{s}slack_search_public_and_private"), &json!({})).is_none());
         assert!(risky("mcp__claude_ai_Google_Calendar__respond_to_event", &json!({})).is_some());
-        assert!(risky(&format!("{s}slack_add_reaction"), &json!({})).is_some(), "a reaction is seen by others");
+        assert!(
+            risky(&format!("{s}slack_add_reaction"), &json!({})).is_some(),
+            "a reaction is seen by others"
+        );
     }
 
     #[test]

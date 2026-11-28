@@ -55,7 +55,10 @@ pub fn run(paths: &Paths, bridge: &Bridge, resume: bool) -> Result<&'static str>
     let cfg = config::load(paths)?;
     let model_dir = config::model_dir(paths, &cfg);
     if !model_dir.is_dir() {
-        return Err(AppError::msg(format!("Brak modelu mowy {} - pobierz go w ustawieniach (Ogolne).", model_dir.display())));
+        return Err(AppError::msg(format!(
+            "Brak modelu mowy {} - pobierz go w ustawieniach (Ogolne).",
+            model_dir.display()
+        )));
     }
     let vosk = Vosk::load(&crate::stt::library(paths))?;
     let model = Model::new(&vosk, &model_dir)?;
@@ -82,8 +85,15 @@ pub fn run(paths: &Paths, bridge: &Bridge, resume: bool) -> Result<&'static str>
         replies_text = vec![default_reply.to_string()];
     }
     let clips = replies::prepare(paths, &cfg, bridge.sender(), replies_text.clone());
-    let (end_match, end_stable) = (cfg.f64_or("wake.end_match", 0.7), cfg.f64_or("wake.end_stable_seconds", 0.6));
-    let (wake_conf, isolated, debug) = (cfg.f64_or("wake.wake_confidence", 0.8), cfg.bool_or("wake.wake_isolated", true), cfg.bool_or("wake.debug", true));
+    let (end_match, end_stable) = (
+        cfg.f64_or("wake.end_match", 0.7),
+        cfg.f64_or("wake.end_stable_seconds", 0.6),
+    );
+    let (wake_conf, isolated, debug) = (
+        cfg.f64_or("wake.wake_confidence", 0.8),
+        cfg.bool_or("wake.wake_isolated", true),
+        cfg.bool_or("wake.debug", true),
+    );
     let mut ctl = Ctl::new(paths, cfg.clone(), bridge, pid);
     let mut timers = Timers::new();
     let (mut partial_text, mut partial_since, mut mic_retry, mut shown) = (String::new(), 0.0, 0.0, String::new());
@@ -124,7 +134,11 @@ pub fn run(paths: &Paths, bridge: &Bridge, resume: bool) -> Result<&'static str>
         for req in bridge.take_requests() {
             handle(&mut ctl, req);
         }
-        let label = if ctl.mode == Mode::Recording { "recording" } else { "idle" };
+        let label = if ctl.mode == Mode::Recording {
+            "recording"
+        } else {
+            "idle"
+        };
         if label != shown {
             shown = label.to_string();
             bridge.set_state(label);
@@ -141,8 +155,23 @@ pub fn run(paths: &Paths, bridge: &Bridge, resume: bool) -> Result<&'static str>
             }
             let result = json(&wake_rec.result());
             if debug && !result["text"].as_str().unwrap_or("").is_empty() {
-                let confs: Vec<String> = result["result"].as_array().into_iter().flatten().map(|w| format!("{}:{:.2}", w["word"].as_str().unwrap_or(""), w["conf"].as_f64().unwrap_or(0.0))).collect();
-                bridge.log(&format!("  czuwanie: {}  ({})", result["text"].as_str().unwrap_or(""), confs.join(" ")));
+                let confs: Vec<String> = result["result"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|w| {
+                        format!(
+                            "{}:{:.2}",
+                            w["word"].as_str().unwrap_or(""),
+                            w["conf"].as_f64().unwrap_or(0.0)
+                        )
+                    })
+                    .collect();
+                bridge.log(&format!(
+                    "  czuwanie: {}  ({})",
+                    result["text"].as_str().unwrap_or(""),
+                    confs.join(" ")
+                ));
             }
             if wake_heard(&result, &wake, wake_conf, isolated) {
                 crate::voice::speak::request_stop(paths);
@@ -161,7 +190,11 @@ pub fn run(paths: &Paths, bridge: &Bridge, resume: bool) -> Result<&'static str>
         }
         let t = now();
         let text = if !free_rec.accept(&chunk) {
-            let partial = json(&free_rec.partial())["partial"].as_str().unwrap_or("").trim().to_string();
+            let partial = json(&free_rec.partial())["partial"]
+                .as_str()
+                .unwrap_or("")
+                .trim()
+                .to_string();
             if partial != partial_text {
                 partial_text = partial.clone();
                 partial_since = t;
@@ -177,7 +210,11 @@ pub fn run(paths: &Paths, bridge: &Bridge, resume: bool) -> Result<&'static str>
             free_rec.reset();
             partial
         } else {
-            json(&free_rec.result())["text"].as_str().unwrap_or("").trim().to_string()
+            json(&free_rec.result())["text"]
+                .as_str()
+                .unwrap_or("")
+                .trim()
+                .to_string()
         };
         partial_text.clear();
         if text.is_empty() {

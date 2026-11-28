@@ -20,7 +20,8 @@ pub fn user_agent() -> String {
 
 /// JavaScript-style date the service expects in X-Timestamp.
 pub fn date_string(now: chrono::DateTime<chrono::Utc>) -> String {
-    now.format("%a %b %d %Y %H:%M:%S GMT+0000 (Coordinated Universal Time)").to_string()
+    now.format("%a %b %d %Y %H:%M:%S GMT+0000 (Coordinated Universal Time)")
+        .to_string()
 }
 
 pub fn speech_config(timestamp: &str) -> String {
@@ -52,7 +53,9 @@ pub fn prepare_text(text: &str) -> String {
             _ => c,
         })
         .collect();
-    html_escape::encode_text(&cleaned).replace('\'', "&apos;").replace('"', "&quot;")
+    html_escape::encode_text(&cleaned)
+        .replace('\'', "&apos;")
+        .replace('"', "&quot;")
 }
 
 /// Splits escaped text into pieces of at most `limit` bytes, at a space or newline when there is

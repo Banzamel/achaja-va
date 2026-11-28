@@ -43,11 +43,17 @@ pub struct Issue {
 /// The start of the one quiet-hours range: mail.quiet_hours, or the end of news.voice_hours.
 pub fn quiet_from(cfg: &Config) -> String {
     let quiet = cfg.str_or("mail.quiet_hours", "");
-    if let Some((from, _)) = quiet.split_once('-').filter(|(a, b)| !a.trim().is_empty() && !b.trim().is_empty()) {
+    if let Some((from, _)) = quiet
+        .split_once('-')
+        .filter(|(a, b)| !a.trim().is_empty() && !b.trim().is_empty())
+    {
         return from.trim().to_string();
     }
     let speak = cfg.str_or("news.voice_hours", "");
-    speak.split_once('-').map(|(_, to)| to.trim().to_string()).unwrap_or_default()
+    speak
+        .split_once('-')
+        .map(|(_, to)| to.trim().to_string())
+        .unwrap_or_default()
 }
 
 pub fn from(cfg: &Config, st: &Value) -> Overview {
@@ -59,7 +65,12 @@ pub fn from(cfg: &Config, st: &Value) -> Overview {
         .unwrap_or_default()
         .iter()
         .take(5)
-        .map(|a| Recent { source: s(&a["source"]), title: s(&a["title"]), text: s(&a["text"]), at: a["at"].as_f64().unwrap_or(0.0) })
+        .map(|a| Recent {
+            source: s(&a["source"]),
+            title: s(&a["title"]),
+            text: s(&a["text"]),
+            at: a["at"].as_f64().unwrap_or(0.0),
+        })
         .collect();
     Overview {
         enabled: f.enabled,
@@ -72,7 +83,18 @@ pub fn from(cfg: &Config, st: &Value) -> Overview {
         last_check: st["last_check"].as_f64().unwrap_or(0.0),
         recent,
         quiet_from: quiet_from(cfg),
-        open_issues: st["jira_open"].as_array().cloned().unwrap_or_default().iter().take(6).map(|i| Issue { key: s(&i["key"]), title: s(&i["title"]), due: s(&i["due"]) }).collect(),
+        open_issues: st["jira_open"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .take(6)
+            .map(|i| Issue {
+                key: s(&i["key"]),
+                title: s(&i["title"]),
+                due: s(&i["due"]),
+            })
+            .collect(),
     }
 }
 
@@ -88,7 +110,10 @@ mod tests {
     #[test]
     fn reads_settings_and_state() {
         let cfg = Config::new(json!({"news": {"enabled": true, "morning": true}}));
-        let o = from(&cfg, &json!({"jira": {"status": "connected"}, "recent": [{"source": "slack", "title": "Slack: Marek", "text": "x", "at": 5.0}]}));
+        let o = from(
+            &cfg,
+            &json!({"jira": {"status": "connected"}, "recent": [{"source": "slack", "title": "Slack: Marek", "text": "x", "at": 5.0}]}),
+        );
         assert!(o.enabled && o.jira && o.slack && o.morning);
         assert_eq!((o.jira_status.as_str(), o.slack_status.as_str()), ("connected", ""));
         assert_eq!(o.recent[0].title, "Slack: Marek");

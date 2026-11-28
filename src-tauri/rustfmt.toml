@@ -1,0 +1,3 @@
+# Layout is the formatter's job (`npm run fmt`), never packed by hand.
+edition = "2021"
+max_width = 120

@@ -9,7 +9,8 @@ program in `resources/claude/` (CLAUDE.md, skills, the hooks template, the confi
 
 The same rules in all of the owner's apps.
 
-1. **File size:** aim for at most 150 lines, hard limit 200. Language files, JSON and data are exempt.
+1. **File size:** aim for at most 200 lines, hard limit 300. Past that, split by responsibility,
+   not by line count. Language files, JSON and data are exempt.
 2. **One responsibility per file.** One React component per file. A file is named after its main
    export: `PascalCase.tsx` for components and classes, `camelCase.ts` for modules.
 3. **Folders:**
@@ -46,6 +47,31 @@ The same rules in all of the owner's apps.
    behind `cfg(windows)` with a stub for other systems.
 10. Code and comments in **English**; comments explain **why**. User-facing texts of the session
     tools (`Achaja.exe <command>`) stay Polish as before; the window is translated (pl/en).
+
+## Writing code for people
+
+Code is read far more often than it is written; write it for the next person, not the compiler.
+
+1. **Formatting belongs to the formatters**, never packed by hand: Prettier for TS/TSX/CSS
+   (`npm run format`, `.prettierrc.json`), rustfmt for Rust (`npm run fmt`, `src-tauri/rustfmt.toml`),
+   both at 120 columns. Run them before every commit. Leave a blank line between steps of a function.
+2. **Names are short whole words** from the domain: `paths`, `config`, `plan`, `event`, `mail`. Not
+   single letters (`p`, `s`, `d`), not abbreviations (`cfg`, `svc`, `idx`, `msg`), not phrases
+   (`currentlySelectedProjectName`). Exceptions everyone knows: `i`/`j` for indexes, `x` in a
+   one-line lambda, `t` for the translator, `e` for an event or error in a one-line handler, `id`,
+   `url`, `ms`.
+3. **Functions are verbs, data are nouns, booleans read as yes/no** (`working`, `muted`, `hasMic`).
+   Names follow the language: `camelCase` / `PascalCase` in TS, `snake_case` in Rust.
+4. **Short functions with one job**: aim for at most 40 lines. Return early instead of nesting;
+   no more than three levels of indentation inside a function body.
+5. **One idea per line.** No nested ternaries; a long condition or calculation gets a named
+   variable or a small function. JSX branches longer than a few lines become their own component.
+6. **No magic numbers or strings**: name them as constants (`const MINUTE_MS = 60_000`).
+7. **Domain first:** code lives next to the domain it serves (`core/<domain>`, `features/<feature>`,
+   Rust `achaja-core/<area>`), and its files and types use that domain's words, the same ones the
+   user sees.
+8. **Comments explain why**, not what the next line does. Every file opens with one to three
+   lines on what it is for.
 
 ## How it fits together
 

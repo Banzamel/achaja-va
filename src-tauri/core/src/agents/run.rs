@@ -34,15 +34,34 @@ impl Log {
 pub fn run(paths: &Paths, cfg: &Config, name: &str, folder: &PathBuf, prompt: &str, new: bool) -> Result<i32> {
     let dir = paths.agents();
     let mut running = read_map(&dir.join("running.json"));
-    if let Some(pid) = running.get(name).and_then(|r| r["pid"].as_u64()).filter(|p| pid_alive(*p as u32)) {
-        return Err(AppError::msg(format!("Agent projektu {name} juz pracuje (PID {pid}). Poczekaj na wynik albo uzyj: achaja.cmd agent stop {name}")));
+    if let Some(pid) = running
+        .get(name)
+        .and_then(|r| r["pid"].as_u64())
+        .filter(|p| pid_alive(*p as u32))
+    {
+        return Err(AppError::msg(format!(
+            "Agent projektu {name} juz pracuje (PID {pid}). Poczekaj na wynik albo uzyj: achaja.cmd agent stop {name}"
+        )));
     }
     let claude = find_claude().ok_or_else(|| AppError::msg("Nie znaleziono 'claude' w PATH."))?;
     let mut sessions = read_map(&dir.join("sessions.json"));
     let mut cmd = claude_command(&claude);
-    cmd.args(["-p", "--output-format", "stream-json", "--verbose", "--permission-mode", &cfg.str_or("agents.permission_mode", "auto")]);
-    cmd.args(["--append-system-prompt", &AGENT_PROMPT.replace("{name}", name), "--settings", &protected_settings(paths)]);
-    cmd.args(super::args::reach_args(cfg, name)).envs(super::args::ENV.iter().copied());
+    cmd.args([
+        "-p",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--permission-mode",
+        &cfg.str_or("agents.permission_mode", "auto"),
+    ]);
+    cmd.args([
+        "--append-system-prompt",
+        &AGENT_PROMPT.replace("{name}", name),
+        "--settings",
+        &protected_settings(paths),
+    ]);
+    cmd.args(super::args::reach_args(cfg, name))
+        .envs(super::args::ENV.iter().copied());
     // a spending limit at API prices (0 = none: a coding agent may need a long run)
     let budget = cfg.f64_or("agents.max_budget_usd", 0.0);
     if budget > 0.0 {
@@ -56,12 +75,21 @@ pub fn run(paths: &Paths, cfg: &Config, name: &str, folder: &PathBuf, prompt: &s
     let mut log = Log(std::fs::File::create(&log_path)?);
     log.line(&format!("=== Agent projektu {name} ({}) ===", folder.display()));
     let mode = if resumed { "kontynuacja rozmowy" } else { "nowa rozmowa" };
-    log.line(&format!("Start: {}  |  {mode}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")));
+    log.line(&format!(
+        "Start: {}  |  {mode}",
+        chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+    ));
     log.line(&format!("Zlecenie: {prompt}\n"));
-    cmd.current_dir(folder).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    cmd.current_dir(folder)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     let mut child = cmd.spawn()?;
     let pid = child.id();
-    running.insert(name.to_string(), json!({"pid": pid, "started": now(), "prompt": crate::text::truncate_chars(prompt, 300)}));
+    running.insert(
+        name.to_string(),
+        json!({"pid": pid, "started": now(), "prompt": crate::text::truncate_chars(prompt, 300)}),
+    );
     write_map(&dir.join("running.json"), &running);
     if let Some(mut stdin) = child.stdin.take() {
         stdin.write_all(prompt.as_bytes())?;
@@ -101,7 +129,11 @@ pub fn run(paths: &Paths, cfg: &Config, name: &str, folder: &PathBuf, prompt: &s
     }
     let status = child.wait()?;
     if let Some(err) = stderr {
-        for line in BufReader::new(err).lines().map_while(std::result::Result::ok).filter(|l| !l.trim().is_empty()) {
+        for line in BufReader::new(err)
+            .lines()
+            .map_while(std::result::Result::ok)
+            .filter(|l| !l.trim().is_empty())
+        {
             log.line(&format!("  {line}"));
         }
     }
@@ -115,10 +147,17 @@ pub fn run(paths: &Paths, cfg: &Config, name: &str, folder: &PathBuf, prompt: &s
                 (hang / 60.0).round(),
                 log_path.display()
             );
-            let _ = write_text(&dir.join(format!("{name}-last.md")), &format!("# Wynik agenta projektu {name}\n\n{t}\n"));
+            let _ = write_text(
+                &dir.join(format!("{name}-last.md")),
+                &format!("# Wynik agenta projektu {name}\n\n{t}\n"),
+            );
             t
         } else {
-            format!("Agent projektu {name} zakonczyl sie bez wyniku (kod {}). Log: {}", status.code().unwrap_or(-1), log_path.display())
+            format!(
+                "Agent projektu {name} zakonczyl sie bez wyniku (kod {}). Log: {}",
+                status.code().unwrap_or(-1),
+                log_path.display()
+            )
         };
         log.line(&text);
         log.line("=== KONIEC ===");
@@ -129,7 +168,10 @@ pub fn run(paths: &Paths, cfg: &Config, name: &str, folder: &PathBuf, prompt: &s
         sessions.insert(name.to_string(), json!(sid));
         write_map(&dir.join("sessions.json"), &sessions);
     }
-    crate::tokens::ledger::append(paths, &crate::tokens::ledger::Entry::from_result("agent", name, &result, ""));
+    crate::tokens::ledger::append(
+        paths,
+        &crate::tokens::ledger::Entry::from_result("agent", name, &result, ""),
+    );
     let text = report(name, &result);
     write_text(&dir.join(format!("{name}-last.md")), &text)?;
     log.line(&format!("\n{text}"));

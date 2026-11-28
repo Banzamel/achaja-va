@@ -43,7 +43,10 @@ fn local_file(paths: &Paths) -> std::path::PathBuf {
 }
 
 fn names(v: &Value, key: &str) -> Vec<String> {
-    v[key].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default()
+    v[key]
+        .as_array()
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+        .unwrap_or_default()
 }
 
 fn pairs(paths: &Paths, v: &Value) -> Vec<Pair> {
@@ -52,8 +55,18 @@ fn pairs(paths: &Paths, v: &Value) -> Vec<Pair> {
         .map(|(key, val)| {
             let val = val.as_str().unwrap_or("").to_string();
             match secrets::reference(&val) {
-                Some(var) => Pair { has_value: secrets::has(paths, var), key, value: String::new(), secret: true },
-                None => Pair { key, value: val, secret: false, has_value: false },
+                Some(var) => Pair {
+                    has_value: secrets::has(paths, var),
+                    key,
+                    value: String::new(),
+                    secret: true,
+                },
+                None => Pair {
+                    key,
+                    value: val,
+                    secret: false,
+                    has_value: false,
+                },
             }
         })
         .collect()
@@ -61,16 +74,37 @@ fn pairs(paths: &Paths, v: &Value) -> Vec<Pair> {
 
 pub fn list(paths: &Paths) -> Vec<LocalServer> {
     let local = read_value(&local_file(paths));
-    let (on, off) = (names(&local, "enabledMcpjsonServers"), names(&local, "disabledMcpjsonServers"));
+    let (on, off) = (
+        names(&local, "enabledMcpjsonServers"),
+        names(&local, "disabledMcpjsonServers"),
+    );
     let all = local["enableAllProjectMcpServers"].as_bool().unwrap_or(false);
     servers(&read_value(&paths.mcp()))
         .into_iter()
         .map(|(name, s)| {
             let str_of = |k: &str| s[k].as_str().unwrap_or("").to_string();
-            let kind = Some(str_of("type")).filter(|t| !t.is_empty()).unwrap_or_else(|| if s["command"].is_string() { "stdio".into() } else { "http".into() });
-            let args = s["args"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
+            let kind = Some(str_of("type")).filter(|t| !t.is_empty()).unwrap_or_else(|| {
+                if s["command"].is_string() {
+                    "stdio".into()
+                } else {
+                    "http".into()
+                }
+            });
+            let args = s["args"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+                .unwrap_or_default();
             let enabled = !off.contains(&name) && (all || on.contains(&name));
-            LocalServer { kind, url: str_of("url"), command: str_of("command"), args, headers: pairs(paths, &s["headers"]), env: pairs(paths, &s["env"]), enabled, name }
+            LocalServer {
+                kind,
+                url: str_of("url"),
+                command: str_of("command"),
+                args,
+                headers: pairs(paths, &s["headers"]),
+                env: pairs(paths, &s["env"]),
+                enabled,
+                name,
+            }
         })
         .collect()
 }
@@ -102,7 +136,10 @@ fn write_switch(paths: &Paths, name: &str, enabled: Option<bool>) -> Result<()> 
     if !local.is_object() {
         local = json!({});
     }
-    for (key, keep) in [("enabledMcpjsonServers", enabled == Some(true)), ("disabledMcpjsonServers", enabled == Some(false))] {
+    for (key, keep) in [
+        ("enabledMcpjsonServers", enabled == Some(true)),
+        ("disabledMcpjsonServers", enabled == Some(false)),
+    ] {
         let mut list = names(&local, key);
         list.retain(|n| n != name);
         if keep {
@@ -122,7 +159,10 @@ pub fn save(paths: &Paths, s: &LocalServer, old: Option<&str>) -> Result<()> {
     }
     let mut mcp = read_value(&paths.mcp());
     let mut all = servers(&mcp);
-    let previous = old.filter(|o| *o != name).and_then(|o| all.remove(o)).or_else(|| all.get(name).cloned());
+    let previous = old
+        .filter(|o| *o != name)
+        .and_then(|o| all.remove(o))
+        .or_else(|| all.get(name).cloned());
     let mut entry = previous.and_then(|v| v.as_object().cloned()).unwrap_or_default();
     for k in ["type", "url", "headers", "command", "args", "env"] {
         entry.remove(k);
@@ -133,7 +173,15 @@ pub fn save(paths: &Paths, s: &LocalServer, old: Option<&str>) -> Result<()> {
         }
         entry.insert("type".into(), json!("stdio"));
         entry.insert("command".into(), json!(s.command.trim()));
-        entry.insert("args".into(), json!(s.args.iter().map(|a| a.trim()).filter(|a| !a.is_empty()).collect::<Vec<_>>()));
+        entry.insert(
+            "args".into(),
+            json!(s
+                .args
+                .iter()
+                .map(|a| a.trim())
+                .filter(|a| !a.is_empty())
+                .collect::<Vec<_>>()),
+        );
         entry.insert("env".into(), store_pairs(paths, name, &s.env)?);
     } else {
         if !s.url.trim().starts_with("http") {

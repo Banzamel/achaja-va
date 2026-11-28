@@ -20,11 +20,17 @@ pub fn trim_silence(clip: &Clip, threshold: f32) -> Clip {
         .filter(|(_, frame)| frame.iter().any(|s| s.abs() > threshold))
         .map(|(i, _)| i)
         .collect();
-    let (Some(first), Some(last)) = (loud.first(), loud.last()) else { return clip.clone() };
+    let (Some(first), Some(last)) = (loud.first(), loud.last()) else {
+        return clip.clone();
+    };
     let frames = clip.samples.len() / ch;
     let start = first.saturating_sub((0.03 * clip.rate as f32) as usize);
     let end = (last + (0.1 * clip.rate as f32) as usize).min(frames);
-    Clip { channels: clip.channels, rate: clip.rate, samples: clip.samples[start * ch..end * ch].to_vec() }
+    Clip {
+        channels: clip.channels,
+        rate: clip.rate,
+        samples: clip.samples[start * ch..end * ch].to_vec(),
+    }
 }
 
 /// Converts interleaved samples of any rate and channel count to 16 kHz mono i16.
@@ -38,7 +44,10 @@ pub struct Resampler {
 impl Resampler {
     pub fn process(&mut self, input: &[f32], channels: u16, rate: u32) -> Vec<i16> {
         let ch = usize::from(channels.max(1));
-        let mono: Vec<f32> = input.chunks(ch).map(|f| f.iter().sum::<f32>() / f.len() as f32).collect();
+        let mono: Vec<f32> = input
+            .chunks(ch)
+            .map(|f| f.iter().sum::<f32>() / f.len() as f32)
+            .collect();
         if mono.is_empty() {
             return Vec::new();
         }
@@ -69,7 +78,14 @@ mod tests {
         let mut samples = vec![0.0f32; 1000];
         samples.extend(vec![0.5f32; 100]);
         samples.extend(vec![0.0f32; 5000]);
-        let clip = trim_silence(&Clip { channels: 1, rate: 1000, samples }, 0.01);
+        let clip = trim_silence(
+            &Clip {
+                channels: 1,
+                rate: 1000,
+                samples,
+            },
+            0.01,
+        );
         assert_eq!(clip.samples.len(), 30 + 100 + 99);
     }
 

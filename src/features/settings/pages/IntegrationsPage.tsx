@@ -38,24 +38,65 @@ export function IntegrationsPage() {
     <div className="set-page wide">
       <div className="int-bar">
         <span className="grow muted">{status || error || (busy ? t('int.loading') : t('int.claude_ai_hint'))}</span>
-        {status === t('int.restart_needed') ? <Button variant="accent" onClick={restart}>{t('int.restart')}</Button> : null}
-        <Button variant="key" onClick={refresh} disabled={busy}>{t('btn.refresh')}</Button>
+        {status === t('int.restart_needed') ? (
+          <Button variant="accent" onClick={restart}>
+            {t('int.restart')}
+          </Button>
+        ) : null}
+        <Button variant="key" onClick={refresh} disabled={busy}>
+          {t('btn.refresh')}
+        </Button>
       </div>
       <div className="int-grid">
         {data ? <ConnectorTiles data={data} onRefresh={refresh} onStatus={setStatus} /> : null}
-        <IntegrationTile icon="mail" name={t('con.mail')} hint={t('con.mail_sort_hint')} state={accounts ? 'ok' : 'absent'} stateText={accounts ? t('int.accounts', { count: accounts }) : undefined}>
-          <Button variant={accounts ? 'key' : 'accent'} onClick={() => setDetail('mail')}>{accounts ? t('int.manage') : t('set.add')}</Button>
+        <IntegrationTile
+          icon="mail"
+          name={t('con.mail')}
+          hint={t('con.mail_sort_hint')}
+          state={accounts ? 'ok' : 'absent'}
+          stateText={accounts ? t('int.accounts', { count: accounts }) : undefined}
+        >
+          <Button variant={accounts ? 'key' : 'accent'} onClick={() => setDetail('mail')}>
+            {accounts ? t('int.manage') : t('set.add')}
+          </Button>
         </IntegrationTile>
-        <IntegrationTile icon="home" name="Home Assistant" hint={t('int.uses_ha')} state={ha ? 'ok' : form.ha.enabled ? 'auth' : 'absent'}>
-          <Button variant={ha ? 'key' : 'accent'} onClick={() => setDetail('ha')}>{ha ? t('int.manage') : t('int.connect')}</Button>
+        <IntegrationTile
+          icon="home"
+          name="Home Assistant"
+          hint={t('int.uses_ha')}
+          state={ha ? 'ok' : form.ha.enabled ? 'auth' : 'absent'}
+        >
+          <Button variant={ha ? 'key' : 'accent'} onClick={() => setDetail('ha')}>
+            {ha ? t('int.manage') : t('int.connect')}
+          </Button>
         </IntegrationTile>
-        <IntegrationTile icon="plug" name={t('int.local')} hint={t('int.uses_mcp')} state={own.length ? 'ok' : 'absent'} stateText={own.length ? t('int.servers', { count: own.length }) : t('int.none')}>
-          <Button variant="key" onClick={() => setDetail('mcp')}>{own.length ? t('int.manage') : t('int.add')}</Button>
+        <IntegrationTile
+          icon="plug"
+          name={t('int.local')}
+          hint={t('int.uses_mcp')}
+          state={own.length ? 'ok' : 'absent'}
+          stateText={own.length ? t('int.servers', { count: own.length }) : t('int.none')}
+        >
+          <Button variant="key" onClick={() => setDetail('mcp')}>
+            {own.length ? t('int.manage') : t('int.add')}
+          </Button>
         </IntegrationTile>
       </div>
-      {detail === 'mail' ? <SetDialog title={t('con.mail')} onClose={close}><MailAccounts /></SetDialog> : null}
-      {detail === 'ha' ? <SetDialog title="Home Assistant" onClose={close}><HomeAssistant /></SetDialog> : null}
-      {detail === 'mcp' && data ? <SetDialog title={t('int.local')} onClose={close}><LocalServers data={data} onChanged={refresh} onStatus={setStatus} /></SetDialog> : null}
+      {detail === 'mail' ? (
+        <SetDialog title={t('con.mail')} onClose={close}>
+          <MailAccounts />
+        </SetDialog>
+      ) : null}
+      {detail === 'ha' ? (
+        <SetDialog title="Home Assistant" onClose={close}>
+          <HomeAssistant />
+        </SetDialog>
+      ) : null}
+      {detail === 'mcp' && data ? (
+        <SetDialog title={t('int.local')} onClose={close}>
+          <LocalServers data={data} onChanged={refresh} onStatus={setStatus} />
+        </SetDialog>
+      ) : null}
     </div>
   );
 }
