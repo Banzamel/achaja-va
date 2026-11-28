@@ -12,7 +12,6 @@ use crate::paths::Paths;
 pub struct AppFlags {
     pub update_check: bool,
     pub update_install_on_quit: bool,
-    pub close_to_tray: bool,
     pub show_console_on_prompt: bool,
 }
 
@@ -219,7 +218,6 @@ pub fn load(paths: &Paths, raw: &Value, editing: bool) -> SettingsForm {
         app: AppFlags {
             update_check: flag("update_check"),
             update_install_on_quit: flag("update_install_on_quit"),
-            close_to_tray: flag("close_to_tray"),
             show_console_on_prompt: flag("show_console_on_prompt"),
         },
         voice: voice_form(&config),

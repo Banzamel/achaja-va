@@ -4,7 +4,7 @@
 // slides in from the right over the stage. Always full screen: no title bar, no resizing.
 import { useCallback, type ReactNode } from 'react';
 import { AgentsView } from '../features/agents/index.ts';
-import { AssistantService, useQuitRequests, type TabKey } from '../features/assistant/index.ts';
+import { AssistantService, type TabKey } from '../features/assistant/index.ts';
 import { ClaudeView } from '../features/claudeAccount/index.ts';
 import { LogView } from '../features/log/index.ts';
 import { Backdrop } from '../features/look/index.ts';
@@ -24,7 +24,6 @@ export function MainApp() {
   const t = useT();
   const assistant = useService(AssistantService);
   const state = useStore(assistant.store);
-  useQuitRequests();
   const note = (text: string) => assistant.note(text);
   const closeSettings = (saved: boolean) => {
     assistant.setTab('chat');

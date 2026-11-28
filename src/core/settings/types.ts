@@ -24,7 +24,6 @@ export interface SettingsForm {
   app: {
     update_check: boolean;
     update_install_on_quit: boolean;
-    close_to_tray: boolean;
     show_console_on_prompt: boolean;
   };
   voice: {
@@ -107,4 +106,4 @@ export const MODELS = ['sonnet', 'opus', 'haiku'];
 export const EFFORTS = ['low', 'medium', 'high'];
 export const THEMES = ['auto', 'light', 'dark'];
 export const ANNOUNCE = ['important', 'threat', 'ad', 'spam'];
-export const APP_FLAGS = ['update_check', 'update_install_on_quit', 'close_to_tray', 'show_console_on_prompt'] as const;
+export const APP_FLAGS = ['update_check', 'update_install_on_quit', 'show_console_on_prompt'] as const;

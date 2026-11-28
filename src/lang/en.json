@@ -209,7 +209,6 @@
   "set.effort": "Effort (speed / accuracy)",
   "set.app_update_check": "Check for updates and download them in the background",
   "set.app_update_install_on_quit": "Install a downloaded update when Achaja quits",
-  "set.app_close_to_tray": "Closing the window keeps Achaja in the tray",
   "set.app_show_console_on_prompt": "Show the Claude console when it asks for approval",
   "set.autostart": "Start Achaja with Windows",
 

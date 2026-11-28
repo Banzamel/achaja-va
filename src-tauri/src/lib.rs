@@ -79,8 +79,9 @@ pub fn run(args: &[String]) {
             look::look_info,
             look::wallpaper_bytes,
         ])
-        .run(tauri::generate_context!());
-    if let Err(e) = result {
-        window::fatal::show(&format!("Achaja could not start: {e}"));
+        .build(tauri::generate_context!());
+    match result {
+        Ok(app) => app.run(window::on_run_event),
+        Err(error) => window::fatal::show(&format!("Achaja could not start: {error}")),
     }
 }

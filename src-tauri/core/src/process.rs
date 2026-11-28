@@ -138,20 +138,48 @@ pub fn process_name(_pid: u32) -> Option<String> {
     None
 }
 
-/// Held for the life of the process: true when this is the only instance with that name.
+/// Held for the life of the process: true when this is the only instance with that name. A
+/// refused try holds nothing, so it can be asked again (a second start waits for one quitting).
 #[cfg(windows)]
 pub fn single_instance(name: &str) -> bool {
-    use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
+    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS};
     use windows_sys::Win32::System::Threading::CreateMutexW;
     let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
-    // SAFETY: the name is NUL-terminated; the handle is deliberately leaked (released at exit).
+    // SAFETY: the name is NUL-terminated; the winner's handle is deliberately leaked (released
+    // at exit), a loser's is closed so it does not keep the other instance's mutex alive.
     unsafe {
         let handle = CreateMutexW(std::ptr::null(), 0, wide.as_ptr());
-        !handle.is_null() && GetLastError() != ERROR_ALREADY_EXISTS
+        if handle.is_null() {
+            return false;
+        }
+        if GetLastError() == ERROR_ALREADY_EXISTS {
+            CloseHandle(handle);
+            return false;
+        }
+        true
     }
 }
 
+/// macOS and Linux: a lock on state/<name>.lock, which the system drops when the process ends
+/// (even when it crashes), so a stale file never blocks a start.
 #[cfg(not(windows))]
-pub fn single_instance(_name: &str) -> bool {
+pub fn single_instance(name: &str) -> bool {
+    use std::sync::Mutex;
+    static HELD: Mutex<Vec<std::fs::File>> = Mutex::new(Vec::new());
+    let lock = crate::paths::paths().state_file(&format!("{name}.lock"));
+    let Ok(file) = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&lock)
+    else {
+        return true; // no state folder to lock in: better a second copy than none
+    };
+    if file.try_lock().is_err() {
+        return false;
+    }
+    if let Ok(mut held) = HELD.lock() {
+        held.push(file);
+    }
     true
 }

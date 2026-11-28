@@ -86,12 +86,12 @@ Achaja is one native Windows program — **`Achaja.exe`** (Tauri + Rust, the win
 - The state in its colour next to an animated avatar (listening, recording, working, speaking, waiting for approval), a **Talk** button (start / send a recording without the wake word) and **Pause listening** (which also releases the microphone, so Bluetooth headsets go back to stereo). The ☰ button (or F10) opens the Achaja menu.
 - **Light and dark theme** — follows the Windows app mode by default (switches live); pick it in the settings (*General → Window theme*) or set `app.theme` to `auto`, `light` or `dark`. Both windows have the same custom title bar as the other Banzamel apps.
 - The Claude Code session runs in a **hidden console**. *Achaja → Show / hide the Claude console* toggles it; with `app.show_console_on_prompt` it shows up by itself while Claude asks for a permission.
-- Closing the window keeps Achaja in the notification area (tray icon: show, talk, pause, quit); *Quit* closes everything — the hidden session, the mail watcher, phone alerts, speech, agents and background jobs. If the session dies, it restarts and continues the same conversation.
+- Minimizing puts Achaja away in the notification area (tray icon: show, talk, pause, quit); closing the window (✕ or *Quit*) closes everything — the hidden session, the mail watcher, phone alerts, speech, agents and background jobs. Only one Achaja runs: starting it again brings the running one's window back. If the session dies, it restarts and continues the same conversation.
 
 - **Updates** — Achaja checks GitHub Releases (20 s after start, then every 15 minutes, or *Achaja → Check for updates*), downloads a newer signed version in the background and installs it **when you quit Achaja**, or right away with *Install now* (then it starts again). The update keeps your settings and data. Voice: "check for updates", "update yourself" (Achaja asks first).
 - **Settings** — *Achaja → Settings…* opens the Settings view (⚙), *Edit the configuration file* opens `config.json` in Notepad; saving either one restarts the listener with the new settings.
 
-Settings for the window live under `app` in `config.json` (`hide_console`, `show_console_on_prompt`, `tray`, `close_to_tray`, `restart_closed_session`, `update_check`, `update_auto_download`, `update_install_on_quit`, `theme`).
+Settings for the window live under `app` in `config.json` (`hide_console`, `show_console_on_prompt`, `tray`, `restart_closed_session`, `update_check`, `update_auto_download`, `update_install_on_quit`, `theme`).
 
 ## All features
 

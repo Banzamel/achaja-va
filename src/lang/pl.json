@@ -209,7 +209,6 @@
   "set.effort": "Wysiłek (szybkość / dokładność)",
   "set.app_update_check": "Sprawdzaj aktualizacje i pobieraj je w tle",
   "set.app_update_install_on_quit": "Instaluj pobraną aktualizację przy zamknięciu Achai",
-  "set.app_close_to_tray": "Zamknięcie okna chowa Achaję do zasobnika",
   "set.app_show_console_on_prompt": "Pokazuj konsolę Claude, gdy pyta o zgodę",
   "set.autostart": "Uruchamiaj Achaję razem z Windows",
 

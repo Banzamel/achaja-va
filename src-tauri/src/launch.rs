@@ -5,10 +5,11 @@
 //!   Achaja.exe --settings   the window on its Settings view (of the running Achaja, or a new start)
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
-use achaja_core::json::{now, read_value};
-use achaja_core::paths::{ensure_dirs, paths};
-use achaja_core::process::{pid_alive, process_name, single_instance};
+use achaja_core::json::now;
+use achaja_core::paths::{ensure_dirs, paths, Paths};
+use achaja_core::process::single_instance;
 use achaja_core::state::{self, APP, SETTINGS_FLAG, SHOW_FLAG};
 use serde_json::json;
 use tauri::App;
@@ -18,6 +19,11 @@ use crate::window::{fatal, main_window};
 
 /// Chat lines kept in chat.jsonl across starts.
 const CHAT_KEEP: usize = 400;
+/// The name the running Achaja window holds (a mutex on Windows, state/<name>.lock elsewhere).
+const INSTANCE: &str = "AchajaListener";
+/// How long a second start waits for the running Achaja to answer or to finish quitting.
+const TAKE_OVER_WAIT: Duration = Duration::from_secs(8);
+const TAKE_OVER_STEP: Duration = Duration::from_millis(200);
 
 pub struct Start {
     pub state: Arc<AppState>,
@@ -25,9 +31,30 @@ pub struct Start {
     resume: bool,
 }
 
-fn running_app() -> bool {
-    let pid = read_value(&paths().state_file(APP))["pid"].as_u64().unwrap_or(0) as u32;
-    pid != std::process::id() && pid_alive(pid) && process_name(pid).as_deref() == Some("achaja.exe")
+/// One Achaja at a time, however many times it is clicked. A later start asks the running one to
+/// show its window (or Settings) and leaves quietly; when that one is just quitting (its request
+/// is not taken), the later start waits for it and takes over.
+fn become_the_one(paths: &Paths, settings: bool) -> bool {
+    // requests left by starts from before this one are void
+    state::clear(paths, SHOW_FLAG);
+    state::clear(paths, SETTINGS_FLAG);
+    if single_instance(INSTANCE) {
+        return true;
+    }
+    let flag = if settings { SETTINGS_FLAG } else { SHOW_FLAG };
+    state::write(paths, flag, &json!({ "at": now() }));
+    let deadline = Instant::now() + TAKE_OVER_WAIT;
+    while Instant::now() < deadline {
+        std::thread::sleep(TAKE_OVER_STEP);
+        if !paths.state_file(flag).exists() {
+            return false; // the running Achaja has shown itself
+        }
+        if single_instance(INSTANCE) {
+            state::clear(paths, flag);
+            return true;
+        }
+    }
+    false
 }
 
 pub fn prepare(args: &[String]) -> Option<Start> {
@@ -42,17 +69,7 @@ pub fn prepare(args: &[String]) -> Option<Start> {
     achaja_core::runtime::install_tls();
     crate::window::migrate::from_python(&paths);
     let settings = has("--settings");
-    if running_app() {
-        // the running window shows itself (or its settings): no second listener
-        state::write(
-            &paths,
-            if settings { SETTINGS_FLAG } else { SHOW_FLAG },
-            &json!({ "at": now() }),
-        );
-        return None;
-    }
-    if !single_instance("AchajaListener") {
-        fatal::show("Achaja już działa. / Achaja is already running.");
+    if !become_the_one(&paths, settings) {
         return None;
     }
     state::write(&paths, APP, &json!({ "pid": std::process::id() }));

@@ -18,7 +18,7 @@ export const currentWindow = {
   label: () => (insideTauri() ? getCurrentWindow().label : 'main'),
 };
 
-// A native event ("achaja://quit-ask", "achaja://model-progress"); returns the unlisten function.
+// A native event ("achaja://open-settings", "achaja://model-progress"); returns the unlisten function.
 export function onEvent<T>(name: string, handler: (payload: T) => void): Promise<() => void> {
   if (!insideTauri()) return Promise.resolve(() => undefined);
   return listen<T>(name, (e) => handler(e.payload));

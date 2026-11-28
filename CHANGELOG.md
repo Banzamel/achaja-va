@@ -42,6 +42,8 @@ GitHub release description.
 
 ### Other
 
+- **One Achaja, however many clicks:** starting it again (by accident too) brings the running window back instead of an "already running" box; a start during quitting waits and takes over.
+- **✕ quits, – goes to the tray:** closing the window closes Achaja completely (session, listener, everything in the background); minimizing puts it away in the tray icon. The old "closing hides to the tray" setting is gone.
 - The repository is now `github.com/Banzamel/achaja-va` (was `AchajaVA`); updates, About and release links use the new address. Installed versions keep updating through GitHub's redirect.
 
 ## [0.16.1] - 2026-11-20

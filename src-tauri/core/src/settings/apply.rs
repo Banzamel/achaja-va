@@ -231,7 +231,6 @@ fn apply_app(config: &mut Value, form: &SettingsForm) {
     for (key, value) in [
         ("update_check", form.app.update_check),
         ("update_install_on_quit", form.app.update_install_on_quit),
-        ("close_to_tray", form.app.close_to_tray),
         ("show_console_on_prompt", form.app.show_console_on_prompt),
     ] {
         app.insert(key.into(), json!(value));
