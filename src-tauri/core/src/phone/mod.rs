@@ -7,7 +7,6 @@
 
 mod calendar;
 mod check;
-pub mod connector;
 mod gmail;
 mod inbox;
 pub mod overview;

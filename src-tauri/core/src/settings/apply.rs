@@ -6,7 +6,8 @@ use serde_json::{json, Map, Value};
 
 use super::form::SettingsForm;
 use crate::error::Result;
-use crate::json::{read_value, write_json, write_text};
+use crate::connectors::local::{LocalServer, Pair};
+use crate::json::{read_value, write_text};
 use crate::paths::Paths;
 
 fn split(list: &str) -> Vec<String> {
@@ -69,23 +70,18 @@ fn apply_ha(paths: &Paths, cfg: &mut Value, f: &SettingsForm) -> Result<()> {
     if !f.ha.token.trim().is_empty() {
         write_text(&paths.ha_token(), f.ha.token.trim())?;
     }
-    let mut mcp = read_value(&paths.bundled("claude/mcp.example.json"));
-    if let Some(m) = mcp.as_object_mut() {
-        m.remove("_comment");
-    }
-    mcp["mcpServers"]["home-assistant"]["url"] = json!(format!("{url}/api/mcp"));
-    write_text(&paths.mcp(), &(serde_json::to_string_pretty(&mcp)? + "\n"))?;
-    let local_file = paths.claude_dir().join("settings.local.json");
-    let mut local = read_value(&local_file);
-    if !local.is_object() {
-        local = json!({});
-    }
-    let mut servers: Vec<String> = local["enabledMcpjsonServers"].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
-    servers.push("home-assistant".into());
-    servers.sort();
-    servers.dedup();
-    local["enabledMcpjsonServers"] = json!(servers);
-    write_json(&local_file, &local)?;
+    // only the home-assistant entry: the user's other servers in .mcp.json stay as they are
+    let template = read_value(&paths.bundled("claude/mcp.example.json"));
+    let auth = template["mcpServers"]["home-assistant"]["headers"]["Authorization"].as_str().unwrap_or("Bearer ${HA_TOKEN}").to_string();
+    let ha = LocalServer {
+        name: "home-assistant".into(),
+        kind: "http".into(),
+        url: format!("{url}/api/mcp"),
+        headers: vec![Pair { key: "Authorization".into(), value: auth, secret: false, has_value: false }],
+        enabled: true,
+        ..LocalServer::default()
+    };
+    crate::connectors::local::save(paths, &ha, None)?;
     let p = &f.ha.phone;
     let phone = obj(cfg, "phone_alerts");
     for (k, v) in [
@@ -166,6 +162,8 @@ pub fn apply(paths: &Paths, f: &SettingsForm) -> Result<Value> {
     obj(&mut cfg, "agents").insert("project_roots".into(), json!(f.project_roots.iter().map(|r| r.trim()).filter(|r| !r.is_empty()).collect::<Vec<_>>()));
     apply_ha(paths, &mut cfg, f)?;
     apply_mail(&mut cfg, f);
+    super::news_form::apply(&mut cfg, &f.news);
     crate::config::save_raw(paths, &cfg)?;
+    crate::news::morning::sync(paths, &f.news);
     Ok(cfg)
 }

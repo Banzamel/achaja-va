@@ -6,6 +6,17 @@ GitHub release description.
 
 ## [Unreleased]
 
+### Work: Jira, Confluence and Slack
+
+- **Integrations page** (Settings → Integrations): every MCP server Claude Code sees, with its state — the claude.ai connectors Achaja uses (Gmail, Google Calendar, Jira · Confluence, Slack) with a *Connect* button that opens claude.ai's Connectors page, your own servers from `.mcp.json` (add, edit, switch on/off, remove, log in through `/mcp`; http, sse or a program over stdio, secrets kept apart in `state\` and passed as `${ACHAJA_MCP_…}`), and the other connectors and plugins. *Restart the session* applies server changes in the same conversation.
+- **Work news in the background** (`news` in `config.json`, `achaja news status|once`): Jira (my issues newly assigned, commented on or moved by others, deadlines) and Slack (direct messages, @mentions, the channels you mark important — also by voice, `achaja news channels add|remove|list`), read with reading tools only. Each piece of news is a note in the conversation and a desktop notification; said aloud on this computer and sent to the phone only when you switch it on. The Today panel has a *Work* card.
+- **Morning work review:** a background job in the plan at the hour you choose — open Jira issues and what changed, Confluence pages changed since yesterday, Slack messages waiting for you — with a short spoken summary.
+- **Voice skills** `jira`, `confluence` (answers from your knowledge base, with the page's title) and `slack` (replies are read back first and sent only after your "yes").
+- **Safer gate:** connector tools that change other people's data — Jira issues and comments, Confluence pages, Slack messages scheduled or sent, answers to calendar invitations — now also need your "yes"; before, only sending and deleting did.
+- Fixed: saving the Home Assistant settings replaced the whole `.mcp.json`, dropping any other server in it.
+
+### Other
+
 - The repository is now `github.com/Banzamel/achaja-va` (was `AchajaVA`); updates, About and release links use the new address. Installed versions keep updating through GitHub's redirect.
 
 ## [0.16.1] - 2026-11-20

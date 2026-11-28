@@ -2,6 +2,7 @@
 
 pub mod apply;
 pub mod form;
+pub mod news_form;
 
 pub use apply::apply;
 pub use form::{load, model_missing, SettingsForm};

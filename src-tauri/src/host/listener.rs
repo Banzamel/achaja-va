@@ -56,3 +56,14 @@ pub fn restart(st: &Arc<AppState>) {
     stop(st);
     start(st, true);
 }
+
+/// A new Claude session in the same conversation: what the session loads only at its start
+/// (the servers of .mcp.json, their secrets) takes effect.
+pub fn restart_session(st: &Arc<AppState>) {
+    stop(st);
+    let last = achaja_core::state::read(&st.paths, achaja_core::state::LISTENER);
+    if let Some(pid) = last["claude_pid"].as_u64().map(|p| p as u32).filter(|p| *p != 0) {
+        achaja_core::process::kill_tree(pid);
+    }
+    start(st, true);
+}

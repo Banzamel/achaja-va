@@ -59,10 +59,19 @@ fn rules() -> &'static [Rule] {
     })
 }
 
-fn mcp_risky(name: &str) -> bool {
+/// Connector tools that change something other people see: sending and deleting, but also
+/// Jira and Confluence writes (createJiraIssue, transitionJiraIssue, addOrEditJiraIssueComment,
+/// updateConfluenceContent, Atlassian's executeWrite / executeDestructive), Slack's scheduled
+/// messages and canvases, and answers to calendar invitations.
+pub fn mcp_risky(name: &str) -> bool {
     static RISKY: OnceLock<Option<Regex>> = OnceLock::new();
     static SAFE: OnceLock<Option<Regex>> = OnceLock::new();
-    let risky = RISKY.get_or_init(|| RegexBuilder::new("send|trash|delete|remove|forward|reply|publish|merge|push|transfer|pay|purchase|order").case_insensitive(true).build().ok());
+    let risky = RISKY.get_or_init(|| {
+        RegexBuilder::new("send|trash|delete|remove|forward|reply|publish|merge|push|transfer|pay|purchase|order|create|edit|update|transition|comment|post|schedule|respond|invite|archive|executewrite|executedestructive")
+            .case_insensitive(true)
+            .build()
+            .ok()
+    });
     let safe = SAFE.get_or_init(|| RegexBuilder::new("draft|^get|^list|^search|^read|^query").case_insensitive(true).build().ok());
     risky.as_ref().is_some_and(|r| r.is_match(name)) && !safe.as_ref().is_some_and(|s| s.is_match(name))
 }
@@ -153,6 +162,24 @@ mod tests {
         assert!(risky("mcp__claude_ai_Gmail__send_message", &json!({})).is_some());
         assert!(risky("mcp__claude_ai_Gmail__create_draft", &json!({})).is_none());
         assert!(risky("mcp__home-assistant__HassTurnOn", &json!({})).is_none());
+    }
+
+    #[test]
+    fn work_connectors_write_only_after_yes() {
+        let a = "mcp__claude_ai_Atlassian_MCP__";
+        for write in ["createJiraIssue", "editJiraIssue", "transitionJiraIssue", "addOrEditJiraIssueComment", "createConfluenceContent", "updateConfluenceContent", "executeWrite", "executeDestructive"] {
+            assert!(risky(&format!("{a}{write}"), &json!({})).is_some(), "{write}");
+        }
+        for read in ["getJiraIssue", "searchJiraIssuesUsingJql", "searchConfluence", "getConfluenceContent", "atlassianUserInfo", "getAccessibleAtlassianResources", "executeRead"] {
+            assert!(risky(&format!("{a}{read}"), &json!({})).is_none(), "{read}");
+        }
+        let s = "mcp__claude_ai_Slack__";
+        assert!(risky(&format!("{s}slack_send_message"), &json!({})).is_some());
+        assert!(risky(&format!("{s}slack_schedule_message"), &json!({})).is_some());
+        assert!(risky(&format!("{s}slack_send_message_draft"), &json!({})).is_none());
+        assert!(risky(&format!("{s}slack_read_channel"), &json!({})).is_none());
+        assert!(risky(&format!("{s}slack_search_public_and_private"), &json!({})).is_none());
+        assert!(risky("mcp__claude_ai_Google_Calendar__respond_to_event", &json!({})).is_some());
     }
 
     #[test]

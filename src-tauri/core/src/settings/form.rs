@@ -94,6 +94,8 @@ pub struct SettingsForm {
     pub project_roots: Vec<String>,
     pub ha: HaForm,
     pub mail: MailForm,
+    #[serde(default)]
+    pub news: super::news_form::NewsForm,
     /// Achaja starts with Windows (the HKCU Run entry, handled by the window process).
     #[serde(default)]
     pub autostart: bool,
@@ -183,6 +185,7 @@ pub fn load(paths: &Paths, raw: &Value, editing: bool) -> SettingsForm {
             announce,
             accounts,
         },
+        news: super::news_form::load(&cfg),
         editing,
         autostart: false,
     }

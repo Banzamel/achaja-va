@@ -46,4 +46,8 @@ pub fn start_background(paths: &Paths, cfg: &Config, bridge: &Bridge) {
         let _ = spawn_self(&["phone", "run"], &paths.data);
         bridge.log("Powiadomienia poczty na telefon dzialaja w tle (achaja phone status).");
     }
+    if cfg.bool_or("news.enabled", false) {
+        let _ = spawn_self(&["news", "run"], &paths.data);
+        bridge.log("Nowosci z Jiry i Slacka sprawdzane w tle (achaja news status).");
+    }
 }

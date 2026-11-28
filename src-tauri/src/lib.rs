@@ -8,7 +8,7 @@ mod tray;
 mod updater;
 mod window;
 
-use commands::{agents, assistant, claude, plan, settings, system};
+use commands::{agents, assistant, claude, integrations, plan, settings, system};
 
 pub fn run(args: &[String]) {
     let Some(start) = launch::prepare(args) else { return };
@@ -32,6 +32,7 @@ pub fn run(args: &[String]) {
             settings::mail_test, settings::ha_test, settings::ha_phones, settings::phone_connectors, settings::phone_overview, settings::model_status, settings::model_download,
             system::edit_config, system::backup_now, system::open_backups, system::open_url,
             system::update_check, system::update_install,
+            integrations::integrations, integrations::mcp_save, integrations::mcp_remove, integrations::mcp_enable, integrations::session_restart, integrations::news_overview,
         ])
         .run(tauri::generate_context!());
     if let Err(e) = result {

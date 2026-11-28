@@ -51,13 +51,31 @@ export interface SettingsForm {
     announce: string[];
     accounts: AccountForm[];
   };
+  news: NewsForm;
   autostart: boolean;
   editing: boolean;
 }
 
-export type PageKey = 'general' | 'voice' | 'agents' | 'mail' | 'rules' | 'ha' | 'summary';
+// Work news (config.json "news"); the chat note and the desktop notification are always on.
+export interface NewsForm {
+  enabled: boolean;
+  jira: boolean;
+  jira_minutes: number;
+  slack: boolean;
+  slack_minutes: number;
+  slack_dm: boolean;
+  slack_mentions: boolean;
+  slack_channels: string;
+  voice: boolean;
+  phone: boolean;
+  voice_hours: string;
+  morning: boolean;
+  morning_at: string;
+}
 
-export const PAGE_ICONS: Record<PageKey, string> = { general: '⚙', voice: '🎙', agents: '📁', mail: '✉', rules: '☷', ha: '⌂', summary: '✓' };
+export type PageKey = 'general' | 'voice' | 'agents' | 'mail' | 'rules' | 'ha' | 'integrations' | 'summary';
+
+export const PAGE_ICONS: Record<PageKey, string> = { general: '⚙', voice: '🎙', agents: '📁', mail: '✉', rules: '☷', ha: '⌂', integrations: '⧉', summary: '✓' };
 
 export const LANGUAGES: Record<string, string> = { pl: 'polski', en: 'English' };
 export const MODELS = ['sonnet', 'opus', 'haiku'];

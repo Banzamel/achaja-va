@@ -117,6 +117,23 @@
     "url": "http://homeassistant.local:8123"
   },
 
+  "news": {
+    "_comment": "Opcjonalne: nowości z pracy przez konektory z konta Claude (Atlassian, Slack), tylko do odczytu. Każda nowość to notatka w rozmowie i powiadomienie na ekranie; głos i telefon na życzenie. / Optional: work news through the Claude connectors (Atlassian, Slack), read-only; a chat note and a desktop notification each, voice and phone on request.",
+    "enabled": false,
+    "jira": true,
+    "jira_minutes": 15,
+    "slack": true,
+    "slack_minutes": 5,
+    "slack_dm": true,
+    "slack_mentions": true,
+    "slack_channels": [],
+    "voice": false,
+    "phone": false,
+    "voice_hours": "08:00-20:00",
+    "morning": false,
+    "morning_at": "08:00",
+    "model": "haiku"
+  },
   "phone_alerts": {
     "_comment": "Opcjonalne: ważna poczta i przypomnienia z kalendarza na telefon (push i głos przez aplikację mobilną Home Assistant). Źródła działają niezależnie: Gmail przez konektor z konta Claude i konta pocztowe z sekcji 'mail'. / Optional: important mail and calendar reminders on your phone via the Home Assistant app; Gmail (Claude connector) and the 'mail' accounts work independently.",
     "enabled": false,

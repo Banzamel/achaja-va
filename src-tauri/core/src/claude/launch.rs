@@ -22,6 +22,7 @@ pub fn session_env(paths: &Paths, hidden: bool) -> Vec<(String, String)> {
     if let Some(token) = read_text(&paths.ha_token()).map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
         env.push(("HA_TOKEN".into(), token)); // only this session gets it, for ${HA_TOKEN} in .mcp.json
     }
+    env.extend(crate::connectors::secrets::env(paths)); // ${ACHAJA_MCP_*} of the user's own servers
     env
 }
 

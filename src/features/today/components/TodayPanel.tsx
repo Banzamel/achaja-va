@@ -1,5 +1,5 @@
 // The panel on the right of the conversation: the plan's limits, today's commands, estimated cost
-// and response time, what is left in the plan today, and the phone alerts. Hidden in a narrow
+// and response time, what is left in the plan today, work news and the phone alerts. Hidden in a narrow
 // window (styles/shell.css); the Claude tab has the full statistics.
 import { secondsText, usdText } from '../../../core/claude/stats.ts';
 import { todayPlan } from '../../../core/today/today.ts';
@@ -8,6 +8,7 @@ import { usePoll } from '../../../shared/hooks/usePoll.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { UsageBars } from '../../claudeAccount/index.ts';
 import { TodayService } from '../TodayService.ts';
+import { NewsCard } from './NewsCard.tsx';
 import { PhoneCard } from './PhoneCard.tsx';
 
 // the per-model windows ("7 days · Opus") stay in the Claude tab
@@ -53,6 +54,7 @@ export function TodayPanel() {
           <span className="muted small">{t('today.plan_empty')}</span>
         )}
       </section>
+      <NewsCard news={s.news} />
       <PhoneCard phone={s.phone} />
     </aside>
   );

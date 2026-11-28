@@ -57,3 +57,10 @@
 }
 .phone-sources { margin-top: 8px; gap: 8px; }
 .conn-ok { color: var(--c-green); }
+/* Integrations: one line per MCP server, its state as a coloured word */
+.mcp-row { align-items: center; min-height: 32px; }
+.mcp-name { font-weight: 600; min-width: 150px; }
+.mcp-state { white-space: nowrap; color: var(--c-muted); }
+.mcp-ok { color: var(--c-green); }
+.mcp-auth, .mcp-error { color: var(--c-accent); }
+.pair-row .input:first-child { width: 160px; flex: none; }

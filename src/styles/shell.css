@@ -38,6 +38,7 @@
 .today-time { font-weight: 600; color: var(--c-accent-text); width: 42px; flex: none; }
 .today-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .today-chip { font-size: 12px; padding: 3px 9px; border-radius: 12px; background: var(--c-surface2); color: var(--c-muted); }
+.today-news { display: flex; flex-direction: column; min-width: 0; padding: 2px 0; }
 .today-chip.on { background: color-mix(in srgb, var(--c-green) 16%, transparent); color: var(--c-text); }
 .shell-today .usage { margin-top: 0; }
 

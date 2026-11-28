@@ -3,6 +3,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { ChatLine, Tick } from '../core/assistant/types.ts';
 import type { PlanRow } from '../core/plan/format.ts';
+import type { Integrations, LocalServer } from '../core/integrations/types.ts';
 import type { AccountForm, SettingsForm } from '../core/settings/types.ts';
 
 export interface AppInfo {
@@ -35,6 +36,18 @@ export interface PhoneOverview {
   calendar_status: string;
   last_check: number;
   pending: number;
+}
+export interface NewsRecent { source: string; title: string; text: string; at: number }
+export interface NewsOverview {
+  enabled: boolean;
+  jira: boolean;
+  jira_status: string;
+  slack: boolean;
+  slack_status: string;
+  morning: boolean;
+  morning_at: string;
+  last_check: number;
+  recent: NewsRecent[];
 }
 export interface Devices { input: string[]; output: string[] }
 export interface Speaker { name: string; host: string; model: string }
@@ -79,6 +92,12 @@ export const commands = {
   haPhones: (url: string, token: string) => invoke<string[]>('ha_phones', { url, token }),
   phoneOverview: () => invoke<PhoneOverview>('phone_overview'),
   phoneConnectors: (refresh: boolean) => invoke<Record<string, string>>('phone_connectors', { refresh }),
+  integrations: (refresh: boolean) => invoke<Integrations>('integrations', { refresh }),
+  mcpSave: (server: LocalServer, old: string | null) => invoke<void>('mcp_save', { server, old }),
+  mcpRemove: (name: string) => invoke<void>('mcp_remove', { name }),
+  mcpEnable: (name: string, enabled: boolean) => invoke<void>('mcp_enable', { name, enabled }),
+  sessionRestart: () => invoke<void>('session_restart'),
+  newsOverview: () => invoke<NewsOverview>('news_overview'),
   modelStatus: (language: string) => invoke<string | null>('model_status', { language }),
   modelDownload: (name: string) => invoke<void>('model_download', { name }),
   editConfig: () => invoke<void>('edit_config'),

@@ -4,6 +4,7 @@ import type { PageKey } from '../../../core/settings/types.ts';
 import { AgentsPage } from '../pages/AgentsPage.tsx';
 import { GeneralPage } from '../pages/GeneralPage.tsx';
 import { HaPage } from '../pages/HaPage.tsx';
+import { IntegrationsPage } from '../pages/IntegrationsPage.tsx';
 import { MailPage } from '../pages/MailPage.tsx';
 import { RulesPage } from '../pages/RulesPage.tsx';
 import { SummaryPage } from '../pages/SummaryPage.tsx';
@@ -16,6 +17,7 @@ const PAGES: Record<PageKey, () => ReactNode> = {
   mail: MailPage,
   rules: RulesPage,
   ha: HaPage,
+  integrations: IntegrationsPage,
   summary: SummaryPage,
 };
 

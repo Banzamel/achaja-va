@@ -63,6 +63,7 @@ pub fn run(paths: &Paths, item: &Item) -> Outcome {
     if let Some(token) = read_text(&paths.ha_token()) {
         cmd.env("HA_TOKEN", token.trim());
     }
+    cmd.envs(crate::connectors::secrets::env(paths));
     cmd.current_dir(&paths.data).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     let mut child = match cmd.spawn() {
         Ok(c) => c,
