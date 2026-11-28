@@ -7,6 +7,8 @@ export interface PlanRow {
   next: number;
   repeat: boolean;
   report_mtime: number;
+  paused_until: number | null;
+  last: string;
 }
 
 const ICONS: Record<string, string> = { say: '🔔', prompt: '💬', job: '⚙' };

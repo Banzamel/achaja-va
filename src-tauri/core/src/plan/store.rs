@@ -26,6 +26,9 @@ pub struct Item {
     pub rules: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow: Option<Vec<String>>,
+    /// Paused (pause.rs): 0 = until resumed, a timestamp = until then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paused_until: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -96,6 +99,17 @@ pub fn take_due(paths: &Paths, kinds: &[&str], at: Option<f64>) -> Vec<Due> {
             continue;
         }
         changed = true;
+        if item.paused_until.is_some_and(|u| u > 0.0 && u <= t) {
+            item.paused_until = None; // the pause is over
+        }
+        if super::pause::paused_at(&item, t) {
+            // paused: a repeat skips this run, a one-off waits for the resume
+            if let Some(rule) = item.repeat.clone() {
+                item.next = next_time(&rule, from_ts(t)).map(to_ts).unwrap_or(t + 86400.0);
+            }
+            keep.push(item);
+            continue;
+        }
         let late = t - item.next;
         if let Some(rule) = item.repeat.clone() {
             if late <= LATE_REPEAT {
@@ -129,7 +143,7 @@ mod tests {
     use super::*;
 
     fn item(id: u64, kind: &str, next: f64, repeat: Option<&str>) -> Item {
-        Item { id, kind: kind.into(), text: format!("t{id}"), next, repeat: repeat.map(str::to_string), name: None, rules: None, allow: None }
+        Item { id, kind: kind.into(), text: format!("t{id}"), next, repeat: repeat.map(str::to_string), name: None, rules: None, allow: None, paused_until: None }
     }
 
     #[test]

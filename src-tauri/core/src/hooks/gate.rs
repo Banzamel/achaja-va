@@ -67,7 +67,7 @@ pub fn mcp_risky(name: &str) -> bool {
     static RISKY: OnceLock<Option<Regex>> = OnceLock::new();
     static SAFE: OnceLock<Option<Regex>> = OnceLock::new();
     let risky = RISKY.get_or_init(|| {
-        RegexBuilder::new("send|trash|delete|remove|forward|reply|publish|merge|push|transfer|pay|purchase|order|create|edit|update|transition|comment|post|schedule|respond|invite|archive|executewrite|executedestructive")
+        RegexBuilder::new("send|trash|delete|remove|forward|reply|publish|merge|push|transfer|pay|purchase|order|create|edit|update|transition|comment|post|schedule|respond|invite|archive|react|executewrite|executedestructive")
             .case_insensitive(true)
             .build()
             .ok()
@@ -180,6 +180,7 @@ mod tests {
         assert!(risky(&format!("{s}slack_read_channel"), &json!({})).is_none());
         assert!(risky(&format!("{s}slack_search_public_and_private"), &json!({})).is_none());
         assert!(risky("mcp__claude_ai_Google_Calendar__respond_to_event", &json!({})).is_some());
+        assert!(risky(&format!("{s}slack_add_reaction"), &json!({})).is_some(), "a reaction is seen by others");
     }
 
     #[test]

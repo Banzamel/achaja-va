@@ -14,6 +14,14 @@ GitHub release description.
 - **Ready for 2K and 4K:** everything grows with the screen (100% at 1920 px wide, 125% at 2560, 175% at 3840, or a fixed size), and wide screens get two columns of Today cards.
 - Sections, the Today cards and the other pages float as rounded cards with space between them.
 
+### Busy, the day's timeline, my tasks
+
+- **Busy** (the muted-speaker button, a quick tile, or "I'm busy" by voice): Achaja keeps listening and working but says nothing by itself — reports, news, reminders and summaries become 🔇 notes; answers to your own commands are still spoken. During a Teams, Zoom or Meet call it switches on and off by itself.
+- **Day timeline** in the Today column: the morning review, today's events, plan items, Jira deadlines, the Claude limit's reset and the quiet hours, with *Now* in place.
+- **My tasks** (the Plan panel): one row per reminder or background job with its next run and last result, a switch to pause it without deleting (also "pause the lunch task until Monday" by voice, `achaja plan pause|resume`), *Run now* and *Delete*. Tasks like picking the lunch on Slack by a reaction or checking the garage sheet in Google Docs are set up by just asking; a Slack reaction now needs your permission like any other visible action.
+- `achaja open <program|address|file>` replaces PowerShell's Start-Process in the voice session (works on every system).
+- The build and release scripts are Rust now (`cargo xtask`), run in Docker on a PC without Rust.
+
 ### Work: Jira, Confluence and Slack
 
 - **Integrations page** (Settings → Integrations): every MCP server Claude Code sees, with its state — the claude.ai connectors Achaja uses (Gmail, Google Calendar, Jira · Confluence, Slack) with a *Connect* button that opens claude.ai's Connectors page, your own servers from `.mcp.json` (add, edit, switch on/off, remove, log in through `/mcp`; http, sse or a program over stdio, secrets kept apart in `state\` and passed as `${ACHAJA_MCP_…}`), and the other connectors and plugins. *Restart the session* applies server changes in the same conversation.

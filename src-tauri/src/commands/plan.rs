@@ -17,6 +17,10 @@ pub struct PlanRow {
     next: f64,
     repeat: bool,
     report_mtime: f64,
+    /// Paused: 0 = until resumed, a timestamp = until then.
+    paused_until: Option<f64>,
+    /// The first line of the job's last report (empty when it has not run).
+    last: String,
 }
 
 #[tauri::command]
@@ -30,6 +34,8 @@ pub fn plan_items(st: State<'_, Arc<AppState>>) -> Vec<PlanRow> {
             next: i.next,
             repeat: i.repeat.is_some(),
             report_mtime: jobs::last_report_mtime(&st.paths, i.id),
+            paused_until: i.paused_until,
+            last: if i.kind == "job" { jobs::last_report(&st.paths, i.id).and_then(|r| r.lines().map(str::trim).find(|l| !l.is_empty()).map(|l| achaja_core::text::truncate_chars(l, 140))).unwrap_or_default() } else { String::new() },
         })
         .collect()
 }
@@ -51,4 +57,15 @@ pub fn plan_remove(st: State<'_, Arc<AppState>>, id: u64) -> usize {
 pub fn plan_run(st: State<'_, Arc<AppState>>, id: u64) -> Result<String> {
     let item = store::find(&st.paths, &id.to_string()).filter(|i| i.kind == "job").ok_or_else(|| AppError::msg("Nie ma takiego zadania w tle."))?;
     Ok(format!("{}|{}", item.name.clone().unwrap_or_default(), jobs::start(&st.paths, &item)))
+}
+
+/// The switch of an item in the Plan panel: paused until resumed, or running again.
+#[tauri::command]
+pub fn plan_pause(st: State<'_, Arc<AppState>>, id: u64, paused: bool) -> Result<()> {
+    let target = id.to_string();
+    if paused {
+        plan::pause::pause(&st.paths, &target, None).map(|_| ())
+    } else {
+        plan::pause::resume(&st.paths, &target).map(|_| ())
+    }
 }

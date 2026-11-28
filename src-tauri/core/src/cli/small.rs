@@ -18,6 +18,16 @@ pub enum PlanCmd {
     Remove { target: String },
     /// Zadanie w tle uruchom teraz
     Run { target: String },
+    /// Wstrzymaj (numer albo czesc nazwy): bez opcji do wznowienia, --in 7d albo --at "2026-12-01 08:00"
+    Pause {
+        target: String,
+        #[arg(long = "in")]
+        in_: Option<String>,
+        #[arg(long)]
+        at: Option<String>,
+    },
+    /// Wznow wstrzymane zadanie
+    Resume { target: String },
 }
 
 #[derive(Debug, Subcommand)]
@@ -58,6 +68,20 @@ pub fn plan(p: &Paths, cmd: PlanCmd) -> Result<i32> {
             let n = store::remove(p, &target);
             println!("{}", if n > 0 { format!("Usunieto {n}.") } else { format!("Nie ma zadania {target}.") });
         }
+        PlanCmd::Pause { target, in_, at } => {
+            let until = if in_.is_some() || at.is_some() {
+                let when = plan::schedule::When { in_, at, daily: None, weekdays: None, weekly: None };
+                Some(plan::schedule::to_ts(plan::schedule::parse_when(&when, chrono::Local::now().naive_local())?.0))
+            } else {
+                None
+            };
+            let name = plan::pause::pause(p, &target, until)?;
+            match until {
+                Some(u) => println!("Wstrzymano „{name}” do {}.", plan::schedule::from_ts(u).format("%d.%m %H:%M")),
+                None => println!("Wstrzymano „{name}” do wznowienia."),
+            }
+        }
+        PlanCmd::Resume { target } => println!("Wznowiono „{}”.", plan::pause::resume(p, &target)?),
         PlanCmd::Run { target } => {
             let item = store::find(p, &target).filter(|i| i.kind == "job").ok_or_else(|| AppError::msg(format!("Nie ma zadania w tle {target}.")))?;
             println!("Uruchomiono zadanie '{}' w tle: {}", item.name.clone().unwrap_or_default(), jobs::start(p, &item));

@@ -25,7 +25,7 @@ pub fn run(args: &[String]) {
             assistant::toggle_console, assistant::repeat_last, assistant::restart_listener, assistant::set_terminal_open,
             assistant::quit, assistant::hide_window, assistant::tray_texts,
             agents::agents_list, agents::agent_log, agents::agent_stop, agents::agent_remove,
-            plan::plan_items, plan::plan_detail, plan::plan_remove, plan::plan_run,
+            plan::plan_items, plan::plan_detail, plan::plan_remove, plan::plan_run, plan::plan_pause,
             claude::claude_account, claude::claude_usage, claude::claude_stats, claude::claude_projects, claude::claude_sessions,
             claude::claude_delete, claude::claude_clean_preview, claude::claude_clean, claude::claude_open_dir,
             settings::settings_load, settings::settings_save, settings::audio_devices, settings::cast_discover,

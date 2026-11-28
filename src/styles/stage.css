@@ -259,3 +259,13 @@ button.top-chip { cursor: pointer; }
 .tl li.now b { color: var(--c-accent-text); }
 .tl-text { display: flex; flex-direction: column; min-width: 0; }
 .tl-text small { color: var(--c-muted); font-size: 12px; }
+/* the plan as a list of tasks: one row each, paused ones dimmed, details below on a click */
+.plan-list { gap: 8px; overflow: auto; }
+.plan-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--c-border); background: color-mix(in srgb, var(--c-surface2) 60%, transparent); }
+.plan-item.paused .plan-text { opacity: 0.55; }
+.plan-main { display: flex; align-items: center; gap: 12px; min-width: 0; border: 0; background: none; color: var(--c-text); text-align: left; cursor: pointer; padding: 0; font: inherit; }
+.plan-icon { font-size: 18px; flex: none; }
+.plan-text { display: flex; flex-direction: column; min-width: 0; }
+.plan-text b { font-size: 14.5px; }
+.plan-text small { color: var(--c-muted); font-size: 12.5px; }
+.plan-detail { grid-column: 1 / -1; margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--c-surface2); white-space: pre-wrap; font: 13px "Segoe UI", sans-serif; max-height: 260px; overflow: auto; user-select: text; }

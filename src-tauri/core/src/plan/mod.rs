@@ -1,6 +1,7 @@
 //! Reminders, timed commands and background jobs (`achaja plan ...`).
 
 pub mod job_claude;
+pub mod pause;
 pub mod jobs;
 pub mod schedule;
 pub mod store;
@@ -42,7 +43,12 @@ pub struct AddArgs {
 }
 
 pub fn describe(i: &Item) -> String {
-    let mut line = format!(
+    let paused = match i.paused_until {
+        Some(u) if u > 0.0 => format!("WSTRZYMANE do {} | ", from_ts(u).format("%d.%m %H:%M")),
+        Some(_) => "WSTRZYMANE | ".to_string(),
+        None => String::new(),
+    };
+    let mut line = paused + &format!(
         "[{}] {} | {} | {}: ",
         i.id,
         from_ts(i.next).format("%d.%m %H:%M"),
@@ -85,7 +91,7 @@ pub fn add(paths: &Paths, a: &AddArgs) -> Result<Item> {
     }
     let mut plan = load(paths);
     let text = crate::text::squash(text);
-    let mut item = Item { id: plan.next_id, kind: kind.to_string(), text: text.clone(), next: to_ts(first), repeat, name: None, rules: None, allow: None };
+    let mut item = Item { id: plan.next_id, kind: kind.to_string(), text: text.clone(), next: to_ts(first), repeat, name: None, rules: None, allow: None, paused_until: None };
     if *kind == "job" {
         let name = a.name.clone().unwrap_or_else(|| crate::text::truncate_chars(&text, 40));
         item.name = Some(name.trim().to_string());

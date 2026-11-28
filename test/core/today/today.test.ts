@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { agoText, todayPlan } from '../../../src/core/today/today';
 
-const row = (id: number, at: Date, label: string) => ({ id, kind: 'say', label, next: at.getTime() / 1000, repeat: false, report_mtime: 0 });
+const row = (id: number, at: Date, label: string) => ({ id, kind: 'say', label, next: at.getTime() / 1000, repeat: false, report_mtime: 0, paused_until: null, last: '' });
 
 describe('today panel', () => {
   it('lists what is left of today, soonest first', () => {

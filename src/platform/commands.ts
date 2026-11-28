@@ -81,6 +81,7 @@ export const commands = {
   planDetail: (id: number) => invoke<[string, string | null] | null>('plan_detail', { id }),
   planRemove: (id: number) => invoke<number>('plan_remove', { id }),
   planRun: (id: number) => invoke<string>('plan_run', { id }),
+  planPause: (id: number, paused: boolean) => invoke<void>('plan_pause', { id, paused }),
   claudeAccount: () => invoke<Account>('claude_account'),
   claudeUsage: (cached: boolean) => invoke<UsageWindow[]>('claude_usage', { cached }),
   claudeStats: () => invoke<TokenStats>('claude_stats'),
