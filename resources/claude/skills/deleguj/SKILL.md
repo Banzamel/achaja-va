@@ -18,9 +18,9 @@ Jeśli nazwa jest niepewna (dyktowanie przekręca nazwy), sprawdź listę:
 Przepisz dyktowane polecenie na **jasne, kompletne zlecenie** dla agenta (agent nie zna Twojej rozmowy z użytkownikiem): cel, kontekst z rozmowy, oczekiwany rezultat, ograniczenia. Zapisz je do pliku narzędziem Write, np. `state\agents\zlecenie-<projekt>.txt` — omija to problemy z cudzysłowami i polskimi znakami w wierszu poleceń.
 
 ## 3. Uruchom agenta W TLE
-Wywołaj narzędziem PowerShell z `run_in_background: true`:
-```powershell
-.\achaja.cmd agent run <projekt> --prompt-file "state\agents\zlecenie-<projekt>.txt"
+Wywołaj narzędziem Bash z `run_in_background: true`:
+```bash
+./achaja.cmd agent run <projekt> --prompt-file "state/agents/zlecenie-<projekt>.txt"
 ```
 - Dodaj `--new`, gdy użytkownik chce zacząć z agentem od zera; bez tego agent kontynuuje poprzednią rozmowę w tym projekcie.
 - Postęp na żywo widać w zakładce „Agenci” okna Achai (w trybie konsolowym skrypt otwiera okno „Agent: <projekt>”), a na końcu skrypt wypisuje raport.

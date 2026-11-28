@@ -215,3 +215,18 @@ button.top-chip { cursor: pointer; }
 .today-meter b { display: block; height: 100%; background: var(--c-accent); }
 /* lighter glass, as in the design */
 :root[data-glass='on'] .glass { background: color-mix(in srgb, var(--c-surface) 42%, transparent); backdrop-filter: blur(14px) saturate(1.15); }
+.today-time { white-space: nowrap; }
+@media (min-width: 1900px) { .shell { --today-w: 620px; } .shell-today { width: 620px; } }
+/* Settings: a smaller window in the middle of the screen (the other sections slide in at the side) */
+.section-drawer.wide { position: fixed; left: 50%; top: 50%; right: auto; bottom: auto; width: min(1040px, 92vw); height: min(760px, 86vh);
+  transform: translate(-50%, -46%) scale(0.98); }
+.section-drawer.wide.open { transform: translate(-50%, -50%); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
+/* the design's exact glass colour (dark: deep graphite at 48 %, light: white at 55 %) */
+:root[data-glass='on'] .glass { background: rgba(18, 19, 26, 0.48); border-color: rgba(238, 240, 245, 0.12); }
+:root[data-glass='on'][data-theme='light'] .glass { background: rgba(255, 255, 255, 0.55); border-color: rgba(27, 29, 36, 0.14); }
+/* quick tiles as in the design: smaller, the label always on one line */
+.quick { gap: 12px; }
+.quick-tile { width: auto; min-width: 118px; padding: 11px 16px 10px; gap: 6px; font-size: 13px; white-space: nowrap; }
+.quick-tile svg { width: 20px; height: 20px; }
+/* texts in cards never wrap: one line, cut with … when too long */
+.today-sub, .status-text span, .status-text b, .int-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

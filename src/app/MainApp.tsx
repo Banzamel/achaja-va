@@ -49,7 +49,7 @@ export function MainApp() {
         <Sidebar tab={s.tab} onTab={(tab) => svc.setTab(tab === s.tab ? 'chat' : tab)} />
         <main className="shell-main stage-main">
           <StageView />
-          <SectionDrawer title={section ? t(`tab.${section}`) : null} wide={section === 'settings' || section === 'claude'} onClose={section === 'settings' ? () => closeSettings(false) : back}>
+          <SectionDrawer title={section ? t(`tab.${section}`) : null} wide={section === 'settings'} onClose={section === 'settings' ? () => closeSettings(false) : back}>
             {section ? views[section]() : null}
           </SectionDrawer>
         </main>

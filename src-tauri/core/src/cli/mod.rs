@@ -2,6 +2,7 @@
 //! data\achaja.cmd) and for the session hooks. Without a command the window starts instead.
 
 mod console;
+mod open;
 mod small;
 
 use clap::{Parser, Subcommand};
@@ -9,7 +10,7 @@ use clap::{Parser, Subcommand};
 use crate::paths::paths;
 
 pub const COMMANDS: &[&str] = &[
-    "plan", "jobs", "mail", "gmail", "phone", "news", "knowledge", "ha", "agent", "claude", "backup", "update", "output", "speak", "hook", "devices", "audio", "help", "--help", "-h",
+    "plan", "jobs", "mail", "gmail", "phone", "news", "knowledge", "ha", "agent", "claude", "backup", "update", "output", "speak", "open", "hook", "devices", "audio", "help", "--help", "-h",
 ];
 
 #[derive(Debug, Parser)]
@@ -99,6 +100,8 @@ enum Cmd {
     /// Hook sesji Claude Code (event, stop, gate, home-guard, tokens)
     #[command(hide = true)]
     Hook { name: String },
+    /// Otworz program, strone albo plik: open calc | open https://... | open C:\plik.pdf
+    Open { target: Vec<String> },
     /// Mikrofony i wyjscia audio
     Devices,
     /// Mikrofon/glosnik dla jednego programu: audio <pid> input|output <nazwa|default>, albo audio list
@@ -137,6 +140,7 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Cmd::Output { cmd } => small::output(p, cmd),
         Cmd::Speak { file, text } => small::speak(p, file, text),
         Cmd::Hook { name } => Ok(crate::hooks::run(p, &name)),
+        Cmd::Open { target } => open::run(&target),
         Cmd::Devices => small::devices(),
         Cmd::Audio { args } => small::audio(&args),
     };
