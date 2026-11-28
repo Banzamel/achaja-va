@@ -15,12 +15,27 @@ pub struct Microphone {
     tx: Sender<Vec<i16>>,
     stream: Option<rodio::cpal::Stream>,
     pub name: String,
+    // open on the system default because the wanted one was missing
+    standing_in: bool,
+    checked: f64,
 }
 
 #[cfg(windows)]
 impl Microphone {
     pub fn new(device: &str, tx: Sender<Vec<i16>>) -> Self {
-        Self { device: device.to_string(), tx, stream: None, name: String::new() }
+        Self { device: device.to_string(), tx, stream: None, name: String::new(), standing_in: false, checked: 0.0 }
+    }
+
+    /// True (every few seconds at most) when the open stream should be reopened: the wanted
+    /// microphone came back (a Bluetooth headset switched on) or the one in use went away - its
+    /// stream would just go quiet. The caller closes it and opens it again.
+    pub fn device_changed(&mut self) -> bool {
+        let t = crate::json::now();
+        if self.stream.is_none() || self.device.trim().is_empty() || t < self.checked + 5.0 {
+            return false;
+        }
+        self.checked = t;
+        super::devices::input_exists(&self.device) == self.standing_in
     }
 
     pub fn is_open(&self) -> bool {
@@ -36,7 +51,8 @@ impl Microphone {
         if self.stream.is_some() {
             return Ok(());
         }
-        let dev = super::devices::input_device(&self.device).ok_or_else(|| AppError::Audio("no microphone".into()))?;
+        let (dev, wanted) = super::devices::input_device(&self.device).ok_or_else(|| AppError::Audio("no microphone".into()))?;
+        self.standing_in = !wanted && !self.device.trim().is_empty();
         self.name = dev.name().unwrap_or_default();
         let supported = dev.default_input_config().map_err(|e| AppError::Audio(e.to_string()))?;
         let (channels, rate) = (supported.channels(), supported.sample_rate().0);
@@ -112,4 +128,7 @@ impl Microphone {
         Err(crate::error::AppError::Audio("the microphone needs Windows".into()))
     }
     pub fn close(&mut self) {}
+    pub fn device_changed(&mut self) -> bool {
+        false
+    }
 }

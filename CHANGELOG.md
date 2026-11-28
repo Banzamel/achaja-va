@@ -23,6 +23,7 @@ GitHub release description.
 - The build and release scripts are Rust now (`cargo xtask`), run in Docker on a PC without Rust.
 - With a full day the screen still fits: the Today cards that have no room left are hidden whole (mail and agents first) instead of pushing the input off the screen; Settings fit without scrolling with everything switched on.
 - Every other MCP server (other claude.ai connectors, plugins) has its own switch on the Integrations page, and one switched off stays listed so it can be switched back on.
+- The microphone follows the devices: when the chosen one is unplugged Achaja listens on the default one, and goes back to it by itself when it is plugged in again (before, a missing microphone needed a restart and one that went away left Achaja deaf).
 - Answers show Claude's **bold** and `code` instead of the raw marks; work news runs are named in the statistics.
 
 ### Work: Jira, Confluence and Slack

@@ -11,12 +11,7 @@ import { showWhenDrawn, startApp } from './startApp.ts';
 const registry = createServices();
 const root = document.getElementById('root');
 
-// Dev server only: ?demo fills the window with made-up data (src/platform/demo).
-const demo = new URLSearchParams(window.location.search).get('demo');
-const ready = import.meta.env.DEV && demo !== null ? import('../platform/demo/install.ts').then((m) => m.installDemo(demo)) : Promise.resolve();
-
-void ready
-  .then(() => startApp(registry))
+void startApp(registry)
   .catch((e: unknown) => console.error(e))
   .finally(() => {
     if (!root) return;

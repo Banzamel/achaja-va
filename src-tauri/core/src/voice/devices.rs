@@ -40,10 +40,14 @@ fn pick(devices: impl Iterator<Item = rodio::cpal::Device>, wanted: &str) -> Opt
     devices.into_iter().find(|d| d.name().map(|n| n.to_lowercase().contains(&wanted)).unwrap_or(false))
 }
 
+/// The wanted microphone and whether it is that one (false = the system default stood in for it).
 #[cfg(windows)]
-pub fn input_device(wanted: &str) -> Option<rodio::cpal::Device> {
+pub fn input_device(wanted: &str) -> Option<(rodio::cpal::Device, bool)> {
     let host = rodio::cpal::default_host();
-    pick(host.input_devices().ok()?, wanted).or_else(|| host.default_input_device())
+    match pick(host.input_devices().ok()?, wanted) {
+        Some(d) => Some((d, true)),
+        None => host.default_input_device().map(|d| (d, false)),
+    }
 }
 
 #[cfg(windows)]

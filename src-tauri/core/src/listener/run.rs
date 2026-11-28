@@ -101,6 +101,10 @@ pub fn run(paths: &Paths, bridge: &Bridge, resume: bool) -> Result<&'static str>
         // pausing releases the microphone: Bluetooth headsets go back to stereo (music, games);
         // recording from the button during a pause opens it for a while
         let need_mic = !bridge.paused() || ctl.mode != Mode::Idle;
+        if ctl.mode == Mode::Idle && mic.device_changed() {
+            mic.close(); // reopened below on the wanted microphone, or the default without it
+            bridge.log("Zmiana mikrofonu - przelaczam.");
+        }
         if need_mic != mic.is_open() && now() >= mic_retry {
             if need_mic {
                 while rx.try_recv().is_ok() {}
