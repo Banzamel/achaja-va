@@ -1,5 +1,7 @@
-// `npm run dist`: builds the Windows installer in Docker (image tauri-build, see docker/build.sh)
-// without Rust or MSVC on the host. Extra arguments go to `tauri build`.
+// The one Node file left (Node is here anyway for Vite): runs a command in the tauri-build Docker
+// image, so the host needs neither Rust nor MSVC. `npm run dist` builds the installer
+// (docker/build.sh); `npm run version` etc. run `cargo xtask …` there. The repository is mounted
+// at /app with named volumes for node_modules, the cargo registry, the MSVC SDK cache and target.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
@@ -15,6 +17,9 @@ const args = ['run', '--rm', ...volumes.flatMap((v) => ['-v', v]), '-w', '/app']
 for (const name of ['TAURI_SIGNING_PRIVATE_KEY', 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD']) {
   if (process.env[name] !== undefined) args.push('-e', name);
 }
-args.push('tauri-build', 'sh', 'docker/build.sh', ...process.argv.slice(2));
+const command = process.argv.slice(2);
+// `cargo xtask …` runs inside src-tauri, where its alias is defined
+const cwd = command[0] === 'cargo' ? ['-w', '/app/src-tauri'] : [];
+args.push(...cwd, 'tauri-build', ...command);
 const result = spawnSync('docker', args, { stdio: 'inherit' });
 process.exit(result.status ?? 1);

@@ -85,6 +85,9 @@ the application data" is ticked; updates never do.
 ## Commands
 
 - `npm test` — Vitest; `npm run typecheck`; `npm run build` — tsc + vite build
+- Build and release helpers are Rust: `cargo xtask version stamp|check|notes`, `manifests`, `fetch-vosk`
+  (`src-tauri/xtask`). The host has no Rust: the npm scripts run them in the `tauri-build` Docker
+  image through `scripts/docker.mjs`, the only Node file (Node is here for Vite anyway).
 - `npm run fetch-vosk` — libvosk.dll and its runtime into `resources/vosk/` (git-ignored)
 - `npm run dist` — the Windows installer through Docker (image `tauri-build`, `docker/build.sh`),
   into `release/`; it also runs the tests and `cargo test -p achaja-core`

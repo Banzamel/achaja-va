@@ -1,0 +1,3 @@
+[alias]
+# cargo xtask <task>: the build and release helpers (src-tauri/xtask)
+xtask = "run --quiet --package xtask --"

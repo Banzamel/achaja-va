@@ -1,6 +1,6 @@
 // The views on the left, as one floating card: a greeting and one item per section with its icon
-// (it opens in the panel on the right; the conversation is the main screen), Settings last. The
-// listener's state is on the stage, not repeated here. In a narrow window only the icons stay.
+// (it opens in the panel on the right; the conversation is the main screen). Settings are the
+// gear in the top bar, the listener's state is on the stage - neither is repeated here. In a narrow window only the icons stay.
 import type { TabKey } from '../features/assistant/index.ts';
 import { useT } from '../shared/i18n/useT.ts';
 import { Icon, type IconName } from '../shared/ui/Icon.tsx';
@@ -12,7 +12,6 @@ const TABS: [TabKey, IconName][] = [
   ['plan', 'plan'],
   ['claude', 'claude'],
   ['log', 'log'],
-  ['settings', 'settings'],
 ];
 
 function greeting(): string {

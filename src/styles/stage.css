@@ -239,3 +239,13 @@ button.top-chip { cursor: pointer; }
 /* busy: a calm amber marker wherever the state is shown */
 .top-btn.busy { border-color: var(--c-orange) !important; color: var(--c-orange); }
 .hero-busy { margin-top: 4px; font-size: 13px; color: var(--c-orange); }
+/* the top bar's menus open above the panels */
+.topbar { z-index: 20 !important; }
+/* never overlap the stage: the Today column stays one column of all cards, the stage keeps room */
+.shell { --today-w: 300px; }
+@media (min-width: 1900px) { .shell { --today-w: 320px; } .shell-today { grid-template-columns: minmax(0, 1fr); width: auto; } }
+.shell-today .today-card.wide-only { display: flex; }
+@media (max-height: 860px) { .shell-today .today-card.wide-only { display: none; } }
+.stage { min-width: 0; }
+.stage-center { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; }
+.status-col { width: clamp(150px, 14vw, 224px); min-width: 0; }

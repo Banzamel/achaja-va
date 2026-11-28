@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the Windows installer inside the tauri-build image (Linux + cargo-xwin + NSIS), so the
-# host needs neither Rust nor MSVC. Run through `npm run dist` (scripts/docker-build.mjs), which
+# host needs neither Rust nor MSVC. Run through `npm run dist` (scripts/docker.mjs), which
 # mounts the repository at /app with named volumes for node_modules, the cargo registry, the
 # MSVC SDK cache and the build target. The setup ends up in release/.
 set -eu
@@ -14,7 +14,7 @@ printf 'libdir=/usr/lib/x86_64-linux-gnu\nName: ayatana-appindicator3-0.1\nDescr
 touch /usr/lib/x86_64-linux-gnu/libayatana-appindicator3.so.1
 
 npm ci --no-audit --no-fund
-npm run fetch-vosk
+(cd src-tauri && cargo xtask fetch-vosk)
 npm test
 (cd src-tauri && cargo test -p achaja-core)
 npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis "$@"
@@ -24,7 +24,7 @@ bundle=/target/x86_64-pc-windows-msvc/release/bundle/nsis
 mkdir -p release
 cp "$bundle/Achaja_${version}_x64-setup.exe" "release/AchajaSetup-${version}.exe"
 if [ -f "$bundle/Achaja_${version}_x64-setup.exe.sig" ]; then
-  npm run release:manifests -- "$bundle"
+  (cd src-tauri && cargo xtask manifests "$bundle")
 fi
 cp /target/x86_64-pc-windows-msvc/release/Achaja.exe release/Achaja.exe
 ls -l release
