@@ -86,3 +86,9 @@ details.set-section[open] > summary::after { transform: rotate(90deg); }
 .section-drawer.wide { width: min(1180px, 100%); }
 .section-body > .settings .settings-body { overflow: auto; }
 @media (max-width: 900px) { .set-columns { grid-template-columns: 1fr; } }
+
+/* in two columns the control takes only what it needs (a switch, a time), so the name and its
+   hint get the rest and stay on one line; a lone field or list keeps a fixed width */
+.set-columns .set-row { grid-template-columns: minmax(0, 1fr) auto; padding: 9px 0; }
+.set-columns .set-control > .input:not(.time), .set-columns .set-control > select { width: 220px; }
+.set-columns .set-control > .set-inline.wrap { max-width: 240px; justify-content: flex-end; }

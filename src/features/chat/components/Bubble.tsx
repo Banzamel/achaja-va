@@ -6,6 +6,7 @@ import { copyText } from '../../../core/assistant/messages.ts';
 import type { Message } from '../../../core/assistant/types.ts';
 import { copyToClipboard } from '../../../platform/index.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { RichText } from './RichText.tsx';
 
 export function Bubble({ m }: { m: Message }) {
   const t = useT();
@@ -24,7 +25,7 @@ export function Bubble({ m }: { m: Message }) {
         <span className="chat-time">{m.time}</span>
       </div>
       <div className="bubble">
-        {m.body ? <div className="bubble-body">{m.body}</div> : null}
+        {m.body ? <div className="bubble-body"><RichText text={m.body} /></div> : null}
         {m.voice ? <div className="bubble-voice">♪  {m.voice}</div> : null}
       </div>
       {mine ? null : (

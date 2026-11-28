@@ -1,8 +1,8 @@
 // The user's own MCP servers (.mcp.json) and the other servers Claude Code sees (plugins, other
-// connectors), folded away as an advanced section: each own server with its switch, state, Log in
+// connectors, each with a switch), folded away as an advanced section: each own server with its switch, state, Log in
 // (OAuth: Claude Code's /mcp dialog, answered in the Terminal panel), Edit and Remove.
 import { useState } from 'react';
-import { emptyServer, localRows, otherServers, stateOf } from '../../../core/integrations/groups.ts';
+import { emptyServer, localRows, otherRows } from '../../../core/integrations/groups.ts';
 import type { Integrations, LocalServer } from '../../../core/integrations/types.ts';
 import { commands, errorMessage } from '../../../platform/index.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
@@ -54,9 +54,12 @@ export function LocalServers({ data, onChanged, onStatus }: Props) {
           </div>
         </SetRow>
       ))}
-      {otherServers(data).map((s) => (
-        <SetRow key={s.name} label={s.name} hint={t('int.tools', { count: s.tools.length })}>
-          <StateBadge state={stateOf(s.status)} />
+      {otherRows(data).map((s) => (
+        <SetRow key={s.name} label={s.name} hint={t('int.tools', { count: s.tools })}>
+          <div className="set-inline">
+            <StateBadge state={s.state} />
+            <Toggle label={s.name} checked={!s.off} onChange={(on) => void run(() => commands.connectorSwitch(s.name, !on))} />
+          </div>
         </SetRow>
       ))}
       <div className="set-actions"><Button variant="key" onClick={() => setEditing(emptyServer())}>+ {t('int.add')}</Button></div>

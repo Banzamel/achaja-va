@@ -78,3 +78,5 @@
 .tree-size { width: 70px; text-align: right; flex: none; }
 .tree-date { width: 90px; flex: none; color: var(--c-muted); }
 .chat-input.card { border-radius: 24px; padding: 6px 6px 6px 14px; }
+
+.bubble-body code { font: 0.92em "Cascadia Mono", Consolas, monospace; padding: 1px 5px; border-radius: 5px; background: rgba(238, 240, 245, 0.08); }

@@ -163,6 +163,7 @@
   "stats.kind_agent": "Agent projektu",
   "stats.kind_mail": "Sortowanie poczty",
   "stats.kind_phone": "Poczta i kalendarz na telefon",
+  "stats.kind_news": "Nowości z pracy (Jira, Slack)",
   "stats.retries": "Ponowione zadania: {count}",
   "stats.note": "Koszt to szacunek w cenach API — plan Claude to abonament. Ceny i limity zmienisz w config.json (pricing, limits).",
   "stats.empty": "Nie ma jeszcze zapisanej pracy. Achaja liczy tokeny od tej wersji: każde polecenie głosowe, zadanie w tle i agenta projektu.",

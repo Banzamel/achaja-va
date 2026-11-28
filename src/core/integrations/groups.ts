@@ -61,6 +61,25 @@ export function otherServers(data: Integrations): McpServer[] {
   return data.inventory.servers.filter((s) => (s.claude_ai ? !s.known || !KNOWN.some((k) => k.key === s.known) : !local.has(s.name)));
 }
 
+export interface OtherRow {
+  name: string;
+  state: State;
+  tools: number;
+  off: boolean;
+}
+
+// The other servers with their switch: one switched off in Achaja stays listed (also when Claude
+// Code no longer reports it), so it can be switched back on.
+export function otherRows(data: Integrations): OtherRow[] {
+  const rows = otherServers(data).map((s) => {
+    const off = data.disabled.includes(s.name);
+    return { name: s.name, state: off ? ('off' as const) : stateOf(s.status), tools: s.tools.length, off };
+  });
+  const seen = new Set([...data.inventory.servers.map((s) => s.name), ...data.local.map((s) => s.name)]);
+  for (const name of data.disabled) if (!seen.has(name)) rows.push({ name, state: 'off', tools: 0, off: true });
+  return rows;
+}
+
 export function connected(data: Integrations | null, key: string): boolean {
   return !!data && knownRows(data.inventory.servers).some((r) => r.key === key && r.state === 'ok');
 }

@@ -1,6 +1,6 @@
-// General, in two columns on one screen: Achaja (language, model, answer speed), the program
-// (start with Windows, update by itself) and the project folders on the left; the voice
-// (microphone, speaker, speech rate, a Google Cast speaker found with one click) on the right.
+// General, in two columns on one screen: Achaja (language, model, answer speed) and the program
+// (start with Windows, update by itself) on the left; the voice (microphone, speaker, speech rate,
+// a Google Cast speaker found with one click) and the project folders on the right.
 import { EFFORTS, LANGUAGES, MODELS } from '../../../core/settings/types.ts';
 import { pickFolder } from '../../../platform/index.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
@@ -43,6 +43,9 @@ export function GeneralPage() {
             <Toggle label={t('gen.updates')} checked={updates} onChange={(on) => svc.update((f) => ({ ...f, app: { ...f.app, update_check: on, update_install_on_quit: on } }))} />
           </SetRow>
         </SetSection>
+      </div>
+      <div className="set-column">
+        <VoiceSection />
         <SetSection title={t('adv.projects')} aside={<Button variant="key" onClick={() => void addFolder()}>+ {t('set.add')}</Button>}>
           {form.project_roots.length ? null : <div className="set-empty">{t('gen.projects_none')}</div>}
           {form.project_roots.map((r) => (
@@ -51,9 +54,6 @@ export function GeneralPage() {
             </SetRow>
           ))}
         </SetSection>
-      </div>
-      <div className="set-column">
-        <VoiceSection />
       </div>
     </div>
   );

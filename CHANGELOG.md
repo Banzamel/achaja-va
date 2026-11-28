@@ -21,6 +21,9 @@ GitHub release description.
 - **My tasks** (the Plan panel): one row per reminder or background job with its next run and last result, a switch to pause it without deleting (also "pause the lunch task until Monday" by voice, `achaja plan pause|resume`), *Run now* and *Delete*. Tasks like picking the lunch on Slack by a reaction or checking the garage sheet in Google Docs are set up by just asking; a Slack reaction now needs your permission like any other visible action.
 - `achaja open <program|address|file>` replaces PowerShell's Start-Process in the voice session (works on every system).
 - The build and release scripts are Rust now (`cargo xtask`), run in Docker on a PC without Rust.
+- With a full day the screen still fits: the Today cards that have no room left are hidden whole (mail and agents first) instead of pushing the input off the screen; Settings fit without scrolling with everything switched on.
+- Every other MCP server (other claude.ai connectors, plugins) has its own switch on the Integrations page, and one switched off stays listed so it can be switched back on.
+- Answers show Claude's **bold** and `code` instead of the raw marks; work news runs are named in the statistics.
 
 ### Work: Jira, Confluence and Slack
 

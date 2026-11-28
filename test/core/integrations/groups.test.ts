@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connected, joinArgs, knownRows, localRows, otherServers, splitArgs, stateOf } from '../../../src/core/integrations/groups';
+import { connected, joinArgs, knownRows, localRows, otherRows, otherServers, splitArgs, stateOf } from '../../../src/core/integrations/groups';
 import type { Integrations, McpServer } from '../../../src/core/integrations/types';
 
 const server = (name: string, status: string, known: string | null, tools: string[] = []): McpServer => ({
@@ -49,6 +49,8 @@ describe('integrations rows', () => {
 
   it('keeps the other connectors and plugin servers apart', () => {
     expect(otherServers(data()).map((s) => s.name)).toEqual(['claude.ai Canva', 'plugin:tool']);
+    const off = otherRows({ ...data(), disabled: ['claude.ai Canva', 'claude.ai Linear'] });
+    expect(off.map((r) => [r.name, r.state, r.off])).toEqual([['claude.ai Canva', 'off', true], ['plugin:tool', expect.any(String), false], ['claude.ai Linear', 'off', true]]);
     expect(stateOf('needs-auth')).toBe('auth');
     expect(stateOf(undefined)).toBe('absent');
   });

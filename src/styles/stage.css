@@ -245,7 +245,6 @@ button.top-chip { cursor: pointer; }
 .shell { --today-w: 300px; }
 @media (min-width: 1900px) { .shell { --today-w: 320px; } .shell-today { grid-template-columns: minmax(0, 1fr); width: auto; } }
 .shell-today .today-card.wide-only { display: flex; }
-@media (max-height: 860px) { .shell-today .today-card.wide-only { display: none; } }
 .stage { min-width: 0; }
 .stage-center { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; }
 .status-col { width: clamp(150px, 14vw, 224px); min-width: 0; }
@@ -269,3 +268,11 @@ button.top-chip { cursor: pointer; }
 .plan-text b { font-size: 14.5px; }
 .plan-text small { color: var(--c-muted); font-size: 12.5px; }
 .plan-detail { grid-column: 1 / -1; margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--c-surface2); white-space: pre-wrap; font: 13px "Segoe UI", sans-serif; max-height: 260px; overflow: auto; user-select: text; }
+
+/* the columns never grow past the screen: a long Today column must not push the stage's input down */
+.shell { grid-template-rows: minmax(0, 1fr); }
+/* cards that do not fit wrap into a second column that is clipped away: a card is shown whole or
+   not at all (the last ones - mail, agents - go first on short screens) */
+.shell-today { display: flex; flex-flow: column wrap; align-content: flex-start; gap: 16px 40px; overflow: hidden; min-height: 0; height: 100%; }
+.shell-today > .today-card { width: 100%; flex: none; }
+.today-key { min-width: 6.4em; }

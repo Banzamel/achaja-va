@@ -1,5 +1,5 @@
 // The Today column, laid out as in the approved design: work news, the next calendar event and
-// the day's timeline (plan, events, deadlines, limits, quiet hours) always; on wide screens also my Jira issues, Slack, the Claude limit, important
+// the day's timeline (plan, events, deadlines, limits, quiet hours) always; on wide screens also my Jira issues, the Claude limit, important
 // mail and the agents at work (two columns). Refreshed every minute while shown.
 import { timeline } from '../../../core/today/timeline.ts';
 import { todayPlan } from '../../../core/today/today.ts';
@@ -28,7 +28,6 @@ export function TodayPanel() {
   const five = s.usage.find((w) => w.key === 'five_hour');
   const week = s.usage.find((w) => w.key === 'seven_day');
   const working = s.agents.filter((a) => a.working);
-  const slackOk = s.connectors?.slack === 'connected';
   const loc = lang === 'en' ? 'en-GB' : 'pl-PL';
   const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const day = timeline(
@@ -42,6 +41,7 @@ export function TodayPanel() {
       quietFrom: news?.quiet_from ?? '',
     },
     { now: t('today.now'), morning: t('not.morning'), limit: t('today.limit_reset'), quiet: t('not.quiet_hours'), due: t('today.due_today') },
+    6,
   );
   return (
     <aside className="shell-today" aria-label={t('today.title')}>
@@ -86,13 +86,10 @@ export function TodayPanel() {
       </TodayCard>
       <TodayCard title={t('today.jira')} pill={news?.open_issues.length ? String(news.open_issues.length) : undefined} wide>
         {news?.open_issues.length ? (
-          <ul className="today-list">{news.open_issues.slice(0, 4).map((i) => <li key={i.key}><span className="today-time">{i.key}</span><span className="ellipsis">{i.title}</span></li>)}</ul>
+          <ul className="today-list">{news.open_issues.slice(0, 3).map((i) => <li key={i.key}><span className="today-time today-key">{i.key}</span><span className="ellipsis">{i.title}</span></li>)}</ul>
         ) : (
           <span className="today-sub">{t('today.jira_none')}</span>
         )}
-      </TodayCard>
-      <TodayCard title="Slack" pill={slackOk ? t('int.state_ok') : t('int.state_absent')} tone={slackOk ? 'ok' : 'off'} wide>
-        <span className="today-sub">{slackOk ? t('today.slack_on', { count: news?.recent.filter((r) => r.source === 'slack').length ?? 0 }) : t('today.slack_off')}</span>
       </TodayCard>
       <TodayCard title={t('today.limits')} pill={five?.resets_at ? t('today.until', { at: hm(new Date(five.resets_at)) }) : undefined} tone="off" wide>
         <div className="today-meter"><b style={{ width: `${Math.min(100, five?.percent ?? 0)}%` }} /></div>

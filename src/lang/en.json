@@ -163,6 +163,7 @@
   "stats.kind_agent": "Project agent",
   "stats.kind_mail": "Mail sorting",
   "stats.kind_phone": "Mail and calendar to phone",
+  "stats.kind_news": "Work news (Jira, Slack)",
   "stats.retries": "Jobs tried again: {count}",
   "stats.note": "The cost is an estimate at API prices — the Claude plan is a subscription. Prices and limits are in config.json (pricing, limits).",
   "stats.empty": "No work recorded yet. Achaja counts tokens from this version on: every voice command, background job and project agent.",
