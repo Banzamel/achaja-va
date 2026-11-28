@@ -87,9 +87,8 @@ export interface NewsForm {
   morning_at: string;
 }
 
-export type PageKey = 'general' | 'look' | 'voice' | 'agents' | 'mail' | 'rules' | 'ha' | 'integrations' | 'summary';
+export type PageKey = 'general' | 'integrations' | 'notifications' | 'summary';
 
-export const PAGE_ICONS: Record<PageKey, string> = { general: '⚙', look: '◐', voice: '🎙', agents: '📁', mail: '✉', rules: '☷', ha: '⌂', integrations: '⧉', summary: '✓' };
 
 export const LANGUAGES: Record<string, string> = { pl: 'polski', en: 'English' };
 export const MODELS = ['sonnet', 'opus', 'haiku'];

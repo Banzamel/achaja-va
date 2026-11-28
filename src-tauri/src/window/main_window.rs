@@ -37,10 +37,9 @@ pub fn create(app: &AppHandle, st: &AppState, visible: bool) -> tauri::Result<()
             }
         }
     }
-    // the approved look fills the screen; app.fullscreen = false gives a normal window
-    if st.cfg().bool_or("app.fullscreen", true) {
-        let _ = w.set_fullscreen(true);
-    }
+    // Achaja is a full-screen app: no window frame to resize, minimize and close are in its top bar
+    let _ = w.set_resizable(false);
+    let _ = w.set_fullscreen(true);
     // shown by the page once its first frame is drawn (no white flash); hidden when --minimized
     st.visible.store(visible, std::sync::atomic::Ordering::Relaxed);
     if !visible {

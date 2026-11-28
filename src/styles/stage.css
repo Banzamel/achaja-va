@@ -186,3 +186,7 @@ button.top-chip { cursor: pointer; }
 .stage-main { position: relative; }
 .drawer { opacity: 0; pointer-events: none; transition: transform 0.28s ease, opacity 0.2s ease; border-radius: 16px !important; }
 .drawer.open { opacity: 1; pointer-events: auto; }
+/* the wide panels (Settings, Claude) take the stage and the Today column, so rows never wrap */
+.shell { --today-w: 272px; }
+@media (min-width: 1900px) { .shell { --today-w: 528px; } }
+.section-drawer.wide { left: 0; width: auto; right: calc(-1 * (var(--today-w) + 48px)); }

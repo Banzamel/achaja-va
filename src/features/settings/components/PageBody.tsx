@@ -1,25 +1,15 @@
-// The page of the current step / section.
+// The page of the current section / first-run step.
 import type { ReactNode } from 'react';
 import type { PageKey } from '../../../core/settings/types.ts';
-import { AgentsPage } from '../pages/AgentsPage.tsx';
 import { GeneralPage } from '../pages/GeneralPage.tsx';
-import { HaPage } from '../pages/HaPage.tsx';
 import { IntegrationsPage } from '../pages/IntegrationsPage.tsx';
-import { LookPage } from '../pages/LookPage.tsx';
-import { MailPage } from '../pages/MailPage.tsx';
-import { RulesPage } from '../pages/RulesPage.tsx';
+import { NotificationsPage } from '../pages/NotificationsPage.tsx';
 import { SummaryPage } from '../pages/SummaryPage.tsx';
-import { VoicePage } from '../pages/VoicePage.tsx';
 
 const PAGES: Record<PageKey, () => ReactNode> = {
   general: GeneralPage,
-  look: LookPage,
-  voice: VoicePage,
-  agents: AgentsPage,
-  mail: MailPage,
-  rules: RulesPage,
-  ha: HaPage,
   integrations: IntegrationsPage,
+  notifications: NotificationsPage,
   summary: SummaryPage,
 };
 

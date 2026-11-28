@@ -4,8 +4,8 @@ import type { AccountForm, PageKey, SettingsForm } from './types.ts';
 
 // Editing existing settings shows sections; the first run walks through them with a summary.
 export function pages(editing: boolean): PageKey[] {
-  const list: PageKey[] = ['general', 'look', 'voice', 'agents', 'mail', 'rules', 'ha'];
-  return editing ? [...list, 'integrations'] : [...list, 'summary'];
+  const list: PageKey[] = ['general', 'integrations', 'notifications'];
+  return editing ? list : [...list, 'summary'];
 }
 
 export type PhoneMode = 'both' | 'push' | 'voice';

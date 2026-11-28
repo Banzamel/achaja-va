@@ -1,16 +1,18 @@
-// The user's own MCP servers (.mcp.json): their state as Claude Code reports it, a switch, edit,
-// remove, log in (OAuth servers: Claude Code's /mcp dialog in the session, answered from the
-// Terminal tab) and add.
+// The user's own MCP servers (.mcp.json) and the other servers Claude Code sees (plugins, other
+// connectors), folded away as an advanced section: each own server with its switch, state, Log in
+// (OAuth: Claude Code's /mcp dialog, answered in the Terminal panel), Edit and Remove.
 import { useState } from 'react';
-import { emptyServer, localRows } from '../../../core/integrations/groups.ts';
+import { emptyServer, localRows, otherServers, stateOf } from '../../../core/integrations/groups.ts';
 import type { Integrations, LocalServer } from '../../../core/integrations/types.ts';
 import { commands, errorMessage } from '../../../platform/index.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
-import { Check } from '../../../shared/ui/Check.tsx';
 import { ModalService } from '../../../shared/ui/modal/ModalService.ts';
+import { Toggle } from '../../../shared/ui/Toggle.tsx';
 import { McpServerDialog } from './McpServerDialog.tsx';
+import { SetRow } from './SetRow.tsx';
+import { SetSection } from './SetSection.tsx';
 import { StateBadge } from './StateBadge.tsx';
 
 interface Props {
@@ -39,26 +41,25 @@ export function LocalServers({ data, onChanged, onStatus }: Props) {
     void commands.request('keys:text:/mcp,enter');
     onStatus(t('int.login_hint'));
   };
-  const rows = localRows(data);
   return (
-    <fieldset className="card group">
-      <legend>{t('int.local')}</legend>
-      <div className="muted small">{t('int.local_hint')}</div>
-      {rows.length ? null : <div className="muted">{t('int.local_none')}</div>}
-      {rows.map(({ server, state, tools }) => (
-        <div key={server.name} className="row-gap mcp-row">
-          <Check label={server.name} checked={server.enabled} onChange={(on) => void run(() => commands.mcpEnable(server.name, on))} />
-          <span className="muted small grow">{server.kind === 'stdio' ? server.command : server.url}</span>
-          <StateBadge state={state} />
-          {state === 'ok' ? <span className="muted small">{t('int.tools', { count: tools })}</span> : null}
-          {state === 'auth' ? <Button variant="key" onClick={login}>{t('int.login')}</Button> : null}
-          <Button variant="key" onClick={() => setEditing(server)}>{t('int.edit')}</Button>
-          <Button variant="key" onClick={() => void remove(server.name)}>✕</Button>
-        </div>
+    <SetSection title={t('int.local_list')}>
+      {localRows(data).map(({ server, state, tools }) => (
+        <SetRow key={server.name} label={server.name} hint={`${server.kind === 'stdio' ? server.command : server.url}${tools ? ` · ${t('int.tools', { count: tools })}` : ''}`}>
+          <div className="set-inline">
+            <StateBadge state={state} />
+            {state === 'auth' ? <Button variant="key" onClick={login}>{t('int.login')}</Button> : null}
+            <Button variant="key" onClick={() => setEditing(server)}>{t('int.edit')}</Button>
+            <Button variant="key" onClick={() => void remove(server.name)} aria-label={t('set.remove')}>✕</Button>
+            <Toggle label={server.name} checked={server.enabled} onChange={(on) => void run(() => commands.mcpEnable(server.name, on))} />
+          </div>
+        </SetRow>
       ))}
-      <div className="row-gap">
-        <Button onClick={() => setEditing(emptyServer())}>+ {t('int.add')}</Button>
-      </div>
+      {otherServers(data).map((s) => (
+        <SetRow key={s.name} label={s.name} hint={t('int.tools', { count: s.tools.length })}>
+          <StateBadge state={stateOf(s.status)} />
+        </SetRow>
+      ))}
+      <div className="set-actions"><Button variant="key" onClick={() => setEditing(emptyServer())}>+ {t('int.add')}</Button></div>
       {editing ? (
         <McpServerDialog
           server={editing}
@@ -71,6 +72,6 @@ export function LocalServers({ data, onChanged, onStatus }: Props) {
           }}
         />
       ) : null}
-    </fieldset>
+    </SetSection>
   );
 }

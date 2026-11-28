@@ -2,7 +2,7 @@
 // once per change of its stamp) and where it goes so it lines up with the desktop behind the
 // window. Re-checked every minute (a new wallpaper) and whenever the window moves or resizes.
 import { backdropBox, uiScale, type Look } from '../../core/look/look.ts';
-import { commands, insideTauri, isFullscreen, onWindowPlace, setFullscreen, setPageZoom, windowGeometry } from '../../platform/index.ts';
+import { commands, insideTauri, isFullscreen, onWindowPlace, setPageZoom, windowGeometry } from '../../platform/index.ts';
 import { Store } from '../../shared/lib/Store.ts';
 
 export interface LookState {
@@ -28,12 +28,6 @@ export class LookService {
     await this.refresh();
     window.setInterval(() => void this.refresh(), RECHECK_MS);
     window.addEventListener('resize', () => this.schedulePlace());
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'F11') {
-        e.preventDefault();
-        void this.toggleFullscreen();
-      }
-    });
     await onWindowPlace(() => this.schedulePlace());
   }
 
@@ -45,11 +39,6 @@ export class LookService {
     await this.applyZoom();
     if (look.stamp !== this.stamp) await this.loadPicture(look.stamp);
     await this.place();
-  }
-
-  async toggleFullscreen() {
-    await setFullscreen(!this.store.get().fullscreen).catch(() => undefined);
-    this.schedulePlace();
   }
 
   private async applyZoom() {

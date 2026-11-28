@@ -2,7 +2,7 @@
 // hidden from screen readers - the button or link around them carries the label.
 import type { ReactNode } from 'react';
 
-export type IconName = 'chat' | 'terminal' | 'agents' | 'plan' | 'claude' | 'log' | 'settings' | 'mic' | 'send' | 'mail' | 'calendar' | 'pause' | 'sun' | 'tasks' | 'phone' | 'plus' | 'plug';
+export type IconName = 'chat' | 'terminal' | 'agents' | 'plan' | 'claude' | 'log' | 'settings' | 'mic' | 'send' | 'mail' | 'calendar' | 'pause' | 'sun' | 'tasks' | 'phone' | 'plus' | 'plug' | 'home' | 'slack' | 'jira';
 
 const SHAPES: Record<IconName, ReactNode> = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -105,6 +105,16 @@ const SHAPES: Record<IconName, ReactNode> = {
     </>
   ),
   plug: <path d="M9 3v6M15 3v6M6 9h12v3a6 6 0 0 1-12 0zM12 18v3" />,
+  home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+  slack: (
+    <>
+      <rect x="10" y="2" width="4" height="9" rx="2" />
+      <rect x="13" y="10" width="9" height="4" rx="2" />
+      <rect x="10" y="13" width="4" height="9" rx="2" />
+      <rect x="2" y="10" width="9" height="4" rx="2" />
+    </>
+  ),
+  jira: <path d="M12 2l10 10-10 10L2 12zM12 7l5 5-5 5-5-5z" />,
 };
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
