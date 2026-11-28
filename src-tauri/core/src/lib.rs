@@ -37,6 +37,7 @@ pub mod tokens;
 pub mod tts;
 pub mod update;
 pub mod voice;
+pub mod wallpaper;
 
 /// The version of this build (package.json).
 pub const VERSION: &str = env!("ACHAJA_VERSION");

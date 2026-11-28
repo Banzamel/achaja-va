@@ -1,6 +1,7 @@
 // Start-up of the window: language and theme from the configuration, the services, then the
 // window is shown once its first frame is drawn (no white flash).
 import { AssistantService } from '../features/assistant/index.ts';
+import { LookService } from '../features/look/index.ts';
 import { commands, currentWindow, insideTauri, type AppInfo } from '../platform/index.ts';
 import type { ServiceRegistry } from '../shared/hooks/services.tsx';
 import { I18nService } from '../shared/i18n/I18nService.ts';
@@ -23,6 +24,7 @@ export async function startApp(r: ServiceRegistry) {
   const info = await commands.appInfo();
   applyInfo(r, info);
   await r.get(AssistantService).start(info);
+  void r.get(LookService).start();
 }
 
 // After Settings are saved: the window follows the new language and theme at once.
@@ -30,6 +32,7 @@ export async function applyConfig(r: ServiceRegistry) {
   const info = await commands.appInfo();
   applyInfo(r, info);
   r.get(AssistantService).store.set({ info });
+  void r.get(LookService).refresh();
 }
 
 // The main window stays hidden when started with --minimized (it is shown from the tray).

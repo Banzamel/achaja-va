@@ -163,6 +163,7 @@ pub fn apply(paths: &Paths, f: &SettingsForm) -> Result<Value> {
     apply_ha(paths, &mut cfg, f)?;
     apply_mail(&mut cfg, f);
     super::news_form::apply(&mut cfg, &f.news);
+    super::look_form::apply(&mut cfg, &f.look);
     crate::config::save_raw(paths, &cfg)?;
     crate::news::morning::sync(paths, &f.news);
     Ok(cfg)

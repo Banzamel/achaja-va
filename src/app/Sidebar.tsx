@@ -33,7 +33,7 @@ export function Sidebar({ tab, onTab }: { tab: TabKey; onTab: (t: TabKey) => voi
     </button>
   );
   return (
-    <nav className="shell-side" aria-label={t('side.sections')}>
+    <nav className="shell-side glass" aria-label={t('side.sections')}>
       <div className="side-brand">
         <img src={logo} alt="" width={36} height={36} />
         <div className="side-label column">

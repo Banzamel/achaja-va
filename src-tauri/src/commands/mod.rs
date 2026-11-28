@@ -4,6 +4,7 @@ pub mod agents;
 pub mod assistant;
 pub mod claude;
 pub mod integrations;
+pub mod look;
 pub mod plan;
 pub mod settings;
 pub mod system;

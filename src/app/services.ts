@@ -1,6 +1,7 @@
 // The app's service instances, created once and found by components through useService.
 import { AssistantService } from '../features/assistant/index.ts';
 import { ClaudeService } from '../features/claudeAccount/index.ts';
+import { LookService } from '../features/look/index.ts';
 import { SettingsService } from '../features/settings/index.ts';
 import { TodayService } from '../features/today/index.ts';
 import { ServiceRegistry } from '../shared/hooks/services.tsx';
@@ -17,6 +18,7 @@ export function createServices(): ServiceRegistry {
   r.add(AssistantService, new AssistantService(i18n));
   r.add(ClaudeService, new ClaudeService());
   r.add(TodayService, new TodayService());
+  r.add(LookService, new LookService());
   r.add(SettingsService, new SettingsService(() => applyConfig(r)));
   return r;
 }

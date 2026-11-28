@@ -5,6 +5,7 @@ import { AgentsPage } from '../pages/AgentsPage.tsx';
 import { GeneralPage } from '../pages/GeneralPage.tsx';
 import { HaPage } from '../pages/HaPage.tsx';
 import { IntegrationsPage } from '../pages/IntegrationsPage.tsx';
+import { LookPage } from '../pages/LookPage.tsx';
 import { MailPage } from '../pages/MailPage.tsx';
 import { RulesPage } from '../pages/RulesPage.tsx';
 import { SummaryPage } from '../pages/SummaryPage.tsx';
@@ -12,6 +13,7 @@ import { VoicePage } from '../pages/VoicePage.tsx';
 
 const PAGES: Record<PageKey, () => ReactNode> = {
   general: GeneralPage,
+  look: LookPage,
   voice: VoicePage,
   agents: AgentsPage,
   mail: MailPage,

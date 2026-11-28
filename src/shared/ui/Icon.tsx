@@ -2,7 +2,7 @@
 // hidden from screen readers - the button or link around them carries the label.
 import type { ReactNode } from 'react';
 
-export type IconName = 'chat' | 'terminal' | 'agents' | 'plan' | 'claude' | 'log' | 'settings' | 'mic' | 'send' | 'mail' | 'calendar';
+export type IconName = 'chat' | 'terminal' | 'agents' | 'plan' | 'claude' | 'log' | 'settings' | 'mic' | 'send' | 'mail' | 'calendar' | 'pause' | 'sun' | 'tasks' | 'phone' | 'plus' | 'plug';
 
 const SHAPES: Record<IconName, ReactNode> = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -71,6 +71,40 @@ const SHAPES: Record<IconName, ReactNode> = {
       <line x1="3" y1="10" x2="21" y2="10" />
     </>
   ),
+  pause: (
+    <>
+      <line x1="9" y1="5" x2="9" y2="19" />
+      <line x1="15" y1="5" x2="15" y2="19" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  tasks: (
+    <>
+      <polyline points="4 6 6 8 9 5" />
+      <polyline points="4 13 6 15 9 12" />
+      <line x1="12" y1="7" x2="20" y2="7" />
+      <line x1="12" y1="14" x2="20" y2="14" />
+      <line x1="4" y1="20" x2="20" y2="20" />
+    </>
+  ),
+  phone: (
+    <>
+      <rect x="7" y="2" width="10" height="20" rx="2" />
+      <line x1="11" y1="18" x2="13" y2="18" />
+    </>
+  ),
+  plus: (
+    <>
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </>
+  ),
+  plug: <path d="M9 3v6M15 3v6M6 9h12v3a6 6 0 0 1-12 0zM12 18v3" />,
 };
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {

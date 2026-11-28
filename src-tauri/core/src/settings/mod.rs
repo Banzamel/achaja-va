@@ -2,10 +2,18 @@
 
 pub mod apply;
 pub mod form;
+pub mod look_form;
 pub mod news_form;
 
 pub use apply::apply;
-pub use form::{load, model_missing, SettingsForm};
+pub use form::{load, SettingsForm};
+
+/// The Vosk model a language needs when it is not in data\models yet.
+pub fn model_missing(paths: &crate::paths::Paths, raw: &serde_json::Value, lang: &str) -> Option<String> {
+    let name = raw["languages"][lang]["model"].as_str()?.to_string();
+    (!paths.models().join(&name).is_dir()).then_some(name)
+}
+
 
 #[cfg(test)]
 mod tests {

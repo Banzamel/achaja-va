@@ -96,6 +96,8 @@ pub struct SettingsForm {
     pub mail: MailForm,
     #[serde(default)]
     pub news: super::news_form::NewsForm,
+    #[serde(default)]
+    pub look: super::look_form::LookForm,
     /// Achaja starts with Windows (the HKCU Run entry, handled by the window process).
     #[serde(default)]
     pub autostart: bool,
@@ -186,13 +188,8 @@ pub fn load(paths: &Paths, raw: &Value, editing: bool) -> SettingsForm {
             accounts,
         },
         news: super::news_form::load(&cfg),
+        look: super::look_form::load(&cfg),
         editing,
         autostart: false,
     }
-}
-
-/// The Vosk model a language needs when it is not in data\models yet.
-pub fn model_missing(paths: &Paths, raw: &Value, lang: &str) -> Option<String> {
-    let name = raw["languages"][lang]["model"].as_str()?.to_string();
-    (!paths.models().join(&name).is_dir()).then_some(name)
 }

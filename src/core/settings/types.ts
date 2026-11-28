@@ -1,3 +1,5 @@
+import type { QuickAction } from '../look/look.ts';
+
 // The settings form as the native side reads and writes it (passwords and the HA token are never
 // sent to the window: has_password / has_token say one is saved; an empty field keeps it).
 
@@ -52,8 +54,17 @@ export interface SettingsForm {
     accounts: AccountForm[];
   };
   news: NewsForm;
+  look: LookForm;
   autostart: boolean;
   editing: boolean;
+}
+
+// The window's look (config.json app.background, background_image, ui_scale, quick_actions).
+export interface LookForm {
+  background: 'wallpaper' | 'image' | 'solid';
+  background_image: string;
+  ui_scale: string;
+  quick_actions: QuickAction[];
 }
 
 // Work news (config.json "news"); the chat note and the desktop notification are always on.
@@ -75,9 +86,9 @@ export interface NewsForm {
   morning_at: string;
 }
 
-export type PageKey = 'general' | 'voice' | 'agents' | 'mail' | 'rules' | 'ha' | 'integrations' | 'summary';
+export type PageKey = 'general' | 'look' | 'voice' | 'agents' | 'mail' | 'rules' | 'ha' | 'integrations' | 'summary';
 
-export const PAGE_ICONS: Record<PageKey, string> = { general: '⚙', voice: '🎙', agents: '📁', mail: '✉', rules: '☷', ha: '⌂', integrations: '⧉', summary: '✓' };
+export const PAGE_ICONS: Record<PageKey, string> = { general: '⚙', look: '◐', voice: '🎙', agents: '📁', mail: '✉', rules: '☷', ha: '⌂', integrations: '⧉', summary: '✓' };
 
 export const LANGUAGES: Record<string, string> = { pl: 'polski', en: 'English' };
 export const MODELS = ['sonnet', 'opus', 'haiku'];

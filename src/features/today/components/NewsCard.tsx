@@ -16,7 +16,7 @@ export function NewsCard({ news }: { news: NewsOverview | null }) {
   ].filter(Boolean);
   const ago = agoText(news.last_check, Date.now() / 1000, lang);
   return (
-    <section className="today-card">
+    <section className="today-card glass">
       <span className="today-title">{t('today.news')}</span>
       {news.enabled ? (
         <>

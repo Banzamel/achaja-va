@@ -16,7 +16,7 @@ export function PhoneCard({ phone }: { phone: PhoneOverview | null }) {
   ].filter(Boolean);
   const ago = agoText(phone.last_check, Date.now() / 1000, lang);
   return (
-    <section className="today-card">
+    <section className="today-card glass">
       <span className="today-title">{t('today.phone')}</span>
       {phone.enabled ? (
         <>

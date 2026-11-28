@@ -25,14 +25,14 @@ export function TodayPanel() {
   const today = s.stats?.today;
   const plan = todayPlan(s.plan, new Date());
   const tile = (label: string, value: string) => (
-    <div className="today-tile">
+    <div className="today-tile glass">
       <span className="muted small">{label}</span>
       <b>{value}</b>
     </div>
   );
   return (
     <aside className="shell-today" aria-label={t('today.title')}>
-      <section className="today-card">
+      <section className="today-card glass">
         <span className="today-title">{t('today.limits')}</span>
         {s.usage.length ? <UsageBars windows={s.usage.filter((w) => MAIN_WINDOWS.includes(w.key))} lang={lang} /> : <span className="muted small">{t('claude.loading')}</span>}
       </section>
@@ -41,7 +41,7 @@ export function TodayPanel() {
         {tile(t('today.cost'), usdText(today?.cost ?? 0))}
         {tile(t('today.time'), secondsText(today?.avg_ms ?? 0))}
       </div>
-      <section className="today-card">
+      <section className="today-card glass">
         <span className="today-title">{t('today.plan')}</span>
         {plan.length ? (
           plan.map((i) => (

@@ -1,14 +1,17 @@
-// Achaja's one window: the title bar, the sections on the left, the conversation column (the head
-// with the mic, state, Talk/Pause and menu; live text; update banner; the section's page) and,
-// next to the conversation, the Today panel. Settings (and the first-run wizard) take the whole
-// window below the title bar until they are closed.
+// Achaja's one window over the desktop picture (Backdrop): the title bar, the sections on the
+// left (views), and in the middle either the conversation's open stage (orb, last exchanges,
+// input, quick commands) with the Today cards beside it, or another section's page in a glass
+// panel under the compact head. Settings (and the first-run wizard) take the whole window below
+// the title bar until they are closed.
 import { AgentsView } from '../features/agents/index.ts';
 import { AssistantService, Header, LiveBar, UpdateBanner, useQuitRequests } from '../features/assistant/index.ts';
 import { ChatView } from '../features/chat/index.ts';
 import { ClaudeView } from '../features/claudeAccount/index.ts';
 import { LogView } from '../features/log/index.ts';
+import { Backdrop } from '../features/look/index.ts';
 import { PlanView } from '../features/plan/index.ts';
 import { SettingsView } from '../features/settings/index.ts';
+import { StageView } from '../features/stage/index.ts';
 import { TerminalView } from '../features/terminal/index.ts';
 import { TodayPanel } from '../features/today/index.ts';
 import { useService, useStore } from '../shared/hooks/services.tsx';
@@ -38,6 +41,7 @@ export function MainApp() {
   };
   return (
     <div className="window">
+      <Backdrop />
       <AppTitleBar name={s.tab === 'settings' ? t('set.title') : t('app.name')} />
       {s.tab === 'settings' ? (
         <main className="main settings-root">
@@ -46,14 +50,20 @@ export function MainApp() {
       ) : (
         <div className="shell">
           <Sidebar tab={s.tab} onTab={(tab) => svc.setTab(tab)} />
-          <main className="shell-main">
-            <Header />
-            <div className="shell-body">
-              <LiveBar />
-              <UpdateBanner />
-              {views[s.tab]()}
-            </div>
-          </main>
+          {s.tab === 'chat' ? (
+            <main className="shell-main stage-main">
+              <StageView />
+            </main>
+          ) : (
+            <main className="shell-main glass panel-main">
+              <Header />
+              <div className="shell-body">
+                <LiveBar />
+                <UpdateBanner />
+                {views[s.tab]()}
+              </div>
+            </main>
+          )}
           {s.tab === 'chat' ? <TodayPanel /> : null}
         </div>
       )}

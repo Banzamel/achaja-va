@@ -6,6 +6,14 @@ GitHub release description.
 
 ## [Unreleased]
 
+### A new look: an open stage over your wallpaper
+
+- **The conversation is an open stage:** a big mic orb in the middle (click to talk), ACHAJA and the state, small tiles for the listener, the Claude session, work connectors and the phone, the last few exchanges fading upwards, the input with *Talk* and *Pause*, and the whole conversation in a panel that slides in on demand.
+- **Quick commands under it** (Settings → Look): tiles that work as if you said them — *What's new at work*, *Morning review*, *My tasks*, *Pause listening*, *Show console* — up to eight, your own sentences too. The sections on the left stay the views; the tiles are commands.
+- **Your wallpaper behind glass panels:** Achaja reads the desktop wallpaper (or an image you pick) and draws it shifted with the window, so it looks transparent without showing icons or other programs — also on Windows 10, which has no Mica. *Solid* keeps the plain theme.
+- **Ready for 2K and 4K:** everything grows with the screen (100% at 1920 px wide, 125% at 2560, 175% at 3840, or a fixed size), and wide screens get two columns of Today cards.
+- Sections, the Today cards and the other pages float as rounded cards with space between them.
+
 ### Work: Jira, Confluence and Slack
 
 - **Integrations page** (Settings → Integrations): every MCP server Claude Code sees, with its state — the claude.ai connectors Achaja uses (Gmail, Google Calendar, Jira · Confluence, Slack) with a *Connect* button that opens claude.ai's Connectors page, your own servers from `.mcp.json` (add, edit, switch on/off, remove, log in through `/mcp`; http, sse or a program over stdio, secrets kept apart in `state\` and passed as `${ACHAJA_MCP_…}`), and the other connectors and plugins. *Restart the session* applies server changes in the same conversation.

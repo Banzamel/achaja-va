@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { ChatLine, Tick } from '../core/assistant/types.ts';
 import type { PlanRow } from '../core/plan/format.ts';
 import type { Integrations, LocalServer } from '../core/integrations/types.ts';
+import type { Look } from '../core/look/look.ts';
 import type { AccountForm, SettingsForm } from '../core/settings/types.ts';
 
 export interface AppInfo {
@@ -97,6 +98,8 @@ export const commands = {
   mcpRemove: (name: string) => invoke<void>('mcp_remove', { name }),
   mcpEnable: (name: string, enabled: boolean) => invoke<void>('mcp_enable', { name, enabled }),
   sessionRestart: () => invoke<void>('session_restart'),
+  lookInfo: () => invoke<Look>('look_info'),
+  wallpaperBytes: () => invoke<ArrayBuffer>('wallpaper_bytes'),
   newsOverview: () => invoke<NewsOverview>('news_overview'),
   modelStatus: (language: string) => invoke<string | null>('model_status', { language }),
   modelDownload: (name: string) => invoke<void>('model_download', { name }),
