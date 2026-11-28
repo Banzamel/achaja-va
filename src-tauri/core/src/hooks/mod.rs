@@ -17,9 +17,9 @@ use serde_json::Value;
 use crate::paths::Paths;
 
 fn read_stdin() -> Value {
-    let mut buf = Vec::new();
-    let _ = std::io::stdin().read_to_end(&mut buf);
-    serde_json::from_slice(crate::json::strip_bom(&buf)).unwrap_or(Value::Null)
+    let mut bytes = Vec::new();
+    let _ = std::io::stdin().read_to_end(&mut bytes);
+    serde_json::from_slice(crate::json::strip_bom(&bytes)).unwrap_or(Value::Null)
 }
 
 fn emit(value: &Value) {

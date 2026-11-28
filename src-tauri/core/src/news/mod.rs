@@ -59,23 +59,23 @@ pub struct Settings {
     pub model: String,
 }
 
-pub fn settings(cfg: &Config) -> Settings {
-    let f = crate::settings::news_form::load(cfg);
+pub fn settings(config: &Config) -> Settings {
+    let form = crate::settings::news_form::load(config);
     Settings {
-        enabled: f.enabled,
-        jira: f.jira,
-        jira_every: f.jira_minutes.clamp(5.0, 240.0) * 60.0,
-        slack: f.slack,
-        slack_every: f.slack_minutes.clamp(2.0, 120.0) * 60.0,
-        slack_dm: f.slack_dm,
-        slack_mentions: f.slack_mentions,
-        channels: cfg.strs("news.slack_channels"),
-        voice: f.voice,
-        phone: f.phone,
-        voice_hours: f.voice_hours,
-        work_hours: f.work_hours,
-        work_days_only: f.work_days_only,
-        model: cfg.str_or("news.model", "haiku"),
+        enabled: form.enabled,
+        jira: form.jira,
+        jira_every: form.jira_minutes.clamp(5.0, 240.0) * 60.0,
+        slack: form.slack,
+        slack_every: form.slack_minutes.clamp(2.0, 120.0) * 60.0,
+        slack_dm: form.slack_dm,
+        slack_mentions: form.slack_mentions,
+        channels: config.strs("news.slack_channels"),
+        voice: form.voice,
+        phone: form.phone,
+        voice_hours: form.voice_hours,
+        work_hours: form.work_hours,
+        work_days_only: form.work_days_only,
+        model: config.str_or("news.model", "haiku"),
     }
 }
 
@@ -114,8 +114,8 @@ pub fn cli(paths: &Paths, cmd: NewsCmd) -> Result<i32> {
     match cmd {
         NewsCmd::Status => check::print_status(paths),
         NewsCmd::Once => {
-            let cfg = crate::config::load(paths)?;
-            crate::runtime::block_on(async { Ok(check::round(paths, &cfg, true).await) })?;
+            let config = crate::config::load(paths)?;
+            crate::runtime::block_on(async { Ok(check::round(paths, &config, true).await) })?;
             check::print_status(paths);
         }
         NewsCmd::Run => return Ok(run_loop(paths)),

@@ -4,6 +4,7 @@
 //! and remembers the choice for the program).
 
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use rand::seq::IndexedRandom;
 use serde_json::json;
@@ -15,13 +16,21 @@ use crate::voice::clip::{trim_silence, Clip};
 
 pub type Clips = Arc<Mutex<Vec<Clip>>>;
 
-pub fn prepare(paths: &Paths, cfg: &Config, log: super::Sink, phrases: Vec<String>) -> Clips {
+/// Quieter than this at the ends of a clip counts as silence and is cut.
+const SILENCE: f32 = 0.01;
+/// Speech ordered right after the last stop request would be skipped by it.
+const AFTER_STOP: Duration = Duration::from_millis(150);
+const SPEAK_TIMEOUT: Duration = Duration::from_secs(15);
+/// Windows assigns a device only to a program that is recording, which takes claude a moment.
+const ASSIGN_DELAY: Duration = Duration::from_millis(1500);
+
+pub fn prepare(paths: &Paths, config: &Config, log: super::Sink, phrases: Vec<String>) -> Clips {
     let clips: Clips = Arc::new(Mutex::new(Vec::new()));
     let (out, paths, voice, rate) = (
         clips.clone(),
         paths.clone(),
-        cfg.str_or("voice.tts_voice", "pl-PL-ZofiaNeural"),
-        cfg.str_or("voice.rate", "+0%"),
+        config.str_or("voice.tts_voice", "pl-PL-ZofiaNeural"),
+        config.str_or("voice.rate", "+0%"),
     );
     std::thread::spawn(move || {
         for text in phrases {
@@ -29,8 +38,8 @@ pub fn prepare(paths: &Paths, cfg: &Config, log: super::Sink, phrases: Vec<Strin
                 .and_then(|mp3| crate::voice::playback::decode(&mp3))
             {
                 Ok(clip) => {
-                    if let Ok(mut c) = out.lock() {
-                        c.push(trim_silence(&clip, 0.01));
+                    if let Ok(mut ready) = out.lock() {
+                        ready.push(trim_silence(&clip, SILENCE));
                     }
                 }
                 Err(e) => log(format!(
@@ -44,9 +53,12 @@ pub fn prepare(paths: &Paths, cfg: &Config, log: super::Sink, phrases: Vec<Strin
 }
 
 /// Says the reply and waits for its end: the clip on a local output, otherwise `achaja speak`.
-pub fn reply(paths: &Paths, cfg: &Config, bridge: &Bridge, phrases: &[String], clips: &Clips) {
-    let out = crate::voice::outputs::current(paths, cfg);
-    let clip = clips.lock().ok().and_then(|c| c.choose(&mut rand::rng()).cloned());
+pub fn reply(paths: &Paths, config: &Config, bridge: &Bridge, phrases: &[String], clips: &Clips) {
+    let out = crate::voice::outputs::current(paths, config);
+    let clip = clips
+        .lock()
+        .ok()
+        .and_then(|ready| ready.choose(&mut rand::rng()).cloned());
     if let (Some(clip), "local") = (clip, out.kind.as_str()) {
         match crate::voice::playback::play_clip(&clip, &out.device) {
             Ok(()) => return,
@@ -56,21 +68,22 @@ pub fn reply(paths: &Paths, cfg: &Config, bridge: &Bridge, phrases: &[String], c
     let Some(text) = phrases.choose(&mut rand::rng()) else {
         return;
     };
-    std::thread::sleep(std::time::Duration::from_millis(150)); // speech ordered before the last stop is skipped
+    std::thread::sleep(AFTER_STOP);
     let child = crate::process::hidden(&paths.exe)
         .args(["speak", text])
         .current_dir(&paths.data)
         .spawn();
-    if let Ok(mut c) = child {
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
-        while std::time::Instant::now() < deadline {
-            if c.try_wait().ok().flatten().is_some() {
-                return;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(100));
+    let Ok(mut child) = child else {
+        return;
+    };
+    let deadline = Instant::now() + SPEAK_TIMEOUT;
+    while Instant::now() < deadline {
+        if child.try_wait().ok().flatten().is_some() {
+            return;
         }
-        bridge.log("Odpowiedz na wybudzenie trwala za dlugo - nagrywam bez niej.");
+        std::thread::sleep(Duration::from_millis(100));
     }
+    bridge.log("Odpowiedz na wybudzenie trwala za dlugo - nagrywam bez niej.");
 }
 
 pub fn assign_claude_microphone(paths: &Paths, bridge: &Bridge, pid: u32, mic: &str) {
@@ -80,7 +93,7 @@ pub fn assign_claude_microphone(paths: &Paths, bridge: &Bridge, pid: u32, mic: &
     }
     let (mic, flag, log) = (mic.to_string(), flag.clone(), bridge.sender());
     std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(1500));
+        std::thread::sleep(ASSIGN_DELAY);
         let stamp = chrono::Local::now().format("%H:%M:%S");
         match crate::audio_routing::assign(pid, "input", &mic) {
             Ok(_) => {

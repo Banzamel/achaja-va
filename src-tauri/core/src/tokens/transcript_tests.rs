@@ -26,17 +26,17 @@ fn counts_each_message_once_since_the_command() {
         "not json".to_string(),
     ]
     .join("\n");
-    let m = parse(&text, ts("2026-11-14T10:04:00Z"));
-    assert_eq!(m.len(), 2);
+    let models = parse(&text, ts("2026-11-14T10:04:00Z"));
+    assert_eq!(models.len(), 2);
     assert_eq!(
-        m["claude-sonnet-5-5"],
+        models["claude-sonnet-5-5"],
         Tokens {
             input: 1,
             output: 10,
             ..Default::default()
         }
     );
-    assert_eq!(m["claude-haiku-5-5"].output, 3);
+    assert_eq!(models["claude-haiku-5-5"].output, 3);
 }
 
 #[test]
@@ -72,17 +72,18 @@ fn records_the_pending_turn_once_written() {
     );
     std::fs::write(&file, format!("{body}{{\"half")).ok();
     state::write(&paths, TURN, &json!({"at": now() - 5.0}));
-    let p = file.to_string_lossy().to_string();
+    let transcript = file.to_string_lossy().to_string();
     // the hook itself (without spawning: the test binary is not Achaja.exe)
     state::write(
         &paths,
         PENDING,
-        &json!({"path": p, "session": "s", "since": now() - 6.0, "ms": 5000, "effort": "low", "ok": true}),
+        &json!({"path": transcript, "session": "s", "since": now() - 6.0, "ms": 5000, "effort": "low", "ok": true}),
     );
     record_pending(&paths);
-    let e = ledger::read(&paths, 0.0);
-    assert_eq!(e.len(), 1);
-    assert!(e[0].ms == 4200 && e[0].kind == "session" && e[0].effort == "low" && e[0].session == "s");
+    let entries = ledger::read(&paths, 0.0);
+    assert_eq!(entries.len(), 1);
+    let entry = &entries[0];
+    assert!(entry.ms == 4200 && entry.kind == "session" && entry.effort == "low" && entry.session == "s");
     assert_eq!(num(&state::read(&paths, CURSOR), "offset") as usize, body.len());
     assert!(state::read(&paths, PENDING).is_null());
     let _ = std::fs::remove_dir_all(&dir);

@@ -20,14 +20,14 @@ export function StatTable({ title, rows }: { title: string; rows: StatRow[] }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
-          <tr key={r.key}>
-            <td className="left ellipsis">{r.key}</td>
-            <td>{r.count}</td>
-            <td className={r.errors ? 'stat-bad' : 'muted'}>{r.errors}</td>
-            <td>{tokensText(r.tokens)}</td>
-            <td>{usdText(r.cost)}</td>
-            <td>{secondsText(r.avg_ms)}</td>
+        {rows.map((row) => (
+          <tr key={row.key}>
+            <td className="left ellipsis">{row.key}</td>
+            <td>{row.count}</td>
+            <td className={row.errors ? 'stat-bad' : 'muted'}>{row.errors}</td>
+            <td>{tokensText(row.tokens)}</td>
+            <td>{usdText(row.cost)}</td>
+            <td>{secondsText(row.avg_ms)}</td>
           </tr>
         ))}
       </tbody>

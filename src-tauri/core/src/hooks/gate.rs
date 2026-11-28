@@ -23,7 +23,7 @@ fn cli(command: &str, module: &str, old: &str) -> String {
 }
 
 struct Rule {
-    re: Regex,
+    pattern: Regex,
     what: &'static str,
     category: &'static str,
     /// The rest of the line after the match must not contain this (mail drafts are fine).
@@ -52,8 +52,9 @@ fn rules() -> &'static [Rule] {
             (cli("backup", "backup", "backup") + r"restore\b", "przywrocenie kopii zapasowej", "system", None),
         ];
         list.into_iter()
-            .filter_map(|(p, what, category, unless)| {
-                RegexBuilder::new(&p).case_insensitive(true).build().ok().map(|re| Rule { re, what, category, unless_after: unless })
+            .filter_map(|(source, what, category, unless)| {
+                let pattern = RegexBuilder::new(&source).case_insensitive(true).build().ok()?;
+                Some(Rule { pattern, what, category, unless_after: unless })
             })
             .collect()
     })
@@ -78,26 +79,30 @@ pub fn mcp_risky(name: &str) -> bool {
             .build()
             .ok()
     });
-    risky.as_ref().is_some_and(|r| r.is_match(name)) && !safe.as_ref().is_some_and(|s| s.is_match(name))
+    let changes = risky.as_ref().is_some_and(|pattern| pattern.is_match(name));
+    let harmless = safe.as_ref().is_some_and(|pattern| pattern.is_match(name));
+    changes && !harmless
+}
+
+/// The first rule a shell command matches, unless the rest of its line excuses it.
+fn risky_command(command: &str) -> Option<&'static Rule> {
+    rules().iter().find(|rule| {
+        rule.pattern.find_iter(command).any(|found| {
+            let rest = command[found.end()..].lines().next().unwrap_or("");
+            let excused = rule
+                .unless_after
+                .and_then(|unless| Regex::new(unless).ok())
+                .is_some_and(|unless| unless.is_match(rest));
+            !excused
+        })
+    })
 }
 
 /// (what, category) of a risky action, or None.
 pub fn risky(tool: &str, input: &Value) -> Option<(String, &'static str)> {
     if tool == "Bash" || tool == "PowerShell" {
-        let command = input["command"].as_str().unwrap_or("");
-        for rule in rules() {
-            for m in rule.re.find_iter(command) {
-                let rest = command[m.end()..].lines().next().unwrap_or("");
-                let excused = rule
-                    .unless_after
-                    .and_then(|u| Regex::new(u).ok())
-                    .is_some_and(|u| u.is_match(rest));
-                if !excused {
-                    return Some((rule.what.to_string(), rule.category));
-                }
-            }
-        }
-        return None;
+        let rule = risky_command(input["command"].as_str().unwrap_or(""))?;
+        return Some((rule.what.to_string(), rule.category));
     }
     // Home Assistant's tools are watched by the home guard
     if tool.starts_with("mcp__") && !tool.starts_with("mcp__home-assistant__") {
@@ -126,8 +131,8 @@ fn deny_job(what: &str) -> Value {
 }
 
 fn approved(paths: &Paths) -> bool {
-    let a = state::read(paths, APPROVAL);
-    a["yes"].as_bool().unwrap_or(false) && now() - num(&a, "at") < APPROVAL_TTL
+    let approval = state::read(paths, APPROVAL);
+    approval["yes"].as_bool().unwrap_or(false) && now() - num(&approval, "at") < APPROVAL_TTL
 }
 
 /// The hook's answer for one tool call (None = let it run).
@@ -142,7 +147,7 @@ pub fn decide(paths: &Paths, data: &Value, session: bool, job_allow: Option<&str
     };
     let (what, category) = risky(data["tool_name"].as_str().unwrap_or(""), &input)?;
     if let Some(allow) = job_allow {
-        let allowed = allow.split(',').any(|a| a == category) && category != "system";
+        let allowed = allow.split(',').any(|granted| granted == category) && category != "system";
         return (!allowed).then(|| deny_job(&what));
     }
     (!approved(paths)).then(|| deny_session(&what))
@@ -153,7 +158,7 @@ mod tests {
     use super::*;
 
     fn bash(cmd: &str) -> Option<&'static str> {
-        risky("Bash", &json!({ "command": cmd })).map(|(_, c)| c)
+        risky("Bash", &json!({ "command": cmd })).map(|(_, category)| category)
     }
 
     #[test]
@@ -187,7 +192,7 @@ mod tests {
 
     #[test]
     fn work_connectors_write_only_after_yes() {
-        let a = "mcp__claude_ai_Atlassian_MCP__";
+        let atlassian = "mcp__claude_ai_Atlassian_MCP__";
         for write in [
             "createJiraIssue",
             "editJiraIssue",
@@ -198,7 +203,7 @@ mod tests {
             "executeWrite",
             "executeDestructive",
         ] {
-            assert!(risky(&format!("{a}{write}"), &json!({})).is_some(), "{write}");
+            assert!(risky(&format!("{atlassian}{write}"), &json!({})).is_some(), "{write}");
         }
         for read in [
             "getJiraIssue",
@@ -209,17 +214,17 @@ mod tests {
             "getAccessibleAtlassianResources",
             "executeRead",
         ] {
-            assert!(risky(&format!("{a}{read}"), &json!({})).is_none(), "{read}");
+            assert!(risky(&format!("{atlassian}{read}"), &json!({})).is_none(), "{read}");
         }
-        let s = "mcp__claude_ai_Slack__";
-        assert!(risky(&format!("{s}slack_send_message"), &json!({})).is_some());
-        assert!(risky(&format!("{s}slack_schedule_message"), &json!({})).is_some());
-        assert!(risky(&format!("{s}slack_send_message_draft"), &json!({})).is_none());
-        assert!(risky(&format!("{s}slack_read_channel"), &json!({})).is_none());
-        assert!(risky(&format!("{s}slack_search_public_and_private"), &json!({})).is_none());
+        let slack = "mcp__claude_ai_Slack__";
+        assert!(risky(&format!("{slack}slack_send_message"), &json!({})).is_some());
+        assert!(risky(&format!("{slack}slack_schedule_message"), &json!({})).is_some());
+        assert!(risky(&format!("{slack}slack_send_message_draft"), &json!({})).is_none());
+        assert!(risky(&format!("{slack}slack_read_channel"), &json!({})).is_none());
+        assert!(risky(&format!("{slack}slack_search_public_and_private"), &json!({})).is_none());
         assert!(risky("mcp__claude_ai_Google_Calendar__respond_to_event", &json!({})).is_some());
         assert!(
-            risky(&format!("{s}slack_add_reaction"), &json!({})).is_some(),
+            risky(&format!("{slack}slack_add_reaction"), &json!({})).is_some(),
             "a reaction is seen by others"
         );
     }
@@ -227,11 +232,11 @@ mod tests {
     #[test]
     fn jobs_pass_only_allowed_categories() {
         let dir = tempfile::tempdir().unwrap();
-        let p = Paths::at(dir.path(), dir.path());
+        let paths = Paths::at(dir.path(), dir.path());
         let call = json!({"tool_name": "Bash", "tool_input": {"command": "achaja.cmd mail send --account a --to b --subject c --text-file d"}});
-        assert!(decide(&p, &call, false, Some("mail")).is_none());
-        assert!(decide(&p, &call, false, Some("")).is_some());
-        assert!(decide(&p, &call, true, None).is_some());
-        assert!(decide(&p, &call, false, None).is_none());
+        assert!(decide(&paths, &call, false, Some("mail")).is_none());
+        assert!(decide(&paths, &call, false, Some("")).is_some());
+        assert!(decide(&paths, &call, true, None).is_some());
+        assert!(decide(&paths, &call, false, None).is_none());
     }
 }

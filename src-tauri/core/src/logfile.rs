@@ -17,14 +17,17 @@ pub fn file(logs: &Path) -> PathBuf {
 pub fn append(logs: &Path, line: &str) {
     let _guard = LOCK.lock();
     let path = file(logs);
-    if std::fs::metadata(&path).map(|m| m.len() >= MAX_BYTES).unwrap_or(false) {
+    if std::fs::metadata(&path)
+        .map(|meta| meta.len() >= MAX_BYTES)
+        .unwrap_or(false)
+    {
         let _ = std::fs::rename(&path, logs.join("achaja.1.log"));
     }
     if std::fs::create_dir_all(logs).is_err() {
         return;
     }
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
-        let _ = writeln!(f, "{} {line}", chrono::Local::now().format("%Y-%m-%d"));
+    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        let _ = writeln!(file, "{} {line}", chrono::Local::now().format("%Y-%m-%d"));
     }
 }
 

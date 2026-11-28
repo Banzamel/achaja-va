@@ -25,8 +25,8 @@ fn read(path: &Path) -> Option<Value> {
 /// The servers switched off in this folder.
 pub fn disabled(folder: &Path) -> Vec<String> {
     read(&global_config())
-        .map(|d| {
-            d["projects"][key(folder)]["disabledMcpServers"]
+        .map(|config| {
+            config["projects"][key(folder)]["disabledMcpServers"]
                 .as_array()
                 .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
                 .unwrap_or_default()
@@ -36,22 +36,22 @@ pub fn disabled(folder: &Path) -> Vec<String> {
 
 pub fn set_in(path: &Path, folder: &Path, server: &str, off: bool) -> Result<()> {
     let Some(mut data) = read(path) else { return Ok(()) };
-    let k = key(folder);
+    let project = key(folder);
     if !data["projects"].is_object() {
         data["projects"] = json!({});
     }
-    if !data["projects"][&k].is_object() {
-        data["projects"][&k] = json!({});
+    if !data["projects"][&project].is_object() {
+        data["projects"][&project] = json!({});
     }
-    let mut list: Vec<String> = data["projects"][&k]["disabledMcpServers"]
+    let mut list: Vec<String> = data["projects"][&project]["disabledMcpServers"]
         .as_array()
         .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
         .unwrap_or_default();
-    list.retain(|s| s != server);
+    list.retain(|name| name != server);
     if off {
         list.push(server.to_string());
     }
-    data["projects"][&k]["disabledMcpServers"] = json!(list);
+    data["projects"][&project]["disabledMcpServers"] = json!(list);
     if path.exists() {
         let _ = std::fs::copy(path, path.with_extension("json.achaja-backup"));
     }
@@ -78,16 +78,16 @@ mod tests {
         .unwrap();
         let folder = Path::new(r"P:\Achaja\data");
         set_in(&file, folder, "claude.ai Slack", true).unwrap();
-        let v: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        let saved: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
         assert_eq!(
-            v["projects"]["P:/Achaja/data"]["disabledMcpServers"],
+            saved["projects"]["P:/Achaja/data"]["disabledMcpServers"],
             json!(["claude.ai Slack"])
         );
-        assert_eq!(v["projects"]["P:/Achaja/data"]["hasTrustDialogAccepted"], true);
-        assert_eq!(v["other"], 1);
+        assert_eq!(saved["projects"]["P:/Achaja/data"]["hasTrustDialogAccepted"], true);
+        assert_eq!(saved["other"], 1);
         set_in(&file, folder, "claude.ai Slack", false).unwrap();
-        let v: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
-        assert_eq!(v["projects"]["P:/Achaja/data"]["disabledMcpServers"], json!([]));
+        let saved: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!(saved["projects"]["P:/Achaja/data"]["disabledMcpServers"], json!([]));
         assert!(file.with_extension("json.achaja-backup").exists());
     }
 }

@@ -14,6 +14,12 @@ use super::accounts::Account;
 use super::imap::{self, Imap};
 use crate::error::{AppError, Result};
 
+/// Seconds to wait for the server: a login test, a real send.
+const TEST_TIMEOUT_SECS: u64 = 20;
+const SEND_TIMEOUT_SECS: u64 = 60;
+/// How much of the raw message a dry run shows.
+const PREVIEW_CHARS: usize = 6000;
+
 pub struct Draft {
     pub to: String,
     pub cc: Option<String>,
@@ -27,92 +33,105 @@ pub struct Draft {
 fn mailboxes(list: &str) -> Result<Vec<Mailbox>> {
     split_addresses(list)
         .iter()
-        .map(|a| {
-            a.parse::<Mailbox>()
-                .map_err(|e| AppError::msg(format!("Zly adres '{a}': {e}")))
+        .map(|address| {
+            address
+                .parse::<Mailbox>()
+                .map_err(|e| AppError::msg(format!("Zly adres '{address}': {e}")))
         })
         .collect()
 }
 
 /// "a@x, \"B, C\" <b@y>" -> the addresses (commas inside quotes stay).
 pub fn split_addresses(list: &str) -> Vec<String> {
-    let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
+    let (mut out, mut current, mut quoted) = (Vec::new(), String::new(), false);
     for c in list.chars() {
         match c {
             '"' => {
                 quoted = !quoted;
-                cur.push(c);
+                current.push(c);
             }
-            ',' if !quoted => out.push(std::mem::take(&mut cur)),
-            _ => cur.push(c),
+            ',' if !quoted => out.push(std::mem::take(&mut current)),
+            _ => current.push(c),
         }
     }
-    out.push(cur);
+    out.push(current);
     out.into_iter()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
+        .map(|x| x.trim().to_string())
+        .filter(|x| !x.is_empty())
         .collect()
 }
 
-pub fn compose(a: &Account, d: &Draft) -> Result<Message> {
-    let from = format!("{} <{}>", a.s("display_name"), a.address)
+/// The body as sent: the text, the account's signature, then the quoted original.
+fn body_of(account: &Account, draft: &Draft) -> String {
+    let mut body = draft.text.trim_end().to_string();
+    let signature = account.text("signature");
+    if !signature.is_empty() {
+        body += &format!("\n\n-- \n{signature}");
+    }
+    if let Some(quote) = &draft.quote {
+        body += &format!("\n\n{quote}");
+    }
+    body + "\n"
+}
+
+pub fn compose(account: &Account, draft: &Draft) -> Result<Message> {
+    let from = format!("{} <{}>", account.text("display_name"), account.address)
         .trim()
         .parse::<Mailbox>()
         .map_err(|e| AppError::msg(e.to_string()))?;
-    let domain = a.address.rsplit('@').next().unwrap_or("localhost");
-    let mut b = Message::builder()
+    let domain = account.address.rsplit('@').next().unwrap_or("localhost");
+    let mut builder = Message::builder()
         .from(from)
-        .subject(&d.subject)
+        .subject(&draft.subject)
         .date_now()
         .message_id(Some(format!("<{}@{domain}>", uuid::Uuid::new_v4().simple())));
-    for m in mailboxes(&d.to)? {
-        b = b.to(m);
+    for mailbox in mailboxes(&draft.to)? {
+        builder = builder.to(mailbox);
     }
-    for m in mailboxes(d.cc.as_deref().unwrap_or(""))? {
-        b = b.cc(m);
+    for mailbox in mailboxes(draft.cc.as_deref().unwrap_or(""))? {
+        builder = builder.cc(mailbox);
     }
-    if let Some(id) = &d.in_reply_to {
-        b = b.in_reply_to(id.clone());
-        b = b.references(
-            d.references
-                .as_ref()
-                .map(|r| format!("{r} {id}"))
-                .unwrap_or_else(|| id.clone())
-                .trim()
-                .to_string(),
-        );
+    if let Some(id) = &draft.in_reply_to {
+        let references = draft
+            .references
+            .as_ref()
+            .map(|earlier| format!("{earlier} {id}"))
+            .unwrap_or_else(|| id.clone());
+        builder = builder.in_reply_to(id.clone());
+        builder = builder.references(references.trim().to_string());
     }
-    let mut body = d.text.trim_end().to_string();
-    if !a.s("signature").is_empty() {
-        body += &format!("\n\n-- \n{}", a.s("signature"));
-    }
-    if let Some(q) = &d.quote {
-        body += &format!("\n\n{q}");
-    }
-    b.header(ContentType::TEXT_PLAIN)
-        .body(body + "\n")
+    builder
+        .header(ContentType::TEXT_PLAIN)
+        .body(body_of(account, draft))
         .map_err(|e| AppError::msg(e.to_string()))
 }
 
-fn transport(a: &Account, timeout: u64) -> Result<(AsyncSmtpTransport<Tokio1Executor>, String, u16, String)> {
-    let default_sec = if a.security() == "ssl" { "ssl" } else { "starttls" };
-    let security = Some(a.s("smtp_security"))
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| default_sec.into());
-    let host = Some(a.s("smtp_host"))
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| a.host());
-    let port = match a.n("smtp_port", 0.0) as u16 {
-        0 => match security.as_str() {
-            "ssl" => 465,
-            "starttls" => 587,
-            _ => 25,
-        },
-        p => p,
+/// The account's setting, or `fallback` when it is empty.
+fn text_or(account: &Account, key: &str, fallback: impl FnOnce() -> String) -> String {
+    Some(account.text(key))
+        .filter(|x| !x.is_empty())
+        .unwrap_or_else(fallback)
+}
+
+fn default_port(security: &str) -> u16 {
+    match security {
+        "ssl" => 465,
+        "starttls" => 587,
+        _ => 25,
+    }
+}
+
+fn transport(account: &Account, timeout: u64) -> Result<(AsyncSmtpTransport<Tokio1Executor>, String, u16, String)> {
+    let default_security = if account.security() == "ssl" { "ssl" } else { "starttls" };
+    let security = text_or(account, "smtp_security", || default_security.into());
+    let host = text_or(account, "smtp_host", || account.host());
+    let port = match account.number("smtp_port", 0.0) as u16 {
+        0 => default_port(&security),
+        port => port,
     };
     crate::runtime::install_tls();
     let params = TlsParameters::builder(host.clone())
-        .dangerous_accept_invalid_certs(!a.b("verify_tls", true))
+        .dangerous_accept_invalid_certs(!account.flag("verify_tls", true))
         .build_rustls()
         .map_err(|e| AppError::Mail(e.to_string()))?;
     let tls = match security.as_str() {
@@ -120,74 +139,80 @@ fn transport(a: &Account, timeout: u64) -> Result<(AsyncSmtpTransport<Tokio1Exec
         "starttls" => Tls::Required(params),
         _ => Tls::None,
     };
-    let mut b = AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&host)
+    let mut builder = AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&host)
         .port(port)
         .tls(tls)
         .timeout(Some(Duration::from_secs(timeout)));
-    if security != "none" || a.b("smtp_auth", false) {
-        let user = Some(a.s("smtp_user"))
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| a.user());
-        let pass = Some(a.s("smtp_password"))
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| a.s("password"));
-        b = b.credentials(Credentials::new(user, pass));
+    if security != "none" || account.flag("smtp_auth", false) {
+        let user = text_or(account, "smtp_user", || account.user());
+        let password = text_or(account, "smtp_password", || account.text("password"));
+        builder = builder.credentials(Credentials::new(user, password));
     }
-    Ok((b.build(), host, port, security))
+    Ok((builder.build(), host, port, security))
 }
 
 /// Logs in to SMTP without sending: "host:port, security".
-pub async fn test(a: &Account) -> Result<String> {
-    let (t, host, port, security) = transport(a, 20)?;
-    t.test_connection().await.map_err(|e| AppError::Mail(e.to_string()))?;
+pub async fn test(account: &Account) -> Result<String> {
+    let (transport, host, port, security) = transport(account, TEST_TIMEOUT_SECS)?;
+    transport
+        .test_connection()
+        .await
+        .map_err(|e| AppError::Mail(e.to_string()))?;
     Ok(format!("SMTP {host}:{port}, {security}"))
 }
 
 /// Sends (or saves as a draft) and keeps a copy on the IMAP server; a description of what happened.
 pub async fn deliver(
-    a: &Account,
-    msg: Message,
+    account: &Account,
+    message: Message,
     draft: bool,
     dry_run: bool,
     imap: Option<&mut Imap>,
     answered: Option<(String, u32)>,
 ) -> Result<String> {
-    let raw = msg.formatted();
+    let raw = message.formatted();
     if dry_run {
         return Ok(format!(
             "=== PODGLAD (nic nie wyslano) ===\n{}",
-            String::from_utf8_lossy(&raw).chars().take(6000).collect::<String>()
+            String::from_utf8_lossy(&raw)
+                .chars()
+                .take(PREVIEW_CHARS)
+                .collect::<String>()
         ));
     }
     if !draft {
-        transport(a, 60)?
+        transport(account, SEND_TIMEOUT_SECS)?
             .0
-            .send(msg.clone())
+            .send(message.clone())
             .await
             .map_err(|e| AppError::Mail(e.to_string()))?;
     }
+
+    // the caller's connection when it has one, else our own for the copy
     let mut own = None;
-    let conn = match imap {
-        Some(c) => Some(c),
+    let connection = match imap {
+        Some(given) => Some(given),
         None => {
-            own = imap::connect(a).await.ok();
+            own = imap::connect(account).await.ok();
             own.as_mut()
         }
     };
-    let copy = match conn {
-        Some(c) => store_copy(c, &raw, draft, answered)
+    let copy = match connection {
+        Some(connection) => store_copy(connection, &raw, draft, answered)
             .await
             .unwrap_or_else(|e| format!("(nie zapisano kopii: {e})")),
         None => "(nie zapisano kopii: brak polaczenia IMAP)".into(),
     };
-    if let Some(c) = own {
-        c.logout().await;
+    if let Some(connection) = own {
+        connection.logout().await;
     }
-    let head = |name: &str| msg.headers().get_raw(name).map(str::to_string).unwrap_or_default();
+
+    let head = |name: &str| message.headers().get_raw(name).map(str::to_string).unwrap_or_default();
     let cc = Some(head("Cc"))
-        .filter(|c| !c.is_empty())
-        .map(|c| format!(", DW: {c}"))
+        .filter(|x| !x.is_empty())
+        .map(|x| format!(", DW: {x}"))
         .unwrap_or_default();
+
     Ok(format!(
         "{} do: {}{cc} | temat: {} | kopia: {copy}",
         if draft { "Zapisano szkic" } else { "Wyslano" },
@@ -196,27 +221,27 @@ pub async fn deliver(
     ))
 }
 
-async fn store_copy(c: &mut Imap, raw: &[u8], draft: bool, answered: Option<(String, u32)>) -> Result<String> {
+async fn store_copy(imap: &mut Imap, raw: &[u8], draft: bool, answered: Option<(String, u32)>) -> Result<String> {
     let (folder, flags) = if draft {
         (
-            c.special_folder("Drafts", &["Drafts", "Szkice", "INBOX.Drafts"])
+            imap.special_folder("Drafts", &["Drafts", "Szkice", "INBOX.Drafts"])
                 .await?,
             "(\\Draft \\Seen)",
         )
     } else {
         (
-            c.special_folder("Sent", &["Sent", "Wysłane", "Sent Items", "INBOX.Sent"])
+            imap.special_folder("Sent", &["Sent", "Wysłane", "Sent Items", "INBOX.Sent"])
                 .await?,
             "(\\Seen)",
         )
     };
-    c.session
+    imap.session
         .append(imap::quote(&folder), Some(flags), None, raw)
         .await
         .map_err(imap::err)?;
-    if let (Some((f, uid)), false) = (answered, draft) {
-        c.select(&f).await?;
-        c.flag(&[uid], "\\Answered").await?;
+    if let (Some((original_folder, uid)), false) = (answered, draft) {
+        imap.select(&original_folder).await?;
+        imap.flag(&[uid], "\\Answered").await?;
     }
     Ok(folder)
 }

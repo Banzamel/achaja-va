@@ -11,6 +11,7 @@ use crate::error::{AppError, Result};
 use crate::json::{mtime, now, read_value, write_json};
 use crate::paths::Paths;
 
+const DAY_SECONDS: f64 = 86_400.0;
 const CLEAN_DIRS: &[&str] = &["debug", "shell-snapshots", "todos", "file-history"];
 
 fn remove(path: &Path) {
@@ -27,83 +28,83 @@ pub fn storage() -> Vec<(String, u64)> {
         .into_iter()
         .flatten()
         .flatten()
-        .filter(|e| e.file_name() != ".credentials.json")
-        .map(|e| (e.file_name().to_string_lossy().into_owned(), size_of(&e.path())))
+        .filter(|entry| entry.file_name() != ".credentials.json")
+        .map(|entry| (entry.file_name().to_string_lossy().into_owned(), size_of(&entry.path())))
         .collect();
     rows.sort_by(|a, b| b.1.cmp(&a.1));
     rows
 }
 
 /// Everything Claude Code keeps about one session.
-fn session_files(project_id: &str, sid: &str) -> Vec<PathBuf> {
+fn session_files(project_id: &str, session_id: &str) -> Vec<PathBuf> {
     let home = claude_home();
     let mut paths = vec![
-        projects_dir().join(project_id).join(format!("{sid}.jsonl")),
-        projects_dir().join(project_id).join(sid),
-        home.join("file-history").join(sid),
-        home.join("session-env").join(sid),
+        projects_dir().join(project_id).join(format!("{session_id}.jsonl")),
+        projects_dir().join(project_id).join(session_id),
+        home.join("file-history").join(session_id),
+        home.join("session-env").join(session_id),
     ];
     paths.extend(
         std::fs::read_dir(home.join("todos"))
             .into_iter()
             .flatten()
             .flatten()
-            .filter(|e| e.file_name().to_string_lossy().starts_with(sid))
-            .map(|e| e.path()),
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with(session_id))
+            .map(|entry| entry.path()),
     );
-    paths.into_iter().filter(|p| p.exists()).collect()
+    paths.into_iter().filter(|path| path.exists()).collect()
 }
 
 /// An agent whose session is deleted starts a new conversation instead of resuming it.
-fn forget_agent(paths: &Paths, sid: &str) {
+fn forget_agent(paths: &Paths, session_id: &str) {
     let file = paths.agents().join("sessions.json");
     let mut data = read_value(&file);
     if let Some(map) = data.as_object_mut() {
         let before = map.len();
-        map.retain(|_, v| v.as_str() != Some(sid));
+        map.retain(|_, agent_session| agent_session.as_str() != Some(session_id));
         if map.len() != before {
             let _ = write_json(&file, &data);
         }
     }
 }
 
-fn delete_known(paths: &Paths, project_id: &str, s: &Session, force: bool) -> Result<u64> {
-    if s.current {
+fn delete_known(paths: &Paths, project_id: &str, session: &Session, force: bool) -> Result<u64> {
+    if session.current {
         return Err(AppError::msg("To biezaca rozmowa Achai - nie usuwam jej."));
     }
-    if s.active && !force {
+    if session.active && !force {
         return Err(AppError::msg(
             "Ta sesja wlasnie pracuje (zapis w ostatnich 2 minutach) - nie usuwam jej.",
         ));
     }
     let mut freed = 0;
-    for p in session_files(project_id, &s.id) {
-        freed += size_of(&p);
-        remove(&p);
+    for file in session_files(project_id, &session.id) {
+        freed += size_of(&file);
+        remove(&file);
     }
-    forget_agent(paths, &s.id);
+    forget_agent(paths, &session.id);
     Ok(freed)
 }
 
-pub fn delete_session(paths: &Paths, project_id: &str, sid: &str) -> Result<u64> {
+pub fn delete_session(paths: &Paths, project_id: &str, session_id: &str) -> Result<u64> {
     let list = sessions(paths, project_id);
-    let s = list
+    let session = list
         .iter()
-        .find(|s| s.id == sid)
-        .ok_or_else(|| AppError::msg(format!("Nie ma sesji {sid} w projekcie {project_id}.")))?;
-    delete_known(paths, project_id, s, false)
+        .find(|session| session.id == session_id)
+        .ok_or_else(|| AppError::msg(format!("Nie ma sesji {session_id} w projekcie {project_id}.")))?;
+    delete_known(paths, project_id, session, false)
 }
 
 pub fn delete_project(paths: &Paths, project_id: &str) -> Result<u64> {
     let list = sessions(paths, project_id);
-    if list.iter().any(|s| s.current || s.active) {
+    if list.iter().any(|session| session.current || session.active) {
         return Err(AppError::msg(
             "W tym projekcie jest aktywna sesja albo biezaca rozmowa Achai - usun pojedyncze sesje.",
         ));
     }
     let mut freed = 0;
-    for s in &list {
-        freed += delete_known(paths, project_id, s, true)?;
+    for session in &list {
+        freed += delete_known(paths, project_id, session, true)?;
     }
     let dir = projects_dir().join(project_id);
     freed += size_of(&dir);
@@ -113,38 +114,56 @@ pub fn delete_project(paths: &Paths, project_id: &str) -> Result<u64> {
 
 /// (sessions, other files, bytes) older than `days`; deleted only with `apply`.
 pub fn clean(paths: &Paths, days: u64, apply: bool) -> (usize, usize, u64) {
-    let limit = now() - days as f64 * 86400.0;
-    let (mut n_sessions, mut n_files, mut freed) = (0, 0, 0);
-    for p in projects() {
-        for s in sessions(paths, &p.id) {
-            if s.mtime < limit && !s.current && !s.active {
-                n_sessions += 1;
-                freed += s.size;
-                if apply {
-                    let _ = delete_known(paths, &p.id, &s, false);
-                }
+    let limit = now() - days as f64 * DAY_SECONDS;
+    let (session_count, session_bytes) = clean_sessions(paths, limit, apply);
+    let (file_count, file_bytes) = clean_folders(limit, apply);
+    (session_count, file_count, session_bytes + file_bytes)
+}
+
+/// Old sessions of every project, then the project folders they leave empty.
+fn clean_sessions(paths: &Paths, limit: f64, apply: bool) -> (usize, u64) {
+    let (mut count, mut freed) = (0, 0);
+    for project in projects() {
+        for session in sessions(paths, &project.id) {
+            if session.mtime >= limit || session.current || session.active {
+                continue;
+            }
+            count += 1;
+            freed += session.size;
+            if apply {
+                let _ = delete_known(paths, &project.id, &session, false);
             }
         }
-        let dir = projects_dir().join(&p.id);
-        if apply && std::fs::read_dir(&dir).map(|mut d| d.next().is_none()).unwrap_or(false) {
+        let dir = projects_dir().join(&project.id);
+        let empty = std::fs::read_dir(&dir)
+            .map(|mut entries| entries.next().is_none())
+            .unwrap_or(false);
+        if apply && empty {
             let _ = std::fs::remove_dir(&dir);
         }
     }
+    (count, freed)
+}
+
+/// Old debug logs, shell snapshots, todo lists and file history.
+fn clean_folders(limit: f64, apply: bool) -> (usize, u64) {
+    let (mut count, mut freed) = (0, 0);
     for name in CLEAN_DIRS {
-        for entry in std::fs::read_dir(claude_home().join(name))
+        let entries = std::fs::read_dir(claude_home().join(name))
             .into_iter()
             .flatten()
-            .flatten()
-        {
+            .flatten();
+        for entry in entries {
             let path = entry.path();
-            if mtime(&path) < limit {
-                n_files += 1;
-                freed += size_of(&path);
-                if apply {
-                    remove(&path);
-                }
+            if mtime(&path) >= limit {
+                continue;
+            }
+            count += 1;
+            freed += size_of(&path);
+            if apply {
+                remove(&path);
             }
         }
     }
-    (n_sessions, n_files, freed)
+    (count, freed)
 }

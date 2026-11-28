@@ -12,7 +12,7 @@ const words = {
 describe('timeline', () => {
   it('orders the day with now in place', () => {
     const now = new Date(2026, 10, 28, 9, 30);
-    const at = (h: number, m = 0) => new Date(2026, 10, 28, h, m).toISOString();
+    const at = (hours: number, minutes = 0) => new Date(2026, 10, 28, hours, minutes).toISOString();
     const items = timeline(
       {
         now,

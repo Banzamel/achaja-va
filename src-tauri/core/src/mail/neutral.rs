@@ -8,8 +8,8 @@ use std::sync::OnceLock;
 
 use regex::{Regex, RegexBuilder};
 
-fn re(cell: &'static OnceLock<Option<Regex>>, pattern: &str, ci: bool) -> Option<&'static Regex> {
-    cell.get_or_init(|| RegexBuilder::new(pattern).case_insensitive(ci).build().ok())
+fn re(cell: &'static OnceLock<Option<Regex>>, pattern: &str, ignore_case: bool) -> Option<&'static Regex> {
+    cell.get_or_init(|| RegexBuilder::new(pattern).case_insensitive(ignore_case).build().ok())
         .as_ref()
 }
 
@@ -18,18 +18,18 @@ pub fn neutral(value: &str, oneline: bool) -> String {
     static TAG: OnceLock<Option<Regex>> = OnceLock::new();
     static CTRL: OnceLock<Option<Regex>> = OnceLock::new();
     let mut text = value.to_string();
-    if let Some(r) = re(
+    if let Some(hidden) = re(
         &HIDDEN,
         "[\u{200b}-\u{200f}\u{202a}-\u{202e}\u{2060}-\u{2064}\u{2066}-\u{2069}\u{feff}\u{e0000}-\u{e007f}]",
         false,
     ) {
-        text = r.replace_all(&text, "").into_owned();
+        text = hidden.replace_all(&text, "").into_owned();
     }
-    if let Some(r) = re(&TAG, r"<(\s*/?\s*(?:email|mail-|untrusted))", true) {
-        text = r.replace_all(&text, "\u{2039}$1").into_owned();
+    if let Some(tag) = re(&TAG, r"<(\s*/?\s*(?:email|mail-|untrusted))", true) {
+        text = tag.replace_all(&text, "\u{2039}$1").into_owned();
     }
-    if let Some(r) = re(&CTRL, "[\x00-\x08\x0b-\x1f\x7f\u{2028}\u{2029}]", false) {
-        text = r.replace_all(&text, " ").into_owned();
+    if let Some(control) = re(&CTRL, "[\x00-\x08\x0b-\x1f\x7f\u{2028}\u{2029}]", false) {
+        text = control.replace_all(&text, " ").into_owned();
     }
     if oneline {
         crate::text::squash(&text)
@@ -50,10 +50,10 @@ pub fn fenced(text: &str) -> String {
 /// Text to speak without the wake word.
 pub fn no_wake(text: &str, phrases: &[String]) -> String {
     let mut words = vec![r"a\s*[ck]?h?\s*a\s*j\w*".to_string()];
-    words.extend(phrases.iter().map(|p| regex::escape(p)));
+    words.extend(phrases.iter().map(|x| regex::escape(x)));
     let pattern = format!(r"\b(?:{})\b", words.join("|"));
     match RegexBuilder::new(&pattern).case_insensitive(true).build() {
-        Ok(r) => r.replace_all(text, "").trim().to_string(),
+        Ok(wake) => wake.replace_all(text, "").trim().to_string(),
         Err(_) => text.to_string(),
     }
 }
@@ -82,15 +82,15 @@ pub fn sender_matches(addr: &str, patterns: &[String]) -> bool {
     let domain = addr.rsplit('@').next().unwrap_or("").to_string();
     patterns
         .iter()
-        .map(|p| p.trim().to_lowercase())
-        .filter(|p| !p.is_empty())
-        .any(|p| {
-            if p.contains('@') && !p.starts_with('@') {
-                addr == p
-            } else {
-                let d = p.trim_start_matches('@');
-                domain == d || domain.ends_with(&format!(".{d}"))
+        .map(|x| x.trim().to_lowercase())
+        .filter(|x| !x.is_empty())
+        .any(|pattern| {
+            let is_address = pattern.contains('@') && !pattern.starts_with('@');
+            if is_address {
+                return addr == pattern;
             }
+            let wanted = pattern.trim_start_matches('@');
+            domain == wanted || domain.ends_with(&format!(".{wanted}"))
         })
 }
 

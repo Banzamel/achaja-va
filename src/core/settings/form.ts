@@ -10,9 +10,9 @@ export function pages(editing: boolean): PageKey[] {
 
 export type PhoneMode = 'both' | 'push' | 'voice';
 
-export function phoneMode(p: { push: boolean; voice: boolean }): PhoneMode {
-  if (!p.voice) return 'push';
-  if (!p.push) return 'voice';
+export function phoneMode(phone: { push: boolean; voice: boolean }): PhoneMode {
+  if (!phone.voice) return 'push';
+  if (!phone.push) return 'voice';
   return 'both';
 }
 
@@ -20,13 +20,17 @@ export function setPhoneMode(mode: PhoneMode): { push: boolean; voice: boolean }
   return { push: mode !== 'voice', voice: mode !== 'push' };
 }
 
+// The standard IMAP ports: with TLS from the start, and plain (or STARTTLS).
+const IMAP_SSL_PORT = 993;
+const IMAP_PORT = 143;
+
 export function newAccount(): AccountForm {
   return {
     key: '',
     name: '',
     user: '',
     host: '',
-    port: 993,
+    port: IMAP_SSL_PORT,
     security: 'ssl',
     display_name: '',
     signature: '',
@@ -36,13 +40,14 @@ export function newAccount(): AccountForm {
 }
 
 export function portFor(security: string): number {
-  return security === 'ssl' ? 993 : 143;
+  return security === 'ssl' ? IMAP_SSL_PORT : IMAP_PORT;
 }
 
 // An account can be saved once it has a server and an address; its name defaults to the address.
-export function finishAccount(a: AccountForm): AccountForm | null {
-  if (!a.host.trim() || !a.user.trim()) return null;
-  return { ...a, name: a.name.trim() || a.user.trim(), has_password: a.has_password || a.password !== '' };
+export function finishAccount(account: AccountForm): AccountForm | null {
+  if (!account.host.trim() || !account.user.trim()) return null;
+  const name = account.name.trim() || account.user.trim();
+  return { ...account, name, has_password: account.has_password || account.password !== '' };
 }
 
 export interface SummaryWords {
@@ -60,24 +65,24 @@ export interface SummaryWords {
 }
 
 // The summary lines (texts with {} filled in by the caller's words).
-export function summaryLines(f: SettingsForm, w: SummaryWords, languageName: string): string[] {
-  const device = (d: string) => d || w.systemDefault;
-  const accounts = f.mail.accounts.map((a) => a.name || a.user);
+export function summaryLines(form: SettingsForm, words: SummaryWords, languageName: string): string[] {
+  const device = (name: string) => name || words.systemDefault;
+  const accounts = form.mail.accounts.map((account) => account.name || account.user);
   return [
-    `${w.language}: ${languageName} · ${w.model}: ${f.model} / ${f.effort}`,
-    w.mic.replace('{}', device(f.voice.microphone)),
-    w.out.replace('{}', device(f.voice.local_device)),
-    w.cast.replace('{}', f.voice.cast_enabled ? `${f.voice.cast_name} (${f.voice.cast_host})` : w.off),
-    w.roots.replace('{}', f.project_roots.join(', ') || '—'),
-    f.mail.enabled && accounts.length ? w.accounts.replace('{}', accounts.join(', ')) : w.mailOff,
-    w.ha.replace('{}', f.ha.enabled ? f.ha.url : w.off),
+    `${words.language}: ${languageName} · ${words.model}: ${form.model} / ${form.effort}`,
+    words.mic.replace('{}', device(form.voice.microphone)),
+    words.out.replace('{}', device(form.voice.local_device)),
+    words.cast.replace('{}', form.voice.cast_enabled ? `${form.voice.cast_name} (${form.voice.cast_host})` : words.off),
+    words.roots.replace('{}', form.project_roots.join(', ') || '—'),
+    form.mail.enabled && accounts.length ? words.accounts.replace('{}', accounts.join(', ')) : words.mailOff,
+    words.ha.replace('{}', form.ha.enabled ? form.ha.url : words.off),
   ];
 }
 
 // The part of a device name config.json keeps; the list shows it as the full matching name.
 export function matchDevice(wanted: string, names: string[]): string {
   if (!wanted) return '';
-  return names.find((n) => n.toLowerCase().includes(wanted.toLowerCase())) ?? wanted;
+  return names.find((name) => name.toLowerCase().includes(wanted.toLowerCase())) ?? wanted;
 }
 
 // The results of a test, one line each: ✓ or ✗ and the description.

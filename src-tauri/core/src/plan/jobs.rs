@@ -21,22 +21,34 @@ use crate::state::RECORDING;
 use crate::tokens::ledger::{self, Entry};
 
 const SILENT: &str = "CISZA";
+/// A spoken report waits this long at most for the user to stop recording.
+const SPEAK_WAIT_MAX: Duration = Duration::from_secs(600);
+const SPEAK_WAIT_STEP: Duration = Duration::from_secs(3);
+const HISTORY_KEPT: usize = 100;
+const HISTORY_VOICE_CHARS: usize = 300;
 
 fn dir(paths: &Paths) -> std::path::PathBuf {
     paths.state().join("jobs")
 }
 
+/// The job's name, or the start of its text when it has none.
+fn job_name(item: &Item) -> String {
+    item.name
+        .clone()
+        .unwrap_or_else(|| crate::text::truncate_chars(&item.text, super::JOB_NAME_CHARS))
+}
+
 /// Starts the job in its own process (the listener never waits); a description or why not.
 pub fn start(paths: &Paths, item: &Item) -> String {
-    let d = dir(paths);
-    let pid_file = d.join(format!("{}.pid", item.id));
+    let folder = dir(paths);
+    let pid_file = folder.join(format!("{}.pid", item.id));
     if read_text(&pid_file)
-        .and_then(|t| t.trim().parse().ok())
+        .and_then(|text| text.trim().parse().ok())
         .is_some_and(pid_alive)
     {
         return "juz dziala".into();
     }
-    let spec = d.join(format!("{}-spec.json", item.id));
+    let spec = folder.join(format!("{}-spec.json", item.id));
     if write_json(&spec, item).is_err() {
         return "nie udalo sie zapisac zlecenia".into();
     }
@@ -50,9 +62,9 @@ pub fn start(paths: &Paths, item: &Item) -> String {
 }
 
 fn speak_when_free(paths: &Paths, text: &str) {
-    let deadline = Instant::now() + Duration::from_secs(600);
+    let deadline = Instant::now() + SPEAK_WAIT_MAX;
     while paths.state_file(RECORDING).exists() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_secs(3));
+        std::thread::sleep(SPEAK_WAIT_STEP);
     }
     crate::voice::speak::say(paths, text);
 }
@@ -62,10 +74,7 @@ pub fn execute(paths: &Paths, spec: &std::path::Path) -> i32 {
     let Ok(item) = serde_json::from_value::<Item>(read_json(spec, Value::Null)) else {
         return 1;
     };
-    let name = item
-        .name
-        .clone()
-        .unwrap_or_else(|| crate::text::truncate_chars(&item.text, 40));
+    let name = job_name(&item);
     let (result, ok) = run_logged(paths, &item, &name);
     let stamp = chrono::Local::now().format("%Y-%m-%d %H:%M");
     let report = format!(
@@ -81,7 +90,7 @@ pub fn execute(paths: &Paths, spec: &std::path::Path) -> i32 {
     };
     add_history(
         paths,
-        json!({"id": item.id, "name": name, "at": now(), "ok": ok, "voice": crate::text::truncate_chars(&voice, 300)}),
+        json!({"id": item.id, "name": name, "at": now(), "ok": ok, "voice": crate::text::truncate_chars(&voice, HISTORY_VOICE_CHARS)}),
     );
     chat::append(
         paths,
@@ -128,16 +137,13 @@ fn run_logged(paths: &Paths, item: &Item, name: &str) -> (String, bool) {
 fn add_history(paths: &Paths, entry: Value) {
     let mut history: Vec<Value> = read_json(&dir(paths).join("history.json"), Vec::new());
     history.insert(0, entry);
-    history.truncate(100);
+    history.truncate(HISTORY_KEPT);
     let _ = write_json(&dir(paths).join("history.json"), &history);
 }
 
 /// A recurring job not started because of the limits: a line in the history (the Plan tab).
 pub fn skipped(paths: &Paths, item: &Item, why: &str) {
-    let name = item
-        .name
-        .clone()
-        .unwrap_or_else(|| crate::text::truncate_chars(&item.text, 40));
+    let name = job_name(item);
     add_history(
         paths,
         json!({"id": item.id, "name": name, "at": now(), "ok": false, "voice": format!("Pominięte: {why}")}),

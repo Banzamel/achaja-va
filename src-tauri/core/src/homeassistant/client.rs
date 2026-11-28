@@ -11,6 +11,10 @@ use crate::paths::Paths;
 use crate::retry::{self, Fail};
 use crate::text::fold;
 
+const TIMEOUT_SECS: u64 = 15;
+/// How much of an error response is shown.
+const ERROR_DETAIL_CHARS: usize = 300;
+
 pub struct Ha {
     pub url: String,
     token: String,
@@ -25,8 +29,8 @@ fn ha_err(text: impl Into<String>) -> AppError {
 
 impl Ha {
     pub fn new(paths: &Paths, dry_run: bool) -> Result<Ha> {
-        let cfg = config::load_or_default(paths);
-        let mut url = cfg.str_or("home_assistant.url", "");
+        let config = config::load_or_default(paths);
+        let mut url = config.str_or("home_assistant.url", "");
         if url.is_empty() {
             let mcp = read_value(&paths.mcp());
             url = mcp["mcpServers"]["home-assistant"]["url"]
@@ -41,7 +45,7 @@ impl Ha {
             return Err(ha_err("Brak adresu Home Assistant (config.json: home_assistant.url)."));
         }
         let token = read_text(&paths.ha_token())
-            .map(|t| t.trim().to_string())
+            .map(|x| x.trim().to_string())
             .ok_or_else(|| ha_err("Brak tokenu Home Assistant (state/ha_token.txt)."))?;
         if token.is_empty() {
             return Err(ha_err("Plik state/ha_token.txt jest pusty."));
@@ -50,7 +54,7 @@ impl Ha {
             url: url.trim_end_matches('/').to_string(),
             token,
             dry_run,
-            http: crate::runtime::http(15)?,
+            http: crate::runtime::http(TIMEOUT_SECS)?,
             states: None,
         })
     }
@@ -71,30 +75,30 @@ impl Ha {
         let policy = if read { &retry::NETWORK } else { &retry::ONCE };
         let method = &method;
         let text = retry::run(policy, move || async move {
-            let mut req = self
+            let mut request = self
                 .http
                 .request(method.clone(), format!("{}{path}", self.url))
                 .bearer_auth(&self.token);
-            if let Some(b) = body {
-                req = req.json(b);
+            if let Some(body) = body {
+                request = request.json(body);
             }
-            let resp = req.send().await.map_err(|e| {
+            let response = request.send().await.map_err(|e| {
                 Fail::Transient(ha_err(
                     self.safe(&format!("Brak polaczenia z Home Assistant ({}): {e}", self.url)),
                 ))
             })?;
-            let status = resp.status();
-            let text = resp.text().await.unwrap_or_default();
+            let status = response.status();
+            let text = response.text().await.unwrap_or_default();
             if !status.is_success() {
-                let detail: String = text.chars().take(300).collect();
-                let e = ha_err(self.safe(&format!(
+                let detail: String = text.chars().take(ERROR_DETAIL_CHARS).collect();
+                let error = ha_err(self.safe(&format!(
                     "Home Assistant: {method} {path} -> HTTP {} {detail}",
                     status.as_u16()
                 )));
                 return Err(if retry::transient_status(status.as_u16()) {
-                    Fail::Transient(e)
+                    Fail::Transient(error)
                 } else {
-                    Fail::Fatal(e)
+                    Fail::Fatal(error)
                 });
             }
             Ok(text)
@@ -118,8 +122,8 @@ impl Ha {
 
     pub async fn states(&mut self) -> Result<Vec<Value>> {
         if self.states.is_none() {
-            let v = self.request(reqwest::Method::GET, "/api/states", None).await?;
-            self.states = Some(v.as_array().cloned().unwrap_or_default());
+            let all = self.request(reqwest::Method::GET, "/api/states", None).await?;
+            self.states = Some(all.as_array().cloned().unwrap_or_default());
         }
         Ok(self.states.clone().unwrap_or_default())
     }
@@ -142,12 +146,12 @@ impl Ha {
     pub async fn template_ids(&self, text: &str) -> Result<Vec<String>> {
         let out = self.template(text).await?;
         let list = match out {
-            Value::String(s) => serde_json::from_str::<Value>(&s).unwrap_or(Value::Null),
+            Value::String(rendered) => serde_json::from_str::<Value>(&rendered).unwrap_or(Value::Null),
             other => other,
         };
         Ok(list
             .as_array()
-            .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+            .map(|ids| ids.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
             .unwrap_or_default())
     }
 
@@ -160,10 +164,10 @@ impl Ha {
         for line in listing.as_str().unwrap_or("").lines() {
             let (id, area) = line.split_once('\t').unwrap_or((line, ""));
             if wanted == fold(id) || wanted == fold(area) {
-                let id_q = serde_json::to_string(id)?;
+                let quoted_id = serde_json::to_string(id)?;
                 return self
                     .template_ids(&format!(
-                        "{{{{ (area_entities({id_q}) + (area_devices({id_q}) | map('device_entities') | sum(start=[]))) | unique | list | tojson }}}}"
+                        "{{{{ (area_entities({quoted_id}) + (area_devices({quoted_id}) | map('device_entities') | sum(start=[]))) | unique | list | tojson }}}}"
                     ))
                     .await;
             }
@@ -177,33 +181,38 @@ impl Ha {
             .states()
             .await?
             .into_iter()
-            .filter(|s| domain.map_or(true, |d| eid(s).starts_with(&format!("{d}."))))
+            .filter(|state| domain.map_or(true, |x| eid(state).starts_with(&format!("{x}."))))
             .collect();
-        if let Some(hit) = all.iter().find(|s| eid(s) == query) {
+        if let Some(hit) = all.iter().find(|state| eid(state) == query) {
             return Ok(vec![hit.clone()]);
         }
         let wanted = fold(query);
-        let exact: Vec<Value> = all.iter().filter(|s| fold(&friendly(s)) == wanted).cloned().collect();
+        let exact: Vec<Value> = all
+            .iter()
+            .filter(|state| fold(&friendly(state)) == wanted)
+            .cloned()
+            .collect();
         if !exact.is_empty() {
             return Ok(exact);
         }
         let partial: Vec<Value> = all
             .iter()
-            .filter(|s| fold(&friendly(s)).contains(&wanted) || fold(&eid(s)).contains(&wanted))
+            .filter(|state| fold(&friendly(state)).contains(&wanted) || fold(&eid(state)).contains(&wanted))
             .cloned()
             .collect();
         if !partial.is_empty() {
             return Ok(partial);
         }
         let in_area = self.area_entities(query).await?;
-        Ok(all.into_iter().filter(|s| in_area.contains(&eid(s))).collect())
+        Ok(all.into_iter().filter(|state| in_area.contains(&eid(state))).collect())
     }
 }
 
-pub fn eid(s: &Value) -> String {
-    s["entity_id"].as_str().unwrap_or("").to_string()
+/// The entity id of a state object.
+pub fn eid(state: &Value) -> String {
+    state["entity_id"].as_str().unwrap_or("").to_string()
 }
 
-pub fn friendly(s: &Value) -> String {
-    s["attributes"]["friendly_name"].as_str().unwrap_or("").to_string()
+pub fn friendly(state: &Value) -> String {
+    state["attributes"]["friendly_name"].as_str().unwrap_or("").to_string()
 }

@@ -10,8 +10,8 @@ import { TodayService } from '../../today/index.ts';
 
 export function StageInput() {
   const t = useT();
-  const svc = useService(AssistantService);
-  const { key } = useStore(svc.store);
+  const service = useService(AssistantService);
+  const { key } = useStore(service.store);
   const { news } = useStore(useService(TodayService).store);
   const [text, setText] = useState('');
   const rec = key === 'rec';
@@ -19,7 +19,7 @@ export function StageInput() {
     const value = text.trim();
     if (!value) return;
     setText('');
-    svc.request(`type:${value}`);
+    service.request(`type:${value}`);
   };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -37,7 +37,7 @@ export function StageInput() {
           </span>
         ) : null}
         {rec ? (
-          <button type="button" className="top-chip glass warn" onClick={() => svc.request('cancel')}>
+          <button type="button" className="top-chip glass warn" onClick={() => service.request('cancel')}>
             <i />
             {t('btn.cancel')}
           </button>
@@ -47,7 +47,7 @@ export function StageInput() {
         <button
           type="button"
           className={`ask-mic ${rec ? 'rec' : ''}`}
-          onClick={() => svc.talk()}
+          onClick={() => service.talk()}
           aria-label={rec ? t('btn.send_rec') : t('btn.talk')}
           title={rec ? t('btn.send_rec') : t('btn.talk')}
         >

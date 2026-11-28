@@ -1,0 +1,63 @@
+/* Settings dialogs (mail account, MCP server) and the summary: the simple two-column grid. */
+.page-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.span2 {
+  grid-column: 1 / -1;
+}
+.row-gap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.column-gap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.align-end {
+  align-self: end;
+}
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  padding-bottom: 10px;
+}
+.summary-line {
+  padding: 4px 0;
+}
+.pair-row .input:first-child {
+  width: 160px;
+  flex: none;
+}
+.mcp-state {
+  white-space: nowrap;
+  color: var(--c-muted);
+}
+.mcp-ok {
+  color: var(--c-green);
+}
+.mcp-auth,
+.mcp-error {
+  color: var(--c-orange);
+}
+
+@media (max-width: 760px) {
+  .set-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .set-control,
+  .set-inline {
+    justify-content: flex-start;
+  }
+  .page-grid {
+    grid-template-columns: 1fr;
+  }
+}

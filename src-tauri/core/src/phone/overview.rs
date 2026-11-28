@@ -35,87 +35,81 @@ pub struct Event {
     pub location: String,
 }
 
-/// Today's events, soonest first.
-fn events_today(st: &Value) -> Vec<Event> {
-    let today = chrono::Local::now().date_naive();
-    let s = |v: &Value| v.as_str().unwrap_or("").to_string();
-    let mut list: Vec<(chrono::DateTime<chrono::FixedOffset>, Event)> = st["cal_events"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
+type Start = chrono::DateTime<chrono::FixedOffset>;
+
+fn text(value: &Value) -> String {
+    value.as_str().unwrap_or("").to_string()
+}
+
+/// The remembered events with their parsed start; events without a valid start are left out.
+fn starts(state: &Value) -> Vec<(Start, Event)> {
+    let events = state["cal_events"].as_array().cloned().unwrap_or_default();
+    events
         .iter()
-        .filter_map(|e| {
-            chrono::DateTime::parse_from_rfc3339(e["start"].as_str()?)
-                .ok()
-                .map(|t| {
-                    (
-                        t,
-                        Event {
-                            title: s(&e["title"]),
-                            start: s(&e["start"]),
-                            location: s(&e["location"]),
-                        },
-                    )
-                })
+        .filter_map(|event| {
+            let start = chrono::DateTime::parse_from_rfc3339(event["start"].as_str()?).ok()?;
+            let event = Event {
+                title: text(&event["title"]),
+                start: text(&event["start"]),
+                location: text(&event["location"]),
+            };
+            Some((start, event))
         })
-        .filter(|(t, _)| t.with_timezone(&chrono::Local).date_naive() == today)
+        .collect()
+}
+
+/// Today's events, soonest first.
+fn events_today(state: &Value) -> Vec<Event> {
+    let today = chrono::Local::now().date_naive();
+    let mut list: Vec<(Start, Event)> = starts(state)
+        .into_iter()
+        .filter(|(start, _)| start.with_timezone(&chrono::Local).date_naive() == today)
         .collect();
-    list.sort_by_key(|(t, _)| *t);
-    list.into_iter().map(|(_, e)| e).collect()
+    list.sort_by_key(|(start, _)| *start);
+    list.into_iter().map(|(_, event)| event).collect()
 }
 
 /// The soonest event that has not started yet.
-fn next_event(st: &Value) -> Option<Event> {
+fn next_event(state: &Value) -> Option<Event> {
     let now = chrono::Local::now();
-    let s = |v: &Value| v.as_str().unwrap_or("").to_string();
-    st["cal_events"]
-        .as_array()?
-        .iter()
-        .filter_map(|e| {
-            chrono::DateTime::parse_from_rfc3339(e["start"].as_str()?)
-                .ok()
-                .map(|t| (t, e))
-        })
-        .filter(|(t, _)| *t > now)
-        .min_by_key(|(t, _)| *t)
-        .map(|(_, e)| Event {
-            title: s(&e["title"]),
-            start: s(&e["start"]),
-            location: s(&e["location"]),
-        })
+    starts(state)
+        .into_iter()
+        .filter(|(start, _)| *start > now)
+        .min_by_key(|(start, _)| *start)
+        .map(|(_, event)| event)
 }
 
-pub fn from(cfg: &Config, st: &Value) -> Overview {
-    let s = super::settings(cfg);
+pub fn from(config: &Config, state: &Value) -> Overview {
+    let settings = super::settings(config);
     Overview {
-        enabled: s.enabled,
-        gmail: s.gmail,
-        gmail_status: st["connector"].as_str().unwrap_or("").to_string(),
-        accounts: crate::mail::accounts::accounts(cfg, false).len(),
-        imap: s.imap,
-        calendar: s.calendar,
-        calendar_status: st["calendar_connector"].as_str().unwrap_or("").to_string(),
-        last_check: st["last_check"].as_f64().unwrap_or(0.0),
-        pending: st["pending"].as_array().map_or(0, Vec::len),
-        next_event: next_event(st),
-        events_today: events_today(st),
+        enabled: settings.enabled,
+        gmail: settings.gmail,
+        gmail_status: text(&state["connector"]),
+        accounts: crate::mail::accounts::accounts(config, false).len(),
+        imap: settings.imap,
+        calendar: settings.calendar,
+        calendar_status: text(&state["calendar_connector"]),
+        last_check: state["last_check"].as_f64().unwrap_or(0.0),
+        pending: state["pending"].as_array().map_or(0, Vec::len),
+        next_event: next_event(state),
+        events_today: events_today(state),
         mail_important: 0,
     }
 }
 
 pub fn overview(paths: &Paths) -> Overview {
-    let st: Value = read_json(&paths.state().join("phone").join("state.json"), json!({}));
-    let mut o = from(&crate::config::load_or_default(paths), &st);
+    let state: Value = read_json(&paths.state().join("phone").join("state.json"), json!({}));
+    let mut overview = from(&crate::config::load_or_default(paths), &state);
     let midnight = chrono::Local::now()
         .date_naive()
         .and_hms_opt(0, 0, 0)
-        .and_then(|d| d.and_local_timezone(chrono::Local).single())
-        .map_or(0.0, |d| d.timestamp() as f64);
-    o.mail_important = crate::mail::log::load(paths)
+        .and_then(|x| x.and_local_timezone(chrono::Local).single())
+        .map_or(0.0, |x| x.timestamp() as f64);
+    overview.mail_important = crate::mail::log::load(paths)
         .iter()
         .filter(|e| e.at >= midnight && e.category == "important")
         .count();
-    o
+    overview
 }
 
 #[cfg(test)]
@@ -124,19 +118,19 @@ mod tests {
 
     #[test]
     fn reads_sources_and_last_state() {
-        let cfg = Config::new(json!({"phone_alerts": {"enabled": true, "calendar": true}}));
-        let o = from(
-            &cfg,
+        let config = Config::new(json!({"phone_alerts": {"enabled": true, "calendar": true}}));
+        let overview = from(
+            &config,
             &json!({"connector": "connected", "last_check": 12.0, "pending": [1, 2]}),
         );
-        assert!(o.enabled && o.gmail && o.imap && o.calendar);
+        assert!(overview.enabled && overview.gmail && overview.imap && overview.calendar);
         assert_eq!(
             (
-                o.gmail_status.as_str(),
-                o.calendar_status.as_str(),
-                o.last_check,
-                o.pending,
-                o.accounts
+                overview.gmail_status.as_str(),
+                overview.calendar_status.as_str(),
+                overview.last_check,
+                overview.pending,
+                overview.accounts
             ),
             ("connected", "", 12.0, 2, 0)
         );

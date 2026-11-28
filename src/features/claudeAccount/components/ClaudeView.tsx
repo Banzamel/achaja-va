@@ -6,77 +6,73 @@ import { human } from '../../../core/claude/format.ts';
 import { commands } from '../../../platform/index.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { usePoll } from '../../../shared/hooks/usePoll.ts';
-import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
+import { useT } from '../../../shared/i18n/useT.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { ModalService } from '../../../shared/ui/modal/ModalService.ts';
-import { ClaudeService } from '../ClaudeService.ts';
+import { ClaudeService, type ClaudeState } from '../ClaudeService.ts';
+import { AccountCard } from './AccountCard.tsx';
 import { SessionTree } from './SessionTree.tsx';
 import { StatsPanel } from './StatsPanel.tsx';
-import { UsageBars } from './UsageBars.tsx';
 
 const CLEAN_DAYS = 30;
+const POLL_MS = 5000;
+// The account and usage are refreshed once a minute while the tab is shown.
+const REFRESH_MS = 60_000;
+const TITLE_MAX = 80;
 
 export function ClaudeView({ onNote }: { onNote: (text: string) => void }) {
   const t = useT();
-  const { lang } = useTranslator();
-  const svc = useService(ClaudeService);
+  const service = useService(ClaudeService);
   const modal = useService(ModalService);
-  const s = useStore(svc.store);
+  const claude = useStore(service.store);
   const [view, setView] = useState<'sessions' | 'stats'>('sessions');
+
   usePoll(() => {
-    const st = svc.store.get();
-    if (Date.now() - st.loadedAt > 60_000) void svc.refresh(st.projects.length > 0);
-  }, 5000);
-  const { projects, sessions } = svc.targets();
-  const n = projects.length + sessions.length;
+    const state = service.store.get();
+    if (Date.now() - state.loadedAt > REFRESH_MS) void service.refresh(state.projects.length > 0);
+  }, POLL_MS);
+
+  const { projects, sessions } = service.targets();
+  const count = projects.length + sessions.length;
+
   const ask = (): string => {
-    if (n > 1) return t('claude.del_many', { sessions: sessions.length, projects: projects.length });
-    if (projects.length)
-      return t('claude.del_project', { path: s.projects.find((p) => p.id === projects[0])?.path ?? projects[0] });
-    const [p, id] = sessions[0];
-    const title = s.sessions[p]?.find((x) => x.id === id)?.title ?? id;
-    return t('claude.del_session', { title: title.slice(0, 80) });
+    if (count > 1) return t('claude.del_many', { sessions: sessions.length, projects: projects.length });
+    if (projects.length) {
+      const path = claude.projects.find((project) => project.id === projects[0])?.path ?? projects[0];
+      return t('claude.del_project', { path });
+    }
+    const [project, id] = sessions[0];
+    const title = claude.sessions[project]?.find((x) => x.id === id)?.title ?? id;
+    return t('claude.del_session', { title: title.slice(0, TITLE_MAX) });
   };
+
   const remove = async () => {
     if (!(await modal.confirm(ask(), t('btn.yes'), t('btn.no')))) return;
-    const out = await svc.remove();
-    out.errors.forEach(onNote);
-    onNote(t('note.freed', { size: human(out.freed) }));
+    const result = await service.remove();
+    result.errors.forEach(onNote);
+    onNote(t('note.freed', { size: human(result.freed) }));
   };
+
   const clean = async () => {
-    const [ns, nf, bytes] = await commands.claudeCleanPreview(CLEAN_DAYS);
-    if (!ns && !nf) {
+    const [sessionCount, fileCount, bytes] = await commands.claudeCleanPreview(CLEAN_DAYS);
+    if (!sessionCount && !fileCount) {
       onNote(t('note.clean_none', { days: CLEAN_DAYS }));
       return;
     }
-    const question = t('claude.clean_ask', { sessions: ns, days: CLEAN_DAYS, files: nf, size: human(bytes) });
+    const question = t('claude.clean_ask', {
+      sessions: sessionCount,
+      days: CLEAN_DAYS,
+      files: fileCount,
+      size: human(bytes),
+    });
     if (!(await modal.confirm(question, t('btn.yes'), t('btn.no')))) return;
     onNote(t('note.freed', { size: human(await commands.claudeClean(CLEAN_DAYS)) }));
-    void svc.refresh();
+    void service.refresh();
   };
-  const a = s.account;
-  const sub = [
-    a?.plan ? `Claude ${a.plan}` : '',
-    a?.org ?? '',
-    s.usageError ? t('claude.usage_err', { error: s.usageError }) : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const sessionsSize = s.projects.reduce((sum, p) => sum + p.size, 0);
+
   return (
     <div className="tab-page">
-      <div className="card">
-        <div className="card-head">
-          <span className="card-title grow">
-            {a?.email || (s.loadedAt ? t('claude.acct_none') : t('claude.loading'))}
-          </span>
-          <Button variant="key" onClick={() => void svc.refresh()}>
-            {t('btn.refresh')}
-          </Button>
-        </div>
-        <div className="muted small">{sub}</div>
-        <UsageBars windows={s.usage} lang={lang} />
-      </div>
+      <AccountCard claude={claude} onRefresh={() => void service.refresh()} />
       <div className="card grow-card column">
         <div className="card-head">
           <Button variant="chip" selected={view === 'sessions'} onClick={() => setView('sessions')}>
@@ -86,25 +82,13 @@ export function ClaudeView({ onNote }: { onNote: (text: string) => void }) {
             {t('claude.view_stats')}
           </Button>
         </div>
-        {view === 'stats' ? (
-          <StatsPanel stats={s.stats} />
-        ) : (
-          <>
-            <div className="card-title">{t('claude.sessions')}</div>
-            <div className="muted small">
-              {s.total
-                ? t('claude.total', { total: human(s.total), sessions: human(sessionsSize) })
-                : t('claude.loading')}
-            </div>
-            <SessionTree />
-          </>
-        )}
+        {view === 'stats' ? <StatsPanel stats={claude.stats} /> : <SessionsPart claude={claude} />}
       </div>
       {view === 'sessions' ? (
         <div className="key-row">
-          <Button variant="key" disabled={!n} onClick={() => void remove()}>
+          <Button variant="key" disabled={!count} onClick={() => void remove()}>
             {t('btn.delete')}
-            {n > 1 ? ` (${n})` : ''}
+            {count > 1 ? ` (${count})` : ''}
           </Button>
           <Button variant="key" onClick={() => void clean()}>
             {t('claude.clean', { days: CLEAN_DAYS })}
@@ -116,5 +100,20 @@ export function ClaudeView({ onNote }: { onNote: (text: string) => void }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+function SessionsPart({ claude }: { claude: ClaudeState }) {
+  const t = useT();
+  const sessionsSize = claude.projects.reduce((sum, project) => sum + project.size, 0);
+  const summary = claude.total
+    ? t('claude.total', { total: human(claude.total), sessions: human(sessionsSize) })
+    : t('claude.loading');
+  return (
+    <>
+      <div className="card-title">{t('claude.sessions')}</div>
+      <div className="muted small">{summary}</div>
+      <SessionTree />
+    </>
   );
 }

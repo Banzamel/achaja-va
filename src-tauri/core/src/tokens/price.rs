@@ -42,6 +42,10 @@ const DEFAULTS: &[(&str, f64, f64, f64)] = &[
     ("haiku", 1.0, 5.0, 0.1),
 ];
 
+/// Cache reads cost a tenth of the input price when the config does not say.
+const CACHE_READ_SHARE: f64 = 0.1;
+const PER_MILLION: f64 = 1_000_000.0;
+
 pub struct Prices(Vec<(String, Price)>);
 
 impl Prices {
@@ -49,50 +53,61 @@ impl Prices {
         Prices(
             DEFAULTS
                 .iter()
-                .map(|(k, i, o, c)| (k.to_string(), Price::new(*i, *o, *c)))
+                .map(|(key, input, output, cache_read)| (key.to_string(), Price::new(*input, *output, *cache_read)))
                 .collect(),
         )
     }
 
-    pub fn from_config(cfg: &Config) -> Prices {
-        let mut p = Prices::defaults();
-        if let Value::Object(map) = cfg.section("pricing") {
-            for (key, v) in map.iter().filter(|(k, v)| !k.starts_with('_') && v.is_object()) {
-                let f = |name: &str| v.get(name).and_then(Value::as_f64);
-                let base = p.find(key).cloned();
-                let input = f("input").or(base.as_ref().map(|b| b.input)).unwrap_or(0.0);
-                let output = f("output").or(base.as_ref().map(|b| b.output)).unwrap_or(0.0);
-                let read = f("cache_read")
-                    .or(base.as_ref().filter(|_| f("input").is_none()).map(|b| b.cache_read))
-                    .unwrap_or(input * 0.1);
-                let mut price = Price::new(input, output, read);
-                price.cache_5m = f("cache_write_5m").unwrap_or(price.cache_5m);
-                price.cache_1h = f("cache_write_1h").unwrap_or(price.cache_1h);
-                p.0.retain(|(k, _)| k != key);
-                p.0.push((key.clone(), price));
-            }
+    pub fn from_config(config: &Config) -> Prices {
+        let mut prices = Prices::defaults();
+        let Value::Object(map) = config.section("pricing") else {
+            return prices;
+        };
+        let entries = map
+            .iter()
+            .filter(|(key, entry)| !key.starts_with('_') && entry.is_object());
+        for (key, entry) in entries {
+            let price = prices.overridden(key, entry);
+            prices.0.retain(|(known, _)| known != key);
+            prices.0.push((key.clone(), price));
         }
-        p
+        prices
+    }
+
+    /// One "pricing" entry over the built-in price of the same model: fields left out keep it,
+    /// except a new input price, which also moves the cache-read price to a tenth of it.
+    fn overridden(&self, key: &str, entry: &Value) -> Price {
+        let field = |name: &str| entry.get(name).and_then(Value::as_f64);
+        let base = self.find(key).cloned();
+        let input = field("input").or(base.as_ref().map(|b| b.input)).unwrap_or(0.0);
+        let output = field("output").or(base.as_ref().map(|b| b.output)).unwrap_or(0.0);
+        let read = field("cache_read")
+            .or(base.as_ref().filter(|_| field("input").is_none()).map(|b| b.cache_read))
+            .unwrap_or(input * CACHE_READ_SHARE);
+        let mut price = Price::new(input, output, read);
+        price.cache_5m = field("cache_write_5m").unwrap_or(price.cache_5m);
+        price.cache_1h = field("cache_write_1h").unwrap_or(price.cache_1h);
+        price
     }
 
     pub fn find(&self, model: &str) -> Option<&Price> {
-        let m = model.to_lowercase();
+        let model = model.to_lowercase();
         self.0
             .iter()
-            .filter(|(k, _)| m.contains(&k.to_lowercase()))
-            .max_by_key(|(k, _)| k.len())
-            .map(|(_, p)| p)
+            .filter(|(key, _)| model.contains(&key.to_lowercase()))
+            .max_by_key(|(key, _)| key.len())
+            .map(|(_, price)| price)
     }
 
     /// USD; 0 for a model without a price.
-    pub fn cost(&self, model: &str, t: &Tokens) -> f64 {
-        let Some(p) = self.find(model) else { return 0.0 };
-        let f = |count: u64, per: f64| count as f64 * per / 1_000_000.0;
-        f(t.input, p.input)
-            + f(t.output, p.output)
-            + f(t.cache_read, p.cache_read)
-            + f(t.cache_5m, p.cache_5m)
-            + f(t.cache_1h, p.cache_1h)
+    pub fn cost(&self, model: &str, tokens: &Tokens) -> f64 {
+        let Some(price) = self.find(model) else { return 0.0 };
+        let usd = |count: u64, per_million: f64| count as f64 * per_million / PER_MILLION;
+        usd(tokens.input, price.input)
+            + usd(tokens.output, price.output)
+            + usd(tokens.cache_read, price.cache_read)
+            + usd(tokens.cache_5m, price.cache_5m)
+            + usd(tokens.cache_1h, price.cache_1h)
     }
 }
 
@@ -103,17 +118,17 @@ mod tests {
 
     #[test]
     fn prices_by_longest_match_and_config() {
-        let p = Prices::defaults();
-        let t = Tokens {
+        let prices = Prices::defaults();
+        let tokens = Tokens {
             input: 1_000_000,
             output: 1_000_000,
             cache_read: 1_000_000,
             cache_5m: 0,
             cache_1h: 1_000_000,
         };
-        assert!((p.cost("claude-opus-5-5", &t) - (4.0 + 20.0 + 0.2 + 8.0)).abs() < 1e-9);
+        assert!((prices.cost("claude-opus-5-5", &tokens) - (4.0 + 20.0 + 0.2 + 8.0)).abs() < 1e-9);
         assert!(
-            (p.cost(
+            (prices.cost(
                 "claude-opus-6",
                 &Tokens {
                     output: 1_000_000,
@@ -123,15 +138,15 @@ mod tests {
                 .abs()
                 < 1e-9
         );
-        assert_eq!(p.cost("gpt-x", &t), 0.0);
-        let cfg = Config::new(
+        assert_eq!(prices.cost("gpt-x", &tokens), 0.0);
+        let config = Config::new(
             json!({"pricing": {"_comment": "x", "claude-opus-5-5": {"output": 30}, "local": {"input": 1}}}),
         );
-        let p = Prices::from_config(&cfg);
+        let prices = Prices::from_config(&config);
         assert_eq!(
-            p.find("claude-opus-5-5").map(|x| (x.input, x.output)),
+            prices.find("claude-opus-5-5").map(|x| (x.input, x.output)),
             Some((4.0, 30.0))
         );
-        assert_eq!(p.find("my-local-model").map(|x| x.cache_read), Some(0.1));
+        assert_eq!(prices.find("my-local-model").map(|x| x.cache_read), Some(0.1));
     }
 }

@@ -10,9 +10,9 @@ describe('stage recent', () => {
       { kind: 'msg', role: 'assistant', time: '', body: 'Długa odpowiedź z tabelą…', voice: 'Masz trzy zadania.' },
       { kind: 'note', body: 'Jira — ABC-1 przypisane' },
     ] as Message[];
-    const r = recentMessages(msgs, 3);
-    expect(r.map((x) => x.text)).toEqual(['Co mam w Jirze?', 'Masz trzy zadania.', 'Jira — ABC-1 przypisane']);
-    expect(r[0].mine && r[2].note).toBe(true);
+    const recent = recentMessages(msgs, 3);
+    expect(recent.map((x) => x.text)).toEqual(['Co mam w Jirze?', 'Masz trzy zadania.', 'Jira — ABC-1 przypisane']);
+    expect(recent[0].mine && recent[2].note).toBe(true);
     expect(
       recentMessages([{ kind: 'msg', role: 'user', time: '', body: 'x'.repeat(400), voice: '' }] as Message[], 1)[0]
         .text.length,

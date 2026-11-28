@@ -19,15 +19,15 @@ pub struct AgentRow {
 }
 
 #[tauri::command]
-pub fn agents_list(st: State<'_, Arc<AppState>>) -> Vec<AgentRow> {
-    let dir = st.paths.agents();
-    let running = agents::running(&st.paths);
+pub fn agents_list(app_state: State<'_, Arc<AppState>>) -> Vec<AgentRow> {
+    let dir = app_state.paths.agents();
+    let running = agents::running(&app_state.paths);
     let mut rows: Vec<AgentRow> = running
         .iter()
-        .map(|(n, r)| AgentRow {
-            name: n.clone(),
+        .map(|(name, agent)| AgentRow {
+            name: name.clone(),
             working: true,
-            minutes: ((now() - r["started"].as_f64().unwrap_or(now())) / 60.0).round() as u64,
+            minutes: ((now() - agent["started"].as_f64().unwrap_or(now())) / 60.0).round() as u64,
             finished_at: 0.0,
         })
         .collect();
@@ -35,14 +35,14 @@ pub fn agents_list(st: State<'_, Arc<AppState>>) -> Vec<AgentRow> {
         .into_iter()
         .flatten()
         .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|e| e == "log"))
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "log"))
         .collect();
     logs.sort_by(|a, b| mtime(b).total_cmp(&mtime(a)));
     for log in logs {
         let name = log
             .file_stem()
-            .map(|s| s.to_string_lossy().into_owned())
+            .map(|stem| stem.to_string_lossy().into_owned())
             .unwrap_or_default();
         if !running.contains_key(&name) {
             rows.push(AgentRow {
@@ -58,14 +58,17 @@ pub fn agents_list(st: State<'_, Arc<AppState>>) -> Vec<AgentRow> {
 
 /// (log text, its modification time) of one agent.
 #[tauri::command]
-pub fn agent_log(st: State<'_, Arc<AppState>>, name: String) -> (String, f64) {
-    let file = st.paths.agents().join(format!("{}.log", name.replace(['/', '\\'], "")));
+pub fn agent_log(app_state: State<'_, Arc<AppState>>, name: String) -> (String, f64) {
+    let file = app_state
+        .paths
+        .agents()
+        .join(format!("{}.log", name.replace(['/', '\\'], "")));
     (read_text(&file).unwrap_or_default(), mtime(&file))
 }
 
 #[tauri::command]
-pub async fn agent_stop(st: State<'_, Arc<AppState>>, name: String) -> Result<bool> {
-    let paths = st.paths.clone();
+pub async fn agent_stop(app_state: State<'_, Arc<AppState>>, name: String) -> Result<bool> {
+    let paths = app_state.paths.clone();
     Ok(
         tauri::async_runtime::spawn_blocking(move || agents::stop(&paths, &name))
             .await
@@ -75,8 +78,8 @@ pub async fn agent_stop(st: State<'_, Arc<AppState>>, name: String) -> Result<bo
 
 /// A finished agent leaves the list; its log goes to state\agents\archive.
 #[tauri::command]
-pub fn agent_remove(st: State<'_, Arc<AppState>>, name: String) -> Result<()> {
-    let dir = st.paths.agents();
+pub fn agent_remove(app_state: State<'_, Arc<AppState>>, name: String) -> Result<()> {
+    let dir = app_state.paths.agents();
     let name = name.replace(['/', '\\'], "");
     std::fs::create_dir_all(dir.join("archive"))?;
     std::fs::rename(

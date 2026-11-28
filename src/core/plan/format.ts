@@ -18,12 +18,12 @@ export function planIcon(kind: string): string {
 }
 
 export function planWhen(row: PlanRow): string {
-  const d = new Date(row.next * 1000);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getDate())}.${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}${row.repeat ? '  ↻' : ''}`;
+  const date = new Date(row.next * 1000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)} ${pad(date.getHours())}:${pad(date.getMinutes())}${row.repeat ? '  ↻' : ''}`;
 }
 
 // A list key that changes when the plan changes (rows are redrawn only then).
 export function planKey(rows: PlanRow[]): string {
-  return rows.map((r) => `${r.id}:${r.next}:${r.report_mtime}`).join('|');
+  return rows.map((row) => `${row.id}:${row.next}:${row.report_mtime}`).join('|');
 }

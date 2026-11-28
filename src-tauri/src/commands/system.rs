@@ -9,37 +9,37 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::host::AppState;
 
-type St<'a> = State<'a, Arc<AppState>>;
+type StateRef<'a> = State<'a, Arc<AppState>>;
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #[tauri::command]
-pub fn edit_config(st: St) -> Result<()> {
-    achaja_core::config::load_raw(&st.paths)?; // creates it from the template when missing
+pub fn edit_config(app_state: StateRef) -> Result<()> {
+    achaja_core::config::load_raw(&app_state.paths)?; // creates it from the template when missing
     std::process::Command::new("notepad.exe")
-        .arg(st.paths.config())
+        .arg(app_state.paths.config())
         .spawn()?;
     Ok(())
 }
 
 /// (file name, file count) of a new backup.
 #[tauri::command]
-pub async fn backup_now(st: St<'_>) -> Result<(String, usize)> {
-    let paths = st.paths.clone();
-    let (file, n) = tauri::async_runtime::spawn_blocking(move || achaja_core::backup::create(&paths, ""))
+pub async fn backup_now(app_state: StateRef<'_>) -> Result<(String, usize)> {
+    let paths = app_state.paths.clone();
+    let (file, count) = tauri::async_runtime::spawn_blocking(move || achaja_core::backup::create(&paths, ""))
         .await
         .map_err(|e| AppError::msg(e.to_string()))??;
     Ok((
         file.file_name()
-            .map(|f| f.to_string_lossy().into_owned())
+            .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default(),
-        n,
+        count,
     ))
 }
 
 #[tauri::command]
-pub fn open_backups(st: St) -> Result<()> {
-    let folder = achaja_core::backup::settings(&st.paths).folder;
+pub fn open_backups(app_state: StateRef) -> Result<()> {
+    let folder = achaja_core::backup::settings(&app_state.paths).folder;
     std::fs::create_dir_all(&folder)?;
     std::process::Command::new("explorer.exe").arg(folder).spawn()?;
     Ok(())
@@ -56,20 +56,20 @@ pub fn open_url(app: AppHandle, url: String) -> Result<()> {
 }
 
 #[tauri::command]
-pub fn update_check(app: AppHandle, st: St) {
-    crate::updater::check(app, st.inner().clone(), true, false);
+pub fn update_check(app: AppHandle, app_state: StateRef) {
+    crate::updater::check(app, app_state.inner().clone(), true, false);
 }
 
 #[tauri::command]
-pub fn update_install(app: AppHandle, st: St) {
-    crate::commands::assistant::quit_app(&app, &st, true);
+pub fn update_install(app: AppHandle, app_state: StateRef) {
+    crate::commands::assistant::quit_app(&app, &app_state, true);
 }
 
 #[cfg(windows)]
 pub fn autostart_get() -> bool {
     let key = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
     key.open_subkey(RUN_KEY)
-        .and_then(|k| k.get_value::<String, _>("Achaja"))
+        .and_then(|run| run.get_value::<String, _>("Achaja"))
         .is_ok()
 }
 

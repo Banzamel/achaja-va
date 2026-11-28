@@ -15,6 +15,10 @@ use crate::json::{now, read_text};
 use crate::paths::Paths;
 use store::Note;
 
+const DAY_SECS: f64 = 86_400.0;
+/// `find` prints the best few notes; more would only lengthen what the session reads.
+const MAX_HITS: usize = 3;
+
 #[derive(Debug, Subcommand)]
 pub enum KnowledgeCmd {
     /// Notatki pasujace do pytania (najlepsze najpierw)
@@ -57,42 +61,42 @@ pub enum KnowledgeCmd {
     },
 }
 
-fn age_days(n: &Note) -> f64 {
-    (now() - n.checked_at) / 86400.0
+fn age_days(note: &Note) -> f64 {
+    (now() - note.checked_at) / DAY_SECS
 }
 
 fn max_age(paths: &Paths) -> f64 {
     crate::config::load_or_default(paths).f64_or("knowledge.max_age_days", 30.0)
 }
 
-fn line(n: &Note, old: f64) -> String {
-    let fresh = if age_days(n) > old {
+fn line(note: &Note, stale_after: f64) -> String {
+    let fresh = if age_days(note) > stale_after {
         "SPRAWDZ WERSJE (stara notatka)"
     } else {
         "aktualna"
     };
     format!(
         "[{}] {} | przestrzen {} | wersja {} | {} | {:.0} dni",
-        n.id,
-        n.title,
-        if n.space.is_empty() { "?" } else { &n.space },
-        n.version,
+        note.id,
+        note.title,
+        if note.space.is_empty() { "?" } else { &note.space },
+        note.version,
         fresh,
-        age_days(n)
+        age_days(note)
     )
 }
 
-pub fn cli(paths: &Paths, cmd: KnowledgeCmd) -> Result<i32> {
-    let old = max_age(paths);
-    match cmd {
+pub fn cli(paths: &Paths, command: KnowledgeCmd) -> Result<i32> {
+    let stale_after = max_age(paths);
+    match command {
         KnowledgeCmd::Find { query } => {
             let notes = store::all(paths);
-            let hits = search::find(&notes, &query.join(" "), 3);
+            let hits = search::find(&notes, &query.join(" "), MAX_HITS);
             if hits.is_empty() {
                 println!("Brak notatek - szukaj w Confluence, a po przeczytaniu strony zapisz streszczenie (achaja knowledge save).");
             }
-            for (n, score) in hits {
-                println!("{} | trafnosc {score}\n{}\n", line(n, old), n.summary);
+            for (note, score) in hits {
+                println!("{} | trafnosc {score}\n{}\n", line(note, stale_after), note.summary);
             }
         }
         KnowledgeCmd::Save {
@@ -106,15 +110,15 @@ pub fn cli(paths: &Paths, cmd: KnowledgeCmd) -> Result<i32> {
             summary_file,
         } => {
             let summary = match (summary, summary_file) {
-                (Some(s), _) => s,
-                (None, Some(f)) => read_text(std::path::Path::new(&f))
-                    .ok_or_else(|| AppError::msg(format!("Nie moge przeczytac {f}.")))?,
+                (Some(text), _) => text,
+                (None, Some(file)) => read_text(std::path::Path::new(&file))
+                    .ok_or_else(|| AppError::msg(format!("Nie moge przeczytac {file}.")))?,
                 (None, None) => return Err(AppError::msg("Podaj --summary albo --summary-file.")),
             };
             let keywords = keywords
                 .split(',')
-                .map(|k| k.trim().to_string())
-                .filter(|k| !k.is_empty())
+                .map(|x| x.trim().to_string())
+                .filter(|x| !x.is_empty())
                 .collect();
             store::save(
                 paths,
@@ -137,14 +141,14 @@ pub fn cli(paths: &Paths, cmd: KnowledgeCmd) -> Result<i32> {
             None => println!("Nie ma notatki {id}."),
         },
         KnowledgeCmd::Show { id } => match store::load(paths, &id) {
-            Some(n) => println!("{}\n{}\n\n{}", line(&n, old), n.url, n.summary),
+            Some(n) => println!("{}\n{}\n\n{}", line(&n, stale_after), n.url, n.summary),
             None => println!("Nie ma notatki {id}."),
         },
         KnowledgeCmd::List => {
             let notes = store::all(paths);
             println!("Notatek: {}", notes.len());
-            for n in &notes {
-                println!("{}", line(n, old));
+            for note in &notes {
+                println!("{}", line(note, stale_after));
             }
         }
         KnowledgeCmd::Remove { id } => println!(

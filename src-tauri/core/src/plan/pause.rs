@@ -9,20 +9,25 @@ use crate::paths::Paths;
 use super::store::{load, save, Item};
 
 /// `paused_until`: 0 = until resumed, a timestamp = until then.
-pub fn paused_at(item: &Item, t: f64) -> bool {
-    item.paused_until.is_some_and(|u| u == 0.0 || u > t)
+pub fn paused_at(item: &Item, at: f64) -> bool {
+    item.paused_until.is_some_and(|until| until == 0.0 || until > at)
 }
 
 /// The item a word points at: its number, or the only one whose name or text contains it.
 pub fn resolve(items: &[Item], target: &str) -> Result<u64> {
-    let t = target.trim().to_lowercase();
-    if let Some(i) = items.iter().find(|i| i.id.to_string() == t) {
-        return Ok(i.id);
+    let wanted = target.trim().to_lowercase();
+    if let Some(item) = items.iter().find(|item| item.id.to_string() == wanted) {
+        return Ok(item.id);
     }
     let hits: Vec<&Item> = items
         .iter()
-        .filter(|i| {
-            i.name.as_deref().unwrap_or(&i.text).to_lowercase().contains(&t) || i.text.to_lowercase().contains(&t)
+        .filter(|item| {
+            item.name
+                .as_deref()
+                .unwrap_or(&item.text)
+                .to_lowercase()
+                .contains(&wanted)
+                || item.text.to_lowercase().contains(&wanted)
         })
         .collect();
     match hits.as_slice() {
@@ -43,9 +48,9 @@ pub fn pause(paths: &Paths, target: &str, until: Option<f64>) -> Result<String> 
     let item = plan
         .items
         .iter_mut()
-        .find(|i| i.id == id)
+        .find(|item| item.id == id)
         .ok_or_else(|| AppError::msg("Nie ma takiego zadania."))?;
-    item.paused_until = Some(until.filter(|u| *u > now()).unwrap_or(0.0));
+    item.paused_until = Some(until.filter(|until| *until > now()).unwrap_or(0.0));
     let name = item.name.clone().unwrap_or_else(|| item.text.clone());
     save(paths, &plan);
     Ok(name)
@@ -57,7 +62,7 @@ pub fn resume(paths: &Paths, target: &str) -> Result<String> {
     let item = plan
         .items
         .iter_mut()
-        .find(|i| i.id == id)
+        .find(|item| item.id == id)
         .ok_or_else(|| AppError::msg("Nie ma takiego zadania."))?;
     item.paused_until = None;
     let name = item.name.clone().unwrap_or_else(|| item.text.clone());
@@ -87,42 +92,42 @@ mod tests {
     #[test]
     fn paused_items_skip_their_runs_and_come_back() {
         let dir = tempfile::tempdir().unwrap();
-        let p = Paths::at(dir.path(), dir.path());
-        let t = now();
+        let paths = Paths::at(dir.path(), dir.path());
+        let at = now();
         save(
-            &p,
+            &paths,
             &Plan {
-                items: vec![job(1, "Obiad ze Slacka", t - 10.0), job(2, "Garaż", t - 10.0)],
+                items: vec![job(1, "Obiad ze Slacka", at - 10.0), job(2, "Garaż", at - 10.0)],
                 next_id: 3,
             },
         );
-        assert!(resolve(&load(&p).items, "zadanie").is_err());
-        assert_eq!(pause(&p, "obiad", None).unwrap(), "Obiad ze Slacka");
-        let due = take_due(&p, &["job"], Some(t));
+        assert!(resolve(&load(&paths).items, "zadanie").is_err());
+        assert_eq!(pause(&paths, "obiad", None).unwrap(), "Obiad ze Slacka");
+        let due = take_due(&paths, &["job"], Some(at));
         assert_eq!(
-            due.iter().map(|d| d.item.id).collect::<Vec<_>>(),
+            due.iter().map(|due| due.item.id).collect::<Vec<_>>(),
             [2],
             "the paused one does not run"
         );
         assert!(
-            load(&p).items.iter().find(|i| i.id == 1).unwrap().next > t,
+            load(&paths).items.iter().find(|item| item.id == 1).unwrap().next > at,
             "but its next time moves on"
         );
-        resume(&p, "1").unwrap();
-        assert!(load(&p).items.iter().all(|i| i.paused_until.is_none()));
+        resume(&paths, "1").unwrap();
+        assert!(load(&paths).items.iter().all(|item| item.paused_until.is_none()));
         assert!(paused_at(
             &Item {
-                paused_until: Some(t + 60.0),
-                ..job(3, "x", t)
+                paused_until: Some(at + 60.0),
+                ..job(3, "x", at)
             },
-            t
+            at
         ));
         assert!(!paused_at(
             &Item {
-                paused_until: Some(t - 60.0),
-                ..job(3, "x", t)
+                paused_until: Some(at - 60.0),
+                ..job(3, "x", at)
             },
-            t
+            at
         ));
     }
 }

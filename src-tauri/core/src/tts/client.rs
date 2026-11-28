@@ -25,7 +25,7 @@ fn connect_id() -> String {
 }
 
 fn request(url: &str) -> Result<tokio_tungstenite::tungstenite::handshake::client::Request> {
-    let mut req = url.into_client_request().map_err(|e| AppError::Http(e.to_string()))?;
+    let mut request = url.into_client_request().map_err(|e| AppError::Http(e.to_string()))?;
     let muid = hex::encode_upper(rand::random::<[u8; 16]>());
     let headers = [
         ("Pragma", "no-cache".to_string()),
@@ -41,9 +41,9 @@ fn request(url: &str) -> Result<tokio_tungstenite::tungstenite::handshake::clien
     ];
     for (name, value) in headers {
         let value = HeaderValue::from_str(&value).map_err(|e| AppError::Http(e.to_string()))?;
-        req.headers_mut().insert(name, value);
+        request.headers_mut().insert(name, value);
     }
-    Ok(req)
+    Ok(request)
 }
 
 fn url() -> String {
@@ -58,8 +58,8 @@ fn url() -> String {
 
 /// Remembers how far our clock is from the server's (from the Date of a refused handshake).
 fn adjust_skew(err: &WsError) -> bool {
-    let WsError::Http(resp) = err else { return false };
-    let Some(date) = resp.headers().get("Date").and_then(|d| d.to_str().ok()) else {
+    let WsError::Http(response) = err else { return false };
+    let Some(date) = response.headers().get("Date").and_then(|value| value.to_str().ok()) else {
         return false;
     };
     let Ok(server) = chrono::DateTime::parse_from_rfc2822(date) else {
@@ -72,25 +72,27 @@ fn adjust_skew(err: &WsError) -> bool {
 
 async fn synth_part(escaped: &str, voice: &str, rate: &str) -> Result<Vec<u8>> {
     let mut attempt = 0;
-    let (mut ws, _) = loop {
+    let (mut socket, _) = loop {
         match tokio_tungstenite::connect_async(request(&url())?).await {
-            Ok(ok) => break ok,
+            Ok(connected) => break connected,
             Err(e) if attempt == 0 && adjust_skew(&e) => attempt += 1,
             Err(e) => return Err(AppError::Http(format!("edge-tts: {e}"))),
         }
     };
     let stamp = protocol::date_string(now_corrected());
-    let send = |m: String| Message::Text(m.into());
-    ws.send(send(protocol::speech_config(&stamp)))
+    let text_message = |message: String| Message::Text(message.into());
+    socket
+        .send(text_message(protocol::speech_config(&stamp)))
         .await
         .map_err(|e| AppError::Http(e.to_string()))?;
     let body = protocol::ssml(voice, rate, escaped);
-    ws.send(send(protocol::ssml_message(&connect_id(), &stamp, &body)))
+    socket
+        .send(text_message(protocol::ssml_message(&connect_id(), &stamp, &body)))
         .await
         .map_err(|e| AppError::Http(e.to_string()))?;
     let mut audio = Vec::new();
-    while let Some(msg) = ws.next().await {
-        match msg.map_err(|e| AppError::Http(e.to_string()))? {
+    while let Some(message) = socket.next().await {
+        match message.map_err(|e| AppError::Http(e.to_string()))? {
             Message::Text(text) => {
                 if protocol::text_path(&text) == Some("turn.end") {
                     break;
@@ -105,7 +107,7 @@ async fn synth_part(escaped: &str, voice: &str, rate: &str) -> Result<Vec<u8>> {
             _ => {}
         }
     }
-    let _ = ws.close(None).await;
+    let _ = socket.close(None).await;
     if audio.is_empty() {
         return Err(AppError::Http(
             "edge-tts: no audio received (check the voice name)".into(),

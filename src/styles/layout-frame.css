@@ -1,0 +1,166 @@
+/* Full-screen layout of the approved design (base 16 px, the page zoom does 2K / 4K): the sky,
+   the top bar and the shell's side and Today columns. Overrides stage.css and stage-panels.css. */
+.window {
+  font-size: 16px;
+}
+.backdrop-sky {
+  position: absolute;
+  inset: -3%;
+  filter: blur(10px);
+  background:
+    radial-gradient(50% 55% at 50% 42%, #2b2142, transparent 70%),
+    radial-gradient(40% 45% at 12% 88%, #1b2032, transparent 70%),
+    radial-gradient(120% 70% at 50% 142%, #1b2032 0 48%, transparent 49%), linear-gradient(180deg, #0a0c13, #1b2032);
+}
+:root[data-theme='light'] .backdrop-sky {
+  background:
+    radial-gradient(50% 55% at 50% 42%, #e4ddf3, transparent 70%),
+    radial-gradient(40% 45% at 12% 88%, #c4cadc, transparent 70%), linear-gradient(180deg, #d3d8e5, #c4cadc);
+}
+.backdrop-stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 42px 0;
+}
+.top-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font:
+    700 19px 'Segoe UI Variable Display',
+    'Segoe UI',
+    sans-serif;
+  letter-spacing: 0.14em;
+}
+.top-brand img {
+  width: 34px;
+  height: 34px;
+}
+.top-brand small {
+  display: block;
+  font:
+    500 10px 'Segoe UI',
+    sans-serif;
+  letter-spacing: 0.14em;
+  color: var(--c-muted);
+  text-transform: uppercase;
+}
+.top-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.top-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  padding: 5px 14px;
+  border-radius: 999px !important;
+  color: var(--c-muted);
+  white-space: nowrap;
+  font-family: inherit;
+  cursor: default;
+}
+button.top-chip {
+  cursor: pointer;
+}
+.top-chip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-green);
+}
+.top-chip.warn i {
+  background: var(--c-orange);
+}
+.top-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font:
+    500 27px/1.05 'Cascadia Mono',
+    Consolas,
+    monospace;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.top-clock small {
+  font:
+    11px 'Segoe UI',
+    sans-serif;
+  color: var(--c-muted);
+  letter-spacing: 0.02em;
+}
+.top-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.top-btn {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px !important;
+  color: var(--c-text);
+  cursor: pointer;
+  font-size: 15px;
+}
+.top-btn:hover {
+  border-color: var(--c-accent) !important;
+}
+.top-btn.close:hover {
+  background: #c42b1c !important;
+  color: #fff;
+  border-color: #c42b1c !important;
+}
+.top-buttons .menu-anchor .btn-ghost {
+  width: 40px;
+  height: 40px;
+}
+
+.shell {
+  gap: 48px;
+  padding: 26px 42px 34px;
+}
+.shell-side {
+  width: 240px;
+  padding: 22px 16px 16px;
+}
+.side-hello {
+  padding: 0 8px 14px;
+  display: flex;
+  flex-direction: column;
+}
+.side-hello b {
+  font:
+    700 25px/1.15 'Segoe UI Variable Display',
+    'Segoe UI',
+    sans-serif;
+}
+.side-views {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+  font-weight: 600;
+  padding: 0 12px 6px;
+}
+.shell-today {
+  width: 272px;
+}
+@media (min-width: 1900px) {
+  .shell-today {
+    width: 528px;
+  }
+}

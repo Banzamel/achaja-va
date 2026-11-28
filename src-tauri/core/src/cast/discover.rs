@@ -35,7 +35,7 @@ pub fn discover(seconds: u64) -> Vec<Speaker> {
                 host: ip.to_string(),
                 model: info.get_property_val_str("md").unwrap_or("").to_string(),
             };
-            if !found.iter().any(|s| s.host == speaker.host) {
+            if !found.iter().any(|known| known.host == speaker.host) {
                 found.push(speaker);
             }
         }

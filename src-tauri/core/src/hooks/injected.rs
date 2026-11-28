@@ -5,6 +5,8 @@
 
 use regex::Regex;
 
+const SUMMARY_CHARS: usize = 160;
+
 /// Is this prompt only Claude Code's own notifications (no words of the user)?
 pub fn is_task_notification(prompt: &str) -> bool {
     prompt.trim_start().starts_with("<task-notification>")
@@ -32,16 +34,19 @@ fn note(block: &str, lang: &str) -> String {
     let status = tag(block, "status");
     let summary = tag(block, "summary");
     let ok = status == "completed" && (!summary.contains("exit code") || summary.contains("(exit code 0)"));
-    let agent = Regex::new(r"agent\s+run\s+([^\s]+)")
-        .ok()
-        .and_then(|re| re.captures(summary).map(|c| c[1].trim_matches('"').to_string()));
+    let agent = Regex::new(r"agent\s+run\s+([^\s]+)").ok().and_then(|pattern| {
+        pattern
+            .captures(summary)
+            .map(|found| found[1].trim_matches('"').to_string())
+    });
+    let short = crate::text::truncate_chars(summary, SUMMARY_CHARS);
     match (agent, ok, lang) {
-        (Some(a), true, "en") => format!("Agent {a} has finished."),
-        (Some(a), true, _) => format!("Agent {a} skończył pracę."),
-        (Some(a), false, "en") => format!("Agent {a} ended with a problem ({status})."),
-        (Some(a), false, _) => format!("Agent {a} zakończył się problemem ({status})."),
-        (None, _, "en") => format!("Background task: {}", crate::text::truncate_chars(summary, 160)),
-        (None, _, _) => format!("Zadanie w tle: {}", crate::text::truncate_chars(summary, 160)),
+        (Some(agent), true, "en") => format!("Agent {agent} has finished."),
+        (Some(agent), true, _) => format!("Agent {agent} skończył pracę."),
+        (Some(agent), false, "en") => format!("Agent {agent} ended with a problem ({status})."),
+        (Some(agent), false, _) => format!("Agent {agent} zakończył się problemem ({status})."),
+        (None, _, "en") => format!("Background task: {short}"),
+        (None, _, _) => format!("Zadanie w tle: {short}"),
     }
 }
 
@@ -73,10 +78,10 @@ mod tests {
     #[test]
     fn other_commands_keep_their_summary() {
         let two = "<task-notification><status>completed</status><summary>Background command \"npm test\" completed (exit code 0)</summary></task-notification>\n<task-notification><status>killed</status><summary>x</summary></task-notification>";
-        let n = notes(two, "pl");
-        assert_eq!(n.len(), 2);
+        let notes = notes(two, "pl");
+        assert_eq!(notes.len(), 2);
         assert_eq!(
-            n[0],
+            notes[0],
             "Zadanie w tle: Background command \"npm test\" completed (exit code 0)"
         );
     }

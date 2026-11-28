@@ -13,24 +13,30 @@ export interface TodayItem {
 export function todayPlan(rows: PlanRow[], now: Date, limit = 4): TodayItem[] {
   const end = new Date(now);
   end.setHours(23, 59, 59, 999);
-  const p = (n: number) => String(n).padStart(2, '0');
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const isToday = (row: PlanRow) => row.next * 1000 >= now.getTime() && row.next * 1000 <= end.getTime();
   return rows
-    .filter((r) => r.next * 1000 >= now.getTime() && r.next * 1000 <= end.getTime())
+    .filter(isToday)
     .sort((a, b) => a.next - b.next)
     .slice(0, limit)
-    .map((r) => {
-      const d = new Date(r.next * 1000);
-      return { id: r.id, time: `${p(d.getHours())}:${p(d.getMinutes())}`, label: r.label, kind: r.kind };
+    .map((row) => {
+      const date = new Date(row.next * 1000);
+      return {
+        id: row.id,
+        time: `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+        label: row.label,
+        kind: row.kind,
+      };
     });
 }
 
 // "przed chwilą" / "5 min temu" / "2 h temu"; empty when it never checked.
-export function agoText(ts: number, now: number, lang: string): string {
-  if (!ts) return '';
-  const min = Math.max(0, Math.floor((now - ts) / 60));
+export function agoText(checkedAt: number, now: number, lang: string): string {
+  if (!checkedAt) return '';
+  const minutes = Math.max(0, Math.floor((now - checkedAt) / 60));
   const pl = lang === 'pl';
-  if (min < 1) return pl ? 'przed chwilą' : 'just now';
-  if (min < 60) return pl ? `${min} min temu` : `${min} min ago`;
-  const h = Math.floor(min / 60);
-  return pl ? `${h} h temu` : `${h} h ago`;
+  if (minutes < 1) return pl ? 'przed chwilą' : 'just now';
+  if (minutes < 60) return pl ? `${minutes} min temu` : `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  return pl ? `${hours} h temu` : `${hours} h ago`;
 }

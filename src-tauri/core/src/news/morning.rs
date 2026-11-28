@@ -30,7 +30,7 @@ fn file(paths: &Paths) -> std::path::PathBuf {
 pub fn ours(paths: &Paths) -> Vec<plan::store::Item> {
     plan::store::items(paths)
         .into_iter()
-        .filter(|i| i.kind == "job" && i.name.as_deref() == Some(NAME))
+        .filter(|item| item.kind == "job" && item.name.as_deref() == Some(NAME))
         .collect()
 }
 
@@ -46,29 +46,29 @@ pub fn set(paths: &Paths, at: &str) -> crate::error::Result<()> {
         raw["news"]["morning_at"] = json!(at.trim());
     }
     crate::config::save_raw(paths, &raw)?;
-    let f = crate::settings::news_form::load(&crate::config::Config::new(raw));
-    sync(paths, &f);
+    let form = crate::settings::news_form::load(&crate::config::Config::new(raw));
+    sync(paths, &form);
     if off {
         println!("Poranny przeglad wylaczony.");
     } else {
-        println!("Poranny przeglad codziennie o {}.", f.morning_at);
+        println!("Poranny przeglad codziennie o {}.", form.morning_at);
     }
     Ok(())
 }
 
 /// Called after the settings are saved.
-pub fn sync(paths: &Paths, f: &NewsForm) {
+pub fn sync(paths: &Paths, form: &NewsForm) {
     let synced: serde_json::Value = read_json(&file(paths), json!({}));
-    let channels = crate::settings::news_form::channels(&f.slack_channels);
-    let wanted = json!({"at": f.morning_at.trim(), "channels": channels});
+    let channels = crate::settings::news_form::channels(&form.slack_channels);
+    let wanted = json!({"at": form.morning_at.trim(), "channels": channels});
     let existing = ours(paths);
-    if f.morning && !existing.is_empty() && synced["wanted"] == wanted {
+    if form.morning && !existing.is_empty() && synced["wanted"] == wanted {
         return;
     }
-    for i in &existing {
-        plan::store::remove(paths, &i.id.to_string());
+    for item in &existing {
+        plan::store::remove(paths, &item.id.to_string());
     }
-    if !f.morning {
+    if !form.morning {
         let _ = write_json(&file(paths), &json!({}));
         return;
     }
@@ -76,7 +76,7 @@ pub fn sync(paths: &Paths, f: &NewsForm) {
         job: Some(text(&channels)),
         name: Some(NAME.into()),
         rules: Some("Tylko odczyt: niczego nie wysyłaj, nie komentuj, nie zmieniaj statusów ani stron.".into()),
-        daily: Some(f.morning_at.trim().to_string()),
+        daily: Some(form.morning_at.trim().to_string()),
         ..AddArgs::default()
     };
     if plan::add(paths, &args).is_ok() {
@@ -91,21 +91,21 @@ mod tests {
     #[test]
     fn one_job_follows_the_settings() {
         let dir = tempfile::tempdir().unwrap();
-        let p = Paths::at(dir.path(), dir.path());
-        let mut f = NewsForm {
+        let paths = Paths::at(dir.path(), dir.path());
+        let mut form = NewsForm {
             morning: true,
             morning_at: "07:30".into(),
             ..NewsForm::default()
         };
-        sync(&p, &f);
-        sync(&p, &f);
-        assert_eq!(ours(&p).len(), 1);
-        f.morning_at = "09:00".into();
-        sync(&p, &f);
-        assert_eq!(ours(&p).len(), 1);
-        f.morning = false;
-        sync(&p, &f);
-        assert!(ours(&p).is_empty());
+        sync(&paths, &form);
+        sync(&paths, &form);
+        assert_eq!(ours(&paths).len(), 1);
+        form.morning_at = "09:00".into();
+        sync(&paths, &form);
+        assert_eq!(ours(&paths).len(), 1);
+        form.morning = false;
+        sync(&paths, &form);
+        assert!(ours(&paths).is_empty());
         assert!(text(&["dev".into()]).contains("#dev"));
     }
 }

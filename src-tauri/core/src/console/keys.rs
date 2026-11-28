@@ -13,7 +13,7 @@ pub struct Key {
 }
 
 fn named(name: &str) -> Option<Key> {
-    let k = |vk, scan, ch: char, ctrl| {
+    let key = |vk, scan, ch: char, ctrl| {
         Some(Key {
             vk,
             scan,
@@ -22,14 +22,14 @@ fn named(name: &str) -> Option<Key> {
         })
     };
     match name {
-        "space" => k(0x20, 0x39, ' ', 0),
-        "enter" => k(0x0D, 0x1C, '\r', 0),
-        "esc" => k(0x1B, 0x01, '\u{1b}', 0),
-        "backspace" => k(0x08, 0x0E, '\u{8}', 0),
-        "ctrl+u" => k(0x55, 0x16, '\u{15}', LEFT_CTRL_PRESSED),
-        "up" => k(0x26, 0x48, '\0', ENHANCED_KEY),
-        "down" => k(0x28, 0x50, '\0', ENHANCED_KEY),
-        "tab" => k(0x09, 0x0F, '\t', 0),
+        "space" => key(0x20, 0x39, ' ', 0),
+        "enter" => key(0x0D, 0x1C, '\r', 0),
+        "esc" => key(0x1B, 0x01, '\u{1b}', 0),
+        "backspace" => key(0x08, 0x0E, '\u{8}', 0),
+        "ctrl+u" => key(0x55, 0x16, '\u{15}', LEFT_CTRL_PRESSED),
+        "up" => key(0x26, 0x48, '\0', ENHANCED_KEY),
+        "down" => key(0x28, 0x50, '\0', ENHANCED_KEY),
+        "tab" => key(0x09, 0x0F, '\t', 0),
         _ => None,
     }
 }
@@ -47,8 +47,8 @@ pub fn expand(keys: &[String]) -> Vec<Key> {
                     ctrl: 0,
                 });
             }
-        } else if let Some(k) = named(key) {
-            out.push(k);
+        } else if let Some(named_key) = named(key) {
+            out.push(named_key);
         }
     }
     out

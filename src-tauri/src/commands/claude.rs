@@ -13,10 +13,10 @@ use tauri::State;
 
 use crate::host::AppState;
 
-type St<'a> = State<'a, Arc<AppState>>;
+type StateRef<'a> = State<'a, Arc<AppState>>;
 
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T> {
-    tauri::async_runtime::spawn_blocking(f)
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T> {
+    tauri::async_runtime::spawn_blocking(work)
         .await
         .map_err(|e| AppError::msg(e.to_string()))
 }
@@ -28,17 +28,17 @@ pub async fn claude_account() -> Result<Account> {
 
 /// The usage windows; with `cached` the last reading on disk (instant).
 #[tauri::command]
-pub async fn claude_usage(st: St<'_>, cached: bool) -> Result<Vec<UsageWindow>> {
+pub async fn claude_usage(app_state: StateRef<'_>, cached: bool) -> Result<Vec<UsageWindow>> {
     if cached {
-        return Ok(account::cached_usage(&st.paths));
+        return Ok(account::cached_usage(&app_state.paths));
     }
-    account::usage(&st.paths, false).await
+    account::usage(&app_state.paths, false).await
 }
 
 /// Token use and the estimated cost from state	okens.jsonl (the statistics section).
 #[tauri::command]
-pub async fn claude_stats(st: St<'_>) -> Result<achaja_core::tokens::stats::Stats> {
-    let paths: Paths = st.paths.clone();
+pub async fn claude_stats(app_state: StateRef<'_>) -> Result<achaja_core::tokens::stats::Stats> {
+    let paths: Paths = app_state.paths.clone();
     blocking(move || achaja_core::tokens::stats::load(&paths)).await
 }
 
@@ -58,8 +58,8 @@ pub async fn claude_projects() -> Result<Projects> {
 }
 
 #[tauri::command]
-pub async fn claude_sessions(st: St<'_>, project: String) -> Result<Vec<Session>> {
-    let paths: Paths = st.paths.clone();
+pub async fn claude_sessions(app_state: StateRef<'_>, project: String) -> Result<Vec<Session>> {
+    let paths: Paths = app_state.paths.clone();
     blocking(move || sessions::sessions(&paths, &project)).await
 }
 
@@ -71,22 +71,26 @@ pub struct Deleted {
 
 /// projects: whole projects; sessions: [project, session] pairs.
 #[tauri::command]
-pub async fn claude_delete(st: St<'_>, projects: Vec<String>, sessions: Vec<(String, String)>) -> Result<Deleted> {
-    let paths = st.paths.clone();
+pub async fn claude_delete(
+    app_state: StateRef<'_>,
+    projects: Vec<String>,
+    sessions: Vec<(String, String)>,
+) -> Result<Deleted> {
+    let paths = app_state.paths.clone();
     blocking(move || {
         let mut out = Deleted {
             freed: 0,
             errors: Vec::new(),
         };
-        for p in &projects {
-            match cleanup::delete_project(&paths, p) {
-                Ok(n) => out.freed += n,
+        for project in &projects {
+            match cleanup::delete_project(&paths, project) {
+                Ok(freed) => out.freed += freed,
                 Err(e) => out.errors.push(e.to_string()),
             }
         }
-        for (p, s) in sessions.iter().filter(|(p, _)| !projects.contains(p)) {
-            match cleanup::delete_session(&paths, p, s) {
-                Ok(n) => out.freed += n,
+        for (project, session) in sessions.iter().filter(|(project, _)| !projects.contains(project)) {
+            match cleanup::delete_session(&paths, project, session) {
+                Ok(freed) => out.freed += freed,
                 Err(e) => out.errors.push(e.to_string()),
             }
         }
@@ -96,14 +100,14 @@ pub async fn claude_delete(st: St<'_>, projects: Vec<String>, sessions: Vec<(Str
 }
 
 #[tauri::command]
-pub async fn claude_clean_preview(st: St<'_>, days: u64) -> Result<(usize, usize, u64)> {
-    let paths = st.paths.clone();
+pub async fn claude_clean_preview(app_state: StateRef<'_>, days: u64) -> Result<(usize, usize, u64)> {
+    let paths = app_state.paths.clone();
     blocking(move || cleanup::clean(&paths, days, false)).await
 }
 
 #[tauri::command]
-pub async fn claude_clean(st: St<'_>, days: u64) -> Result<u64> {
-    let paths = st.paths.clone();
+pub async fn claude_clean(app_state: StateRef<'_>, days: u64) -> Result<u64> {
+    let paths = app_state.paths.clone();
     blocking(move || cleanup::clean(&paths, days, true).2).await
 }
 
@@ -111,7 +115,7 @@ pub async fn claude_clean(st: St<'_>, days: u64) -> Result<u64> {
 pub fn claude_open_dir(project: Option<String>) -> Result<()> {
     let base = achaja_core::claude::trust::claude_home();
     let dir = match project {
-        Some(p) if !p.contains(['/', '\\']) => sessions::projects_dir().join(p),
+        Some(project) if !project.contains(['/', '\\']) => sessions::projects_dir().join(project),
         _ => base,
     };
     achaja_core::process::hidden("explorer.exe").arg(dir).spawn()?;

@@ -9,25 +9,28 @@ import { useService, useStore } from '../shared/hooks/services.tsx';
 import { useT, useTranslator } from '../shared/i18n/useT.ts';
 import { Icon } from '../shared/ui/Icon.tsx';
 
+// The clock shows minutes, so a few refreshes a minute are enough.
+const CLOCK_REFRESH_MS = 15_000;
+
 function useClock(lang: string) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 15_000);
+    const id = window.setInterval(() => setNow(new Date()), CLOCK_REFRESH_MS);
     return () => window.clearInterval(id);
   }, []);
-  const loc = lang === 'en' ? 'en-GB' : 'pl-PL';
+  const locale = lang === 'en' ? 'en-GB' : 'pl-PL';
   return {
-    time: now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' }),
-    date: now.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' }),
+    time: now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+    date: now.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }),
   };
 }
 
 export function TopBar() {
   const t = useT();
   const { lang } = useTranslator();
-  const svc = useService(AssistantService);
+  const assistant = useService(AssistantService);
   const { connectors } = useStore(useService(TodayService).store);
-  const { tick } = useStore(svc.store);
+  const { tick } = useStore(assistant.store);
   const [busy, auto] = tick?.busy ?? [false, false];
   const { time, date } = useClock(lang);
   const chip = (label: string, status: string | undefined) => {
@@ -46,7 +49,7 @@ export function TopBar() {
     ['atlassian', 'Jira · Confluence'],
     ['slack', 'Slack'],
   ];
-  const chips = labels.filter(([k]) => connectors?.[k]).map(([k, label]) => chip(label, connectors?.[k]));
+  const chips = labels.filter(([key]) => connectors?.[key]).map(([key, label]) => chip(label, connectors?.[key]));
   return (
     <header className="topbar">
       <div className="top-brand">
@@ -67,7 +70,7 @@ export function TopBar() {
         <button
           type="button"
           className={`top-btn glass ${busy ? 'busy' : ''}`}
-          onClick={() => svc.toggleBusy()}
+          onClick={() => assistant.toggleBusy()}
           aria-label={t('busy.toggle')}
           title={busy ? t(auto ? 'busy.on_call' : 'busy.on') : t('busy.toggle')}
         >
@@ -76,7 +79,7 @@ export function TopBar() {
         <button
           type="button"
           className="top-btn glass"
-          onClick={() => svc.setTab('settings')}
+          onClick={() => assistant.setTab('settings')}
           aria-label={t('tab.settings')}
           title={t('tab.settings')}
         >

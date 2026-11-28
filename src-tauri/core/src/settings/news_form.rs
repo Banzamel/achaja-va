@@ -53,65 +53,65 @@ impl Default for NewsForm {
     }
 }
 
-pub fn load(cfg: &Config) -> NewsForm {
-    let d = NewsForm::default();
+pub fn load(config: &Config) -> NewsForm {
+    let defaults = NewsForm::default();
     NewsForm {
-        enabled: cfg.bool_or("news.enabled", d.enabled),
-        jira: cfg.bool_or("news.jira", d.jira),
-        jira_minutes: cfg.f64_or("news.jira_minutes", d.jira_minutes),
-        slack: cfg.bool_or("news.slack", d.slack),
-        slack_minutes: cfg.f64_or("news.slack_minutes", d.slack_minutes),
-        slack_dm: cfg.bool_or("news.slack_dm", d.slack_dm),
-        slack_mentions: cfg.bool_or("news.slack_mentions", d.slack_mentions),
-        slack_channels: cfg.strs("news.slack_channels").join(", "),
-        voice: cfg.bool_or("news.voice", d.voice),
-        phone: cfg.bool_or("news.phone", d.phone),
-        voice_hours: cfg.str_or("news.voice_hours", &d.voice_hours),
-        work_hours: cfg.str_or("news.work_hours", &d.work_hours),
-        work_days_only: cfg.bool_or("news.work_days_only", d.work_days_only),
-        morning: cfg.bool_or("news.morning", d.morning),
-        morning_at: cfg.str_or("news.morning_at", &d.morning_at),
+        enabled: config.bool_or("news.enabled", defaults.enabled),
+        jira: config.bool_or("news.jira", defaults.jira),
+        jira_minutes: config.f64_or("news.jira_minutes", defaults.jira_minutes),
+        slack: config.bool_or("news.slack", defaults.slack),
+        slack_minutes: config.f64_or("news.slack_minutes", defaults.slack_minutes),
+        slack_dm: config.bool_or("news.slack_dm", defaults.slack_dm),
+        slack_mentions: config.bool_or("news.slack_mentions", defaults.slack_mentions),
+        slack_channels: config.strs("news.slack_channels").join(", "),
+        voice: config.bool_or("news.voice", defaults.voice),
+        phone: config.bool_or("news.phone", defaults.phone),
+        voice_hours: config.str_or("news.voice_hours", &defaults.voice_hours),
+        work_hours: config.str_or("news.work_hours", &defaults.work_hours),
+        work_days_only: config.bool_or("news.work_days_only", defaults.work_days_only),
+        morning: config.bool_or("news.morning", defaults.morning),
+        morning_at: config.str_or("news.morning_at", &defaults.morning_at),
     }
 }
 
 /// "#ogólne, dev ,, #dev" -> ["ogólne", "dev"].
 pub fn channels(list: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for c in list
+    for channel in list
         .replace('\n', ",")
         .split(',')
-        .map(|c| c.trim().trim_start_matches('#').trim().to_lowercase())
-        .filter(|c| !c.is_empty())
+        .map(|x| x.trim().trim_start_matches('#').trim().to_lowercase())
+        .filter(|x| !x.is_empty())
     {
-        if !out.contains(&c) {
-            out.push(c);
+        if !out.contains(&channel) {
+            out.push(channel);
         }
     }
     out
 }
 
-pub fn apply(cfg: &mut Value, f: &NewsForm) {
-    let mut news = cfg["news"].as_object().cloned().unwrap_or_default();
-    for (k, v) in [
-        ("enabled", json!(f.enabled)),
-        ("jira", json!(f.jira)),
-        ("jira_minutes", json!(f.jira_minutes.clamp(5.0, 240.0))),
-        ("slack", json!(f.slack)),
-        ("slack_minutes", json!(f.slack_minutes.clamp(2.0, 120.0))),
-        ("slack_dm", json!(f.slack_dm)),
-        ("slack_mentions", json!(f.slack_mentions)),
-        ("slack_channels", json!(channels(&f.slack_channels))),
-        ("voice", json!(f.voice)),
-        ("phone", json!(f.phone)),
-        ("voice_hours", json!(f.voice_hours.trim())),
-        ("work_hours", json!(f.work_hours.trim())),
-        ("work_days_only", json!(f.work_days_only)),
-        ("morning", json!(f.morning)),
-        ("morning_at", json!(f.morning_at.trim())),
+pub fn apply(config: &mut Value, form: &NewsForm) {
+    let mut news = config["news"].as_object().cloned().unwrap_or_default();
+    for (key, value) in [
+        ("enabled", json!(form.enabled)),
+        ("jira", json!(form.jira)),
+        ("jira_minutes", json!(form.jira_minutes.clamp(5.0, 240.0))),
+        ("slack", json!(form.slack)),
+        ("slack_minutes", json!(form.slack_minutes.clamp(2.0, 120.0))),
+        ("slack_dm", json!(form.slack_dm)),
+        ("slack_mentions", json!(form.slack_mentions)),
+        ("slack_channels", json!(channels(&form.slack_channels))),
+        ("voice", json!(form.voice)),
+        ("phone", json!(form.phone)),
+        ("voice_hours", json!(form.voice_hours.trim())),
+        ("work_hours", json!(form.work_hours.trim())),
+        ("work_days_only", json!(form.work_days_only)),
+        ("morning", json!(form.morning)),
+        ("morning_at", json!(form.morning_at.trim())),
     ] {
-        news.insert(k.into(), v);
+        news.insert(key.into(), value);
     }
-    cfg["news"] = Value::Object(news);
+    config["news"] = Value::Object(news);
 }
 
 #[cfg(test)]
@@ -120,18 +120,18 @@ mod tests {
 
     #[test]
     fn round_trip_with_limits_and_clean_channels() {
-        let mut cfg = json!({"news": {"model": "haiku"}});
-        let f = NewsForm {
+        let mut config = json!({"news": {"model": "haiku"}});
+        let form = NewsForm {
             enabled: true,
             slack_minutes: 0.5,
             slack_channels: "#Dev, ogólne,,#dev".into(),
             ..NewsForm::default()
         };
-        apply(&mut cfg, &f);
-        assert_eq!(cfg["news"]["model"], "haiku", "keys the form does not show stay");
-        assert_eq!(cfg["news"]["slack_minutes"], 2.0);
-        assert_eq!(cfg["news"]["slack_channels"], json!(["dev", "ogólne"]));
-        let back = load(&Config::new(cfg));
+        apply(&mut config, &form);
+        assert_eq!(config["news"]["model"], "haiku", "keys the form does not show stay");
+        assert_eq!(config["news"]["slack_minutes"], 2.0);
+        assert_eq!(config["news"]["slack_channels"], json!(["dev", "ogólne"]));
+        let back = load(&Config::new(config));
         assert!(back.enabled && back.slack_dm);
         assert_eq!(back.slack_channels, "dev, ogólne");
     }

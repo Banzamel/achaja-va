@@ -4,12 +4,18 @@
 use super::accounts::{find_account, lang, CATEGORIES};
 use super::log::{self, USER_FIX};
 use super::neutral::{fenced, neutral};
-use super::parse::{format_addr, parse};
+use super::parse::{format_addr, parse, Mail};
 use super::report::label;
 use super::{find, imap, smtp};
 use crate::config::Config;
 use crate::error::{AppError, Result};
 use crate::paths::Paths;
+
+/// How much of a message body is shown to the session.
+const SHOWN_BODY_CHARS: usize = 8000;
+/// How many lines of the original a reply quotes.
+const QUOTED_LINES: usize = 80;
+const REPLY_PREFIXES: &[&str] = &["re:", "odp:", "aw:"];
 
 pub fn read_body(file: &str) -> Result<String> {
     let text = crate::json::read_text(std::path::Path::new(file))
@@ -22,79 +28,81 @@ pub fn read_body(file: &str) -> Result<String> {
     Ok(text)
 }
 
-pub async fn show(paths: &Paths, cfg: &Config, id: u64) -> Result<()> {
-    let entry = log::get(paths, id)?;
-    let a = find_account(cfg, &entry.account)?;
-    let mut c = imap::connect(&a).await?;
-    let (folder, _, raw) = find::fetch_entry(&mut c, &a, &entry).await?;
-    c.logout().await;
-    let m = parse(&raw);
+/// " | <label>: <value>" when there is a value, nothing otherwise.
+fn optional(label: &str, value: &str) -> String {
+    if value.is_empty() {
+        String::new()
+    } else {
+        format!(" | {label}: {value}")
+    }
+}
+
+/// The header lines of a message, neutralised (they come from the sender).
+fn header_lines(mail: &Mail) -> Vec<String> {
     let mut lines = vec![
         format!(
             "Od: {} <{}>{}",
-            m.from_name,
-            m.from_addr,
-            if m.reply_to.is_empty() {
-                String::new()
-            } else {
-                format!(" | Odpowiedz do: {}", m.reply_to)
-            }
+            mail.from_name,
+            mail.from_addr,
+            optional("Odpowiedz do", &mail.reply_to)
         ),
-        format!(
-            "Do: {}{}",
-            m.to,
-            if m.cc.is_empty() {
-                String::new()
-            } else {
-                format!(" | DW: {}", m.cc)
-            }
-        ),
-        format!("Data: {}", m.date),
-        format!("Temat: {}", m.subject),
+        format!("Do: {}{}", mail.to, optional("DW", &mail.cc)),
+        format!("Data: {}", mail.date),
+        format!("Temat: {}", mail.subject),
     ];
-    if !m.attachments.is_empty() {
-        lines.push(format!(
-            "Zalaczniki: {}",
-            m.attachments
-                .iter()
-                .map(|x| format!("{} ({} KB)", x.name, x.size / 1024))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ));
+    if !mail.attachments.is_empty() {
+        let attachments: Vec<String> = mail
+            .attachments
+            .iter()
+            .map(|x| format!("{} ({} KB)", x.name, x.size / 1024))
+            .collect();
+        lines.push(format!("Zalaczniki: {}", attachments.join(", ")));
     }
-    let lines: Vec<String> = lines.iter().map(|l| neutral(l, true)).collect();
+    lines.iter().map(|line| neutral(line, true)).collect()
+}
+
+pub async fn show(paths: &Paths, config: &Config, id: u64) -> Result<()> {
+    let entry = log::get(paths, id)?;
+    let account = find_account(config, &entry.account)?;
+    let mut imap = imap::connect(&account).await?;
+    let (folder, _, raw) = find::fetch_entry(&mut imap, &account, &entry).await?;
+    imap.logout().await;
+
+    let mail = parse(&raw);
     println!("Folder: {folder}");
-    if !m.auth.is_empty() {
-        println!("Uwierzytelnienie: {}", m.auth);
+    if !mail.auth.is_empty() {
+        println!("Uwierzytelnienie: {}", mail.auth);
     }
-    let body = if m.text.is_empty() {
+    let body = if mail.text.is_empty() {
         "(brak tresci tekstowej)".to_string()
     } else {
-        crate::text::truncate_chars(&m.text, 8000)
+        crate::text::truncate_chars(&mail.text, SHOWN_BODY_CHARS)
     };
-    println!("{}", fenced(&format!("{}\n\n{body}", lines.join("\n"))));
+    println!("{}", fenced(&format!("{}\n\n{body}", header_lines(&mail).join("\n"))));
     Ok(())
 }
 
-pub async fn move_entry(paths: &Paths, cfg: &Config, id: u64, target: &str) -> Result<()> {
+pub async fn move_entry(paths: &Paths, config: &Config, id: u64, target: &str) -> Result<()> {
     let entry = log::get(paths, id)?;
-    let a = find_account(cfg, &entry.account)?;
-    let t = target.to_lowercase();
-    let (dest_name, category) = if t == "inbox" {
-        (a.folder(), "normal".to_string())
-    } else if CATEGORIES.contains(&t.as_str()) {
-        let h = a.handling.get(&t).cloned().unwrap_or_else(|| "keep".into());
-        (if h == "keep" { a.folder() } else { h }, t.clone())
+    let account = find_account(config, &entry.account)?;
+    let wanted = target.to_lowercase();
+    let (dest_name, category) = if wanted == "inbox" {
+        (account.folder(), "normal".to_string())
+    } else if CATEGORIES.contains(&wanted.as_str()) {
+        let handling = account.handling.get(&wanted).cloned().unwrap_or_else(|| "keep".into());
+        let folder = if handling == "keep" { account.folder() } else { handling };
+        (folder, wanted.clone())
     } else {
         return Err(AppError::msg(format!(
             "Nieznany cel '{target}'. Dostepne: inbox, {}.",
             CATEGORIES.join(", ")
         )));
     };
-    let mut c = imap::connect(&a).await?;
-    let found = find::locate(&mut c, &a, &entry).await?;
+
+    let mut imap = imap::connect(&account).await?;
+    let found = find::locate(&mut imap, &account, &entry).await?;
     let Some((folder, uid)) = found else {
-        c.logout().await;
+        imap.logout().await;
         return Err(AppError::msg(
             "Nie znalazlam tej wiadomosci na serwerze (juz usunieta).",
         ));
@@ -102,31 +110,83 @@ pub async fn move_entry(paths: &Paths, cfg: &Config, id: u64, target: &str) -> R
     let dest = if dest_name == "delete" {
         "usunieta".to_string()
     } else {
-        c.server_folder(&dest_name).await
+        imap.server_folder(&dest_name).await
     };
     if dest != folder {
-        c.move_to(&[uid], &dest_name).await?;
+        imap.move_to(&[uid], &dest_name).await?;
     }
-    c.logout().await;
-    let cat = category.clone();
-    let d = dest.clone();
+    imap.logout().await;
+
+    let (new_category, new_folder) = (category.clone(), dest.clone());
     log::update(paths, entry.id, move |e| {
-        e.category = cat.clone();
-        e.folder = d.clone();
+        e.category = new_category.clone();
+        e.folder = new_folder.clone();
         e.reason = USER_FIX.into();
         e.user_fixed = true;
     });
     println!(
         "Wiadomosc [{}] -> {dest} (kategoria: {}).",
         entry.id,
-        label(&category, lang(cfg))
+        label(&category, lang(config))
     );
     Ok(())
 }
 
+/// "Reply all": everyone on To and Cc except this account and the sender.
+fn reply_all_cc(mail: &Mail, own_address: &str) -> Option<String> {
+    let me = own_address.to_lowercase();
+    let others: Vec<String> = smtp::split_addresses(&format!("{}, {}", mail.to, mail.cc))
+        .into_iter()
+        .filter(|x| {
+            let addr = x.rsplit('<').next().unwrap_or(x).trim_end_matches('>').to_lowercase();
+            addr != me && addr != mail.from_addr
+        })
+        .collect();
+    Some(others.join(", ")).filter(|cc| !cc.is_empty())
+}
+
+fn reply_subject(subject: &str) -> String {
+    let lower = subject.to_lowercase();
+    if REPLY_PREFIXES.iter().any(|prefix| lower.starts_with(prefix)) {
+        subject.to_string()
+    } else {
+        format!("Re: {subject}")
+    }
+}
+
+/// The reply to `mail`: addressed, threaded and with the original quoted under it.
+fn reply_draft(mail: &Mail, own_address: &str, text: String, all: bool, lang: &str) -> smtp::Draft {
+    let to = if mail.reply_to.is_empty() {
+        format_addr(&mail.from_name, &mail.from_addr)
+    } else {
+        mail.reply_to.clone()
+    };
+    let wrote = if lang == "pl" { "napisał(a)" } else { "wrote" };
+    let quoted: Vec<String> = mail
+        .text
+        .lines()
+        .take(QUOTED_LINES)
+        .map(|line| format!("> {line}"))
+        .collect();
+    let who = if mail.from_name.is_empty() {
+        &mail.from_addr
+    } else {
+        &mail.from_name
+    };
+    smtp::Draft {
+        to,
+        cc: if all { reply_all_cc(mail, own_address) } else { None },
+        subject: reply_subject(&mail.subject),
+        text,
+        in_reply_to: Some(mail.message_id.clone()).filter(|x| !x.is_empty()),
+        references: Some(mail.references.clone()).filter(|x| !x.is_empty()),
+        quote: Some(format!("{}, {who} {wrote}:\n{}", mail.date, quoted.join("\n"))),
+    }
+}
+
 pub async fn reply(
     paths: &Paths,
-    cfg: &Config,
+    config: &Config,
     id: u64,
     text_file: &str,
     all: bool,
@@ -134,54 +194,16 @@ pub async fn reply(
     dry_run: bool,
 ) -> Result<()> {
     let entry = log::get(paths, id)?;
-    let a = find_account(cfg, &entry.account)?;
+    let account = find_account(config, &entry.account)?;
     let text = read_body(text_file)?;
-    let mut c = imap::connect(&a).await?;
-    let (folder, uid, raw) = find::fetch_entry(&mut c, &a, &entry).await?;
-    let m = parse(&raw);
-    let to = if m.reply_to.is_empty() {
-        format_addr(&m.from_name, &m.from_addr)
-    } else {
-        m.reply_to.clone()
-    };
-    let cc = all
-        .then(|| {
-            let me = a.address.to_lowercase();
-            let others: Vec<String> = smtp::split_addresses(&format!("{}, {}", m.to, m.cc))
-                .into_iter()
-                .filter(|x| {
-                    let addr = x.rsplit('<').next().unwrap_or(x).trim_end_matches('>').to_lowercase();
-                    addr != me && addr != m.from_addr
-                })
-                .collect();
-            others.join(", ")
-        })
-        .filter(|c| !c.is_empty());
-    let low = m.subject.to_lowercase();
-    let subject = if low.starts_with("re:") || low.starts_with("odp:") || low.starts_with("aw:") {
-        m.subject.clone()
-    } else {
-        format!("Re: {}", m.subject)
-    };
-    let wrote = if lang(cfg) == "pl" { "napisał(a)" } else { "wrote" };
-    let quoted: Vec<String> = m.text.lines().take(80).map(|l| format!("> {l}")).collect();
-    let who = if m.from_name.is_empty() {
-        &m.from_addr
-    } else {
-        &m.from_name
-    };
-    let draft_msg = smtp::Draft {
-        to,
-        cc,
-        subject,
-        text,
-        in_reply_to: Some(m.message_id.clone()).filter(|s| !s.is_empty()),
-        references: Some(m.references.clone()).filter(|s| !s.is_empty()),
-        quote: Some(format!("{}, {who} {wrote}:\n{}", m.date, quoted.join("\n"))),
-    };
-    let msg = smtp::compose(&a, &draft_msg)?;
-    let out = smtp::deliver(&a, msg, draft, dry_run, Some(&mut c), Some((folder, uid))).await;
-    c.logout().await;
+    let mut imap = imap::connect(&account).await?;
+    let (folder, uid, raw) = find::fetch_entry(&mut imap, &account, &entry).await?;
+
+    let mail = parse(&raw);
+    let reply = reply_draft(&mail, &account.address, text, all, lang(config));
+    let message = smtp::compose(&account, &reply)?;
+    let out = smtp::deliver(&account, message, draft, dry_run, Some(&mut imap), Some((folder, uid))).await;
+    imap.logout().await;
     println!("{}", out?);
     Ok(())
 }

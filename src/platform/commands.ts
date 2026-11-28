@@ -210,6 +210,7 @@ export const commands = {
   updateInstall: () => invoke<void>('update_install'),
 };
 
-export function errorMessage(e: unknown): string {
-  return typeof e === 'string' ? e : e instanceof Error ? e.message : String(e);
+export function errorMessage(error: unknown): string {
+  if (typeof error === 'string') return error;
+  return error instanceof Error ? error.message : String(error);
 }

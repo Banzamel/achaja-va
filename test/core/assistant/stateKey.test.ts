@@ -49,8 +49,8 @@ describe('stateKey', () => {
   });
 
   it('picks the live text and the hint', () => {
-    const t = tick({ heard: 'otwórz', screen: screen({ input: 'otwórz kalkulator' }) });
-    expect(liveText('rec', t)).toEqual({ kind: 'dictation', text: 'otwórz kalkulator' });
+    const current = tick({ heard: 'otwórz', screen: screen({ input: 'otwórz kalkulator' }) });
+    expect(liveText('rec', current)).toEqual({ kind: 'dictation', text: 'otwórz kalkulator' });
     expect(liveText('busy', tick({ screen: screen({ activity: '✻ Pondering…' }) })).text).toBe('✻ Pondering…');
     expect(hintKind('wake')).toBe('rec');
     expect(hintKind('wait')).toBe('dialog');

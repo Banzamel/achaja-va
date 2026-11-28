@@ -2,21 +2,27 @@
 // title and flags (active, Achaja's current, an agent's). Ctrl+click selects several.
 import type { ReactNode } from 'react';
 import { baseName, human, shortDate } from '../../../core/claude/format.ts';
+import type { Session } from '../../../platform/index.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ClaudeService } from '../ClaudeService.ts';
 
+const ROW_PADDING_PX = 8;
+const INDENT_PX = 18;
+const TITLE_MAX = 70;
+
 export function SessionTree() {
   const t = useT();
-  const svc = useService(ClaudeService);
-  const s = useStore(svc.store);
+  const service = useService(ClaudeService);
+  const claude = useStore(service.store);
+
   const row = (key: string, label: string, size: number, when: number, depth: number, project?: string): ReactNode => (
     <div
       key={key}
-      className={`tree-row ${s.selected.includes(key) ? 'selected' : ''}`}
-      style={{ paddingLeft: 8 + depth * 18 }}
-      onClick={(e) => svc.select(key, e.ctrlKey || e.metaKey)}
-      onDoubleClick={project ? () => void svc.toggle(project) : undefined}
+      className={`tree-row ${claude.selected.includes(key) ? 'selected' : ''}`}
+      style={{ paddingLeft: ROW_PADDING_PX + depth * INDENT_PX }}
+      onClick={(e) => service.select(key, e.ctrlKey || e.metaKey)}
+      onDoubleClick={project ? () => void service.toggle(project) : undefined}
     >
       {project ? (
         <button
@@ -24,10 +30,10 @@ export function SessionTree() {
           className="tree-toggle"
           onClick={(e) => {
             e.stopPropagation();
-            void svc.toggle(project);
+            void service.toggle(project);
           }}
         >
-          {s.open.includes(project) ? '▾' : '▸'}
+          {claude.open.includes(project) ? '▾' : '▸'}
         </button>
       ) : null}
       <span className="grow ellipsis">{label}</span>
@@ -35,24 +41,36 @@ export function SessionTree() {
       <span className="tree-date">{shortDate(when)}</span>
     </div>
   );
+
+  // "● title  [current, agent X]": the dot marks a session in use right now.
+  const sessionLabel = (session: Session): string => {
+    let state = '';
+    if (session.current) state = t('claude.current');
+    else if (session.active) state = t('claude.active');
+    const agent = session.agent ? t('claude.agent', { name: session.agent }) : '';
+    const flags = [state, agent].filter(Boolean);
+    const dot = session.active || session.current ? '● ' : '';
+    const flagsText = flags.length ? `  [${flags.join(', ')}]` : '';
+    return `${dot}${session.title.slice(0, TITLE_MAX)}${flagsText}`;
+  };
+
   const rows: ReactNode[] = [];
-  for (const p of s.projects) {
-    rows.push(row(`p:${p.id}`, `${baseName(p.path)}  (${p.sessions})`, p.size, p.last, 0, p.id));
-    if (!s.open.includes(p.id)) continue;
-    const list = s.sessions[p.id];
+  for (const project of claude.projects) {
+    const label = `${baseName(project.path)}  (${project.sessions})`;
+    rows.push(row(`p:${project.id}`, label, project.size, project.last, 0, project.id));
+    if (!claude.open.includes(project.id)) continue;
+    const list = claude.sessions[project.id];
     if (!list)
       rows.push(
-        <div key={`w:${p.id}`} className="tree-row muted" style={{ paddingLeft: 26 }}>
+        <div key={`w:${project.id}`} className="tree-row muted" style={{ paddingLeft: ROW_PADDING_PX + INDENT_PX }}>
           {t('claude.loading')}
         </div>,
       );
-    for (const x of list ?? []) {
-      const state = x.current ? t('claude.current') : x.active ? t('claude.active') : '';
-      const flags = [state, x.agent ? t('claude.agent', { name: x.agent }) : ''].filter(Boolean);
-      const label = `${x.active || x.current ? '● ' : ''}${x.title.slice(0, 70)}${flags.length ? `  [${flags.join(', ')}]` : ''}`;
-      rows.push(row(`s:${p.id}:${x.id}`, label, x.size, x.mtime, 1));
+    for (const session of list ?? []) {
+      rows.push(row(`s:${project.id}:${session.id}`, sessionLabel(session), session.size, session.mtime, 1));
     }
   }
+
   return (
     <div className="tree">
       <div className="tree-row head">

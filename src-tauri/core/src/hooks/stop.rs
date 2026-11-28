@@ -28,31 +28,34 @@ fn marker() -> Option<&'static Regex> {
 }
 
 pub fn has_marker(message: &str) -> bool {
-    marker().is_some_and(|r| r.is_match(message))
+    marker().is_some_and(|pattern| pattern.is_match(message))
 }
 
 /// The text after the last marker, or the first two sentences when there is none.
 pub fn voice_text(message: &str) -> String {
-    if let Some(last) = marker().and_then(|r| r.find_iter(message).last()) {
+    if let Some(last) = marker().and_then(|pattern| pattern.find_iter(message).last()) {
         return message[last.end()..].trim().to_string();
     }
     let mut out = Vec::new();
     let mut start = 0;
     let trimmed = message.trim();
-    for (i, c) in trimmed.char_indices() {
-        if matches!(c, '.' | '!' | '?') && trimmed[i + c.len_utf8()..].starts_with(char::is_whitespace) {
-            out.push(trimmed[start..i + c.len_utf8()].trim().to_string());
-            start = i + c.len_utf8();
-            if out.len() == 2 {
-                break;
-            }
+    for (i, letter) in trimmed.char_indices() {
+        let after = i + letter.len_utf8();
+        let sentence_end = matches!(letter, '.' | '!' | '?') && trimmed[after..].starts_with(char::is_whitespace);
+        if !sentence_end {
+            continue;
+        }
+        out.push(trimmed[start..after].trim().to_string());
+        start = after;
+        if out.len() == 2 {
+            break;
         }
     }
     if out.len() < 2 && start < trimmed.len() {
         out.push(trimmed[start..].trim().to_string());
     }
     out.into_iter()
-        .filter(|s| !s.is_empty())
+        .filter(|sentence| !sentence.is_empty())
         .take(2)
         .collect::<Vec<_>>()
         .join(" ")
@@ -71,11 +74,11 @@ pub fn handle(paths: &Paths, data: &Value, session: bool, job: bool) -> Option<V
     if job {
         return None; // a background job: its runner speaks the result when nobody records
     }
-    let cfg = config::load_or_default(paths);
+    let config = config::load_or_default(paths);
     let message = data["last_assistant_message"].as_str().unwrap_or("");
     let stop_active = data["stop_hook_active"].as_bool().unwrap_or(false);
     if session && !message.trim().is_empty() && !has_marker(message) && !stop_active {
-        return Some(json!({ "decision": "block", "reason": no_voice_reason(cfg.lang2()) }));
+        return Some(json!({ "decision": "block", "reason": no_voice_reason(config.lang2()) }));
     }
     if session {
         state::set_work(paths, "idle", None);
@@ -84,13 +87,13 @@ pub fn handle(paths: &Paths, data: &Value, session: bool, job: bool) -> Option<V
         crate::tokens::transcript::schedule(
             paths,
             data,
-            &cfg.str_or("achaja.effort", ""),
+            &config.str_or("achaja.effort", ""),
             !message.trim().is_empty(),
         );
     }
     let mut text = voice_text(message);
     if text.is_empty() && session {
-        text = if cfg.lang2() == "en" {
+        text = if config.lang2() == "en" {
             "I didn't get an answer. Please say that again."
         } else {
             "Nie dostałam odpowiedzi. Powtórz, proszę, polecenie."

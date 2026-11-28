@@ -21,6 +21,6 @@ export function useQuitRequests() {
   quit.current = useQuit();
   useEffect(() => {
     const stop = onEvent<null>('achaja://quit-ask', () => void quit.current(true));
-    return () => void stop.then((f) => f());
+    return () => void stop.then((unlisten) => unlisten());
   }, []);
 }

@@ -10,9 +10,21 @@ use crate::error::{AppError, Result};
 
 pub const MODES: &[&str] = &["heat", "cool", "auto", "heat_cool", "dry", "fan_only", "off"];
 const SETTLE_MS: u64 = 2500;
+/// How many matches `ha state` lists, and how many a "which one?" error names.
+const LISTED_STATES: usize = 40;
+const NAMED_MATCHES: usize = 8;
+const LISTED_CHANGES: usize = 20;
+/// Exit codes: the state after the change differs; the call needs --confirmed.
+const EXIT_DIFFERS: i32 = 2;
+const EXIT_NEEDS_CONFIRM: i32 = 3;
 
-fn describe(s: &Value, full: bool) -> String {
-    let line = format!("{} ({}): {}", eid(s), friendly(s), s["state"].as_str().unwrap_or(""));
+fn describe(state: &Value, full: bool) -> String {
+    let line = format!(
+        "{} ({}): {}",
+        eid(state),
+        friendly(state),
+        state["state"].as_str().unwrap_or("")
+    );
     if !full {
         return line;
     }
@@ -23,12 +35,13 @@ fn describe(s: &Value, full: bool) -> String {
         "supported_features",
         "supported_color_modes",
     ];
-    let attrs: Vec<String> = s["attributes"]
+    let attrs: Vec<String> = state["attributes"]
         .as_object()
-        .map(|o| {
-            o.iter()
-                .filter(|(k, _)| !skip.contains(&k.as_str()))
-                .map(|(k, v)| format!("  {k}: {v}"))
+        .map(|attributes| {
+            attributes
+                .iter()
+                .filter(|(key, _)| !skip.contains(&key.as_str()))
+                .map(|(key, value)| format!("  {key}: {value}"))
                 .collect()
         })
         .unwrap_or_default();
@@ -41,7 +54,7 @@ fn describe(s: &Value, full: bool) -> String {
 
 pub fn refuse(what: &str) -> i32 {
     println!("WYMAGA POTWIERDZENIA: {what} - zamki, alarmy, bramy i garaze steruje tylko po 'tak' uzytkownika (uruchom ponownie z --confirmed).");
-    3
+    EXIT_NEEDS_CONFIRM
 }
 
 pub async fn state(ha: &mut Ha, target: &str) -> Result<i32> {
@@ -51,62 +64,63 @@ pub async fn state(ha: &mut Ha, target: &str) -> Result<i32> {
             "Nie znalazlam '{target}' (ani urzadzenia, ani obszaru)."
         )));
     }
-    for s in found.iter().take(40) {
-        println!("{}", describe(s, found.len() == 1));
+    for state in found.iter().take(LISTED_STATES) {
+        println!("{}", describe(state, found.len() == 1));
     }
-    if found.len() > 40 {
-        println!("... i {} wiecej", found.len() - 40);
+    if found.len() > LISTED_STATES {
+        println!("... i {} wiecej", found.len() - LISTED_STATES);
     }
     Ok(0)
 }
 
-pub async fn climate(ha: &mut Ha, target: &str, mode: Option<&str>, temp: Option<f64>, confirmed: bool) -> Result<i32> {
+/// The one climate device the target names; an error for none or several.
+async fn one_climate(ha: &mut Ha, target: &str) -> Result<Value> {
     let found = ha.find(target, Some("climate")).await?;
-    let dev = match found.len() {
-        0 => return Err(AppError::msg(format!("Nie znalazlam urzadzenia '{target}' (climate)."))),
-        1 => found[0].clone(),
+    match found.len() {
+        0 => Err(AppError::msg(format!("Nie znalazlam urzadzenia '{target}' (climate)."))),
+        1 => Ok(found[0].clone()),
         _ => {
             let names: Vec<String> = found
                 .iter()
-                .take(8)
-                .map(|s| format!("{} ({})", eid(s), friendly(s)))
+                .take(NAMED_MATCHES)
+                .map(|x| format!("{} ({})", eid(x), friendly(x)))
                 .collect();
-            return Err(AppError::msg(format!(
+            Err(AppError::msg(format!(
                 "Kilka urzadzen pasuje do '{target}': {}. Podaj dokladniejsza nazwe albo entity_id.",
                 names.join(", ")
-            )));
+            )))
         }
-    };
-    let id = eid(&dev);
-    if guarded(&dev) && !confirmed {
-        return Ok(refuse(&id));
     }
-    let modes: Vec<String> = dev["attributes"]["hvac_modes"]
+}
+
+/// The asked mode and temperature against what the device supports.
+fn check_request(device: &Value, mode: Option<&str>, temp: Option<f64>) -> Result<()> {
+    let modes: Vec<String> = device["attributes"]["hvac_modes"]
         .as_array()
-        .map(|a| a.iter().filter_map(|m| m.as_str().map(str::to_string)).collect())
+        .map(|list| list.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
         .unwrap_or_default();
-    if let Some(m) = mode {
-        if !modes.iter().any(|x| x == m) {
+    if let Some(mode) = mode {
+        if !modes.iter().any(|x| x == mode) {
             let list = if modes.is_empty() {
                 "brak informacji".into()
             } else {
                 modes.join(", ")
             };
             return Err(AppError::msg(format!(
-                "{} nie obsluguje trybu '{m}'. Dostepne tryby: {list}.",
-                friendly(&dev)
+                "{} nie obsluguje trybu '{mode}'. Dostepne tryby: {list}.",
+                friendly(device)
             )));
         }
     }
-    if let Some(t) = temp {
-        let (lo, hi) = (
-            dev["attributes"]["min_temp"].as_f64(),
-            dev["attributes"]["max_temp"].as_f64(),
+    if let Some(temp) = temp {
+        let range = (
+            device["attributes"]["min_temp"].as_f64(),
+            device["attributes"]["max_temp"].as_f64(),
         );
-        if let (Some(lo), Some(hi)) = (lo, hi) {
-            if !(lo..=hi).contains(&t) {
+        if let (Some(low), Some(high)) = range {
+            if !(low..=high).contains(&temp) {
                 return Err(AppError::msg(format!(
-                    "Temperatura {t} poza zakresem urzadzenia ({lo}-{hi})."
+                    "Temperatura {temp} poza zakresem urzadzenia ({low}-{high})."
                 )));
             }
         }
@@ -117,15 +131,58 @@ pub async fn climate(ha: &mut Ha, target: &str, mode: Option<&str>, temp: Option
     if mode.is_none() && temp.is_none() {
         return Err(AppError::msg("Podaj --mode albo --temp."));
     }
+    Ok(())
+}
+
+/// Reads the state back after the change: 0 when it matches, 2 when it does not.
+async fn verify(ha: &Ha, id: &str, mode: Option<&str>, temp: Option<f64>) -> Result<i32> {
+    tokio::time::sleep(std::time::Duration::from_millis(SETTLE_MS)).await;
+    let now = ha.state(id).await?;
+    let attributes = &now["attributes"];
+    let state = now["state"].as_str().unwrap_or("");
+    println!(
+        "{}: tryb {state}, temperatura zadana {}, w pomieszczeniu {}",
+        friendly(&now),
+        attributes["temperature"],
+        attributes["current_temperature"]
+    );
+    let mut problems = Vec::new();
+    if let Some(mode) = mode.filter(|x| *x != state) {
+        problems.push(format!("tryb jest '{state}' zamiast '{mode}'"));
+    }
+    if let (Some(temp), Some(set)) = (temp, attributes["temperature"].as_f64()) {
+        if set != temp {
+            problems.push(format!("temperatura zadana to {set} zamiast {temp}"));
+        }
+    }
+    if !problems.is_empty() {
+        println!("UWAGA: {}.", problems.join("; "));
+        return Ok(EXIT_DIFFERS);
+    }
+    println!("OK: stan zgodny z zadanym.");
+    Ok(0)
+}
+
+pub async fn climate(ha: &mut Ha, target: &str, mode: Option<&str>, temp: Option<f64>, confirmed: bool) -> Result<i32> {
+    let device = one_climate(ha, target).await?;
+    let id = eid(&device);
+    if guarded(&device) && !confirmed {
+        return Ok(refuse(&id));
+    }
+    check_request(&device, mode, temp)?;
     // the mode switches the device on; the temperature after it (some units reset it on a mode change)
-    if let Some(m) = mode {
-        ha.service("climate", "set_hvac_mode", &json!({"entity_id": id, "hvac_mode": m}))
+    if let Some(mode) = mode {
+        ha.service("climate", "set_hvac_mode", &json!({"entity_id": id, "hvac_mode": mode}))
             .await?;
-    } else if dev["state"] == "off" {
+    } else if device["state"] == "off" {
         ha.service("climate", "turn_on", &json!({"entity_id": id})).await?;
     }
-    if let Some(t) = temp {
-        let value = if t.fract() == 0.0 { json!(t as i64) } else { json!(t) };
+    if let Some(temp) = temp {
+        let value = if temp.fract() == 0.0 {
+            json!(temp as i64)
+        } else {
+            json!(temp)
+        };
         ha.service(
             "climate",
             "set_temperature",
@@ -137,31 +194,7 @@ pub async fn climate(ha: &mut Ha, target: &str, mode: Option<&str>, temp: Option
         println!("[dry-run] potem GET /api/states/{id} po 2.5 s i porownanie z zadanym stanem");
         return Ok(0);
     }
-    tokio::time::sleep(std::time::Duration::from_millis(SETTLE_MS)).await;
-    let now = ha.state(&id).await?;
-    let a = &now["attributes"];
-    let st = now["state"].as_str().unwrap_or("");
-    println!(
-        "{}: tryb {st}, temperatura zadana {}, w pomieszczeniu {}",
-        friendly(&now),
-        a["temperature"],
-        a["current_temperature"]
-    );
-    let mut problems = Vec::new();
-    if let Some(m) = mode.filter(|m| *m != st) {
-        problems.push(format!("tryb jest '{st}' zamiast '{m}'"));
-    }
-    if let (Some(t), Some(set)) = (temp, a["temperature"].as_f64()) {
-        if set != t {
-            problems.push(format!("temperatura zadana to {set} zamiast {t}"));
-        }
-    }
-    if !problems.is_empty() {
-        println!("UWAGA: {}.", problems.join("; "));
-        return Ok(2);
-    }
-    println!("OK: stan zgodny z zadanym.");
-    Ok(0)
+    verify(ha, &id, mode, temp).await
 }
 
 pub async fn call(ha: &mut Ha, domain: &str, service: &str, data: &str, confirmed: bool) -> Result<i32> {
@@ -189,10 +222,10 @@ pub async fn call(ha: &mut Ha, domain: &str, service: &str, data: &str, confirme
     }
     let changed: Vec<String> = result
         .as_array()
-        .map(|a| {
-            a.iter()
-                .take(20)
-                .map(|s| format!("{}: {}", eid(s), s["state"].as_str().unwrap_or("")))
+        .map(|list| {
+            list.iter()
+                .take(LISTED_CHANGES)
+                .map(|state| format!("{}: {}", eid(state), state["state"].as_str().unwrap_or("")))
                 .collect()
         })
         .unwrap_or_default();

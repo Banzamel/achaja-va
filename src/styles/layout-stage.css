@@ -1,0 +1,199 @@
+/* The stage at the design's sizes: the ask bar, quick commands, and the sections that slide in
+   from the right over the stage (wide ones take the Today column too). */
+/* the stage at the design's sizes */
+.stage {
+  gap: 22px;
+  padding: 0;
+  overflow: visible;
+}
+.hero-orb {
+  width: 176px;
+  height: 176px;
+}
+.hero-bars {
+  height: 54px;
+}
+.hero-name {
+  font-size: 67px;
+}
+.hero-status {
+  font-size: 18px;
+}
+.status-col {
+  width: 224px;
+  gap: 16px;
+}
+.recent {
+  max-width: 672px;
+}
+.recent-msg {
+  font-size: 15px;
+  padding: 10px 16px;
+}
+
+.ask {
+  width: 100%;
+  max-width: 736px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+}
+.ask-chips {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  min-height: 0;
+}
+.ask-chips:empty {
+  display: none;
+}
+.ask-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 16px !important;
+  border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-border)) !important;
+  box-shadow: 0 0 38px color-mix(in srgb, var(--c-accent) 16%, transparent);
+}
+.ask-mic {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--c-text);
+  cursor: pointer;
+}
+.ask-mic:hover {
+  background: var(--c-hover);
+}
+.ask-mic.rec {
+  background: var(--c-red);
+  color: #fff;
+}
+.ask-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--c-text);
+  font:
+    17px 'Segoe UI',
+    sans-serif;
+  padding: 8px 6px;
+  user-select: text;
+}
+.ask-input::placeholder {
+  color: var(--c-muted);
+}
+.ask-go {
+  flex: none;
+  border: 0;
+  border-radius: 11px;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font:
+    600 16px 'Segoe UI',
+    sans-serif;
+  padding: 11px 21px;
+  cursor: pointer;
+}
+.ask-go:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ask-go:hover:not(:disabled) {
+  background: var(--c-accent-hover);
+}
+
+/* quick commands: smaller, as in the design */
+.quick {
+  gap: 16px;
+}
+.quick-tile {
+  width: 128px;
+  padding: 14px 8px 12px;
+  gap: 7px;
+  font-size: 14px;
+  border-radius: 14px !important;
+}
+
+/* sections slide in from the right over the stage */
+.section-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(640px, 100%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 16px !important;
+  transform: translateX(110%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.28s ease,
+    opacity 0.2s ease;
+}
+.section-drawer.wide {
+  width: min(980px, 100%);
+}
+.section-drawer.open {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+:root[data-glass='on'] .section-drawer.glass {
+  background: color-mix(in srgb, var(--c-surface) 94%, transparent);
+}
+.section-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.section-body .settings {
+  flex: 1;
+  min-height: 0;
+  background: transparent;
+}
+.stage-main {
+  position: relative;
+}
+.drawer {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.28s ease,
+    opacity 0.2s ease;
+  border-radius: 16px !important;
+}
+.drawer.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* the wide panels (Settings, Claude) take the stage and the Today column, so rows never wrap */
+.shell {
+  --today-w: 272px;
+}
+@media (min-width: 1900px) {
+  .shell {
+    --today-w: 528px;
+  }
+}
+.section-drawer.wide {
+  left: 0;
+  width: auto;
+  right: calc(-1 * (var(--today-w) + 48px));
+}

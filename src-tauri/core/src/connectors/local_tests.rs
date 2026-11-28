@@ -9,8 +9,8 @@ use crate::paths::Paths;
 
 fn paths() -> (tempfile::TempDir, Paths) {
     let dir = tempfile::tempdir().unwrap();
-    let p = Paths::at(dir.path(), dir.path());
-    (dir, p)
+    let paths = Paths::at(dir.path(), dir.path());
+    (dir, paths)
 }
 
 fn http(name: &str) -> LocalServer {
@@ -31,51 +31,51 @@ fn http(name: &str) -> LocalServer {
 
 #[test]
 fn keeps_other_servers_and_hides_secrets() {
-    let (_d, p) = paths();
-    write_text(&p.mcp(), r#"{"mcpServers": {"home-assistant": {"type": "http", "url": "http://ha/api/mcp", "headers": {"Authorization": "Bearer ${HA_TOKEN}"}, "timeout": 5}}}"#).unwrap();
-    save(&p, &http("tools"), None).unwrap();
-    let raw = read_value(&p.mcp());
+    let (_dir, paths) = paths();
+    write_text(&paths.mcp(), r#"{"mcpServers": {"home-assistant": {"type": "http", "url": "http://ha/api/mcp", "headers": {"Authorization": "Bearer ${HA_TOKEN}"}, "timeout": 5}}}"#).unwrap();
+    save(&paths, &http("tools"), None).unwrap();
+    let raw = read_value(&paths.mcp());
     assert_eq!(raw["mcpServers"]["home-assistant"]["timeout"], 5);
     assert_eq!(
         raw["mcpServers"]["tools"]["headers"]["X-Api-Key"],
         "${ACHAJA_MCP_TOOLS_X_API_KEY}"
     );
-    assert!(!std::fs::read_to_string(p.mcp()).unwrap().contains("k-123"));
-    let servers = list(&p);
-    let tools = servers.iter().find(|s| s.name == "tools").unwrap();
+    assert!(!std::fs::read_to_string(paths.mcp()).unwrap().contains("k-123"));
+    let servers = list(&paths);
+    let tools = servers.iter().find(|server| server.name == "tools").unwrap();
     assert!(
         tools.enabled && tools.headers[0].secret && tools.headers[0].has_value && tools.headers[0].value.is_empty()
     );
-    let ha = servers.iter().find(|s| s.name == "home-assistant").unwrap();
+    let ha = servers.iter().find(|server| server.name == "home-assistant").unwrap();
     assert_eq!(ha.headers[0].value, "Bearer ${HA_TOKEN}");
     assert!(!ha.enabled, "not in enabledMcpjsonServers");
 }
 
 #[test]
 fn empty_secret_keeps_the_saved_one_and_rename_moves_switches() {
-    let (_d, p) = paths();
-    save(&p, &http("a"), None).unwrap();
-    let mut s = http("b");
-    s.headers[0].value.clear();
-    save(&p, &s, Some("a")).unwrap();
-    let local = read_value(&p.claude_dir().join("settings.local.json"));
+    let (_dir, paths) = paths();
+    save(&paths, &http("a"), None).unwrap();
+    let mut server = http("b");
+    server.headers[0].value.clear();
+    save(&paths, &server, Some("a")).unwrap();
+    let local = read_value(&paths.claude_dir().join("settings.local.json"));
     assert_eq!(local["enabledMcpjsonServers"], json!(["b"]));
-    assert!(read_value(&p.mcp())["mcpServers"].get("a").is_none());
-    remove(&p, "b").unwrap();
-    assert!(list(&p).is_empty());
+    assert!(read_value(&paths.mcp())["mcpServers"].get("a").is_none());
+    remove(&paths, "b").unwrap();
+    assert!(list(&paths).is_empty());
 }
 
 #[test]
 fn refuses_bad_names_and_missing_targets() {
-    let (_d, p) = paths();
-    assert!(save(&p, &http("with space"), None).is_err());
-    let mut s = http("x");
-    s.url = "ftp://nope".into();
-    assert!(save(&p, &s, None).is_err());
-    s.kind = "stdio".into();
-    assert!(save(&p, &s, None).is_err());
-    s.command = "npx".into();
-    s.args = vec!["-y".into(), "some-mcp".into()];
-    assert!(save(&p, &s, None).is_ok());
-    assert_eq!(list(&p)[0].args, vec!["-y", "some-mcp"]);
+    let (_dir, paths) = paths();
+    assert!(save(&paths, &http("with space"), None).is_err());
+    let mut server = http("x");
+    server.url = "ftp://nope".into();
+    assert!(save(&paths, &server, None).is_err());
+    server.kind = "stdio".into();
+    assert!(save(&paths, &server, None).is_err());
+    server.command = "npx".into();
+    server.args = vec!["-y".into(), "some-mcp".into()];
+    assert!(save(&paths, &server, None).is_ok());
+    assert_eq!(list(&paths)[0].args, vec!["-y", "some-mcp"]);
 }

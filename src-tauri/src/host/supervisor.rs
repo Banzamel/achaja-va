@@ -7,11 +7,24 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
+use achaja_core::config::Config;
 use achaja_core::json::{mtime, now};
+use achaja_core::listener::Bridge;
 use achaja_core::state::{self, SETTINGS_FLAG, SHOW_FLAG, UPDATE_REQUEST};
 use tauri::AppHandle;
 
 use super::state::AppState;
+
+const TICK: Duration = Duration::from_millis(400);
+/// Seconds between looks for a call in another program.
+const CALL_CHECK_EVERY: f64 = 3.0;
+/// The first update check waits until the start has settled (seconds).
+const FIRST_UPDATE_CHECK: f64 = 20.0;
+const UPDATE_CHECK_EVERY: f64 = 15.0 * 60.0;
+/// A closed session is started again at most this often (seconds).
+const RESTART_GAP: f64 = 30.0;
+/// "What's new" waits a moment so the voice is ready (seconds after the start).
+const ANNOUNCE_AFTER: f64 = 4.0;
 
 struct Memory {
     config_mtime: f64,
@@ -23,113 +36,142 @@ struct Memory {
     next_call_check: f64,
 }
 
-pub fn spawn(app: AppHandle, st: Arc<AppState>) {
+pub fn spawn(app: AppHandle, app_state: Arc<AppState>) {
     std::thread::spawn(move || {
-        let mut m = Memory {
-            config_mtime: mtime(&st.paths.config()),
+        let mut memory = Memory {
+            config_mtime: mtime(&app_state.paths.config()),
             hidden_once: 0,
             auto_shown: false,
-            next_update: now() + 20.0,
+            next_update: now() + FIRST_UPDATE_CHECK,
             announced: false,
             started: now(),
             next_call_check: 0.0,
         };
-        while !st.quitting() {
-            tick(&app, &st, &mut m);
-            std::thread::sleep(Duration::from_millis(400));
+        while !app_state.quitting() {
+            tick(&app, &app_state, &mut memory);
+            std::thread::sleep(TICK);
         }
     });
 }
 
 /// A call in another program (Teams, Zoom, Meet...) makes Achaja busy until it ends.
-fn follow_calls(st: &AppState, m: &mut Memory) {
-    if now() < m.next_call_check || !st.cfg().bool_or("app.busy_on_calls", true) {
+fn follow_calls(app_state: &AppState, memory: &mut Memory) {
+    if now() < memory.next_call_check || !app_state.config().bool_or("app.busy_on_calls", true) {
         return;
     }
-    m.next_call_check = now() + 3.0;
+    memory.next_call_check = now() + CALL_CHECK_EVERY;
     let call = achaja_core::voice::calls::in_use();
-    match achaja_core::voice::busy::follow_call(&st.paths, call.as_deref()) {
-        Some(true) => st.note("@busy_call"),
-        Some(false) => st.note("@busy_call_end"),
+    match achaja_core::voice::busy::follow_call(&app_state.paths, call.as_deref()) {
+        Some(true) => app_state.note("@busy_call"),
+        Some(false) => app_state.note("@busy_call_end"),
         None => {}
     }
 }
 
-fn tick(app: &AppHandle, st: &Arc<AppState>, m: &mut Memory) {
-    let p = &st.paths;
-    follow_calls(st, m);
-    if p.state_file(SHOW_FLAG).exists() {
-        state::clear(p, SHOW_FLAG);
+/// Another start asked this window to show itself or its settings.
+fn answer_other_start(app: &AppHandle, app_state: &AppState) {
+    let paths = &app_state.paths;
+    if paths.state_file(SHOW_FLAG).exists() {
+        state::clear(paths, SHOW_FLAG);
         crate::window::main_window::show(app);
     }
-    if p.state_file(SETTINGS_FLAG).exists() {
-        state::clear(p, SETTINGS_FLAG);
+    if paths.state_file(SETTINGS_FLAG).exists() {
+        state::clear(paths, SETTINGS_FLAG);
         crate::window::open_settings(app);
     }
-    let mt = mtime(&p.config());
-    if mt != m.config_mtime {
-        m.config_mtime = mt;
-        if let Ok(cfg) = achaja_core::config::load(p) {
-            if let Ok(mut c) = st.cfg.write() {
-                *c = cfg.clone();
-            }
-            st.note("@config_changed");
-            restart_mail(st, &cfg);
-            super::listener::restart(st);
+}
+
+/// config.json changed on disk: the new settings are taken and the listener restarts.
+fn reload_config(app_state: &Arc<AppState>, memory: &mut Memory) {
+    let paths = &app_state.paths;
+    let modified = mtime(&paths.config());
+    if modified == memory.config_mtime {
+        return;
+    }
+    memory.config_mtime = modified;
+    let Ok(config) = achaja_core::config::load(paths) else {
+        return;
+    };
+    if let Ok(mut current) = app_state.config.write() {
+        *current = config.clone();
+    }
+    app_state.note("@config_changed");
+    restart_mail(app_state, &config);
+    super::listener::restart(app_state);
+}
+
+/// Shows Claude's console while it waits for an approval (when the settings ask for it), hides
+/// it again after.
+fn follow_console(app_state: &AppState, bridge: &Bridge, pid: u32, config: &Config, memory: &mut Memory) {
+    // a session from the previous start may have been visible: hidden once after attaching
+    if bridge.hidden && memory.hidden_once != pid {
+        memory.hidden_once = pid;
+        achaja_core::console::set_visible(pid, false);
+    }
+    let (work, _, kind) = state::work(&app_state.paths);
+    let waiting = work == "waiting" && kind == "permission_prompt";
+    if waiting && !memory.auto_shown && config.bool_or("app.show_console_on_prompt", false) {
+        if !achaja_core::console::is_visible(pid) {
+            achaja_core::console::set_visible(pid, true);
+            memory.auto_shown = true;
+            app_state.note("@wait_note");
+        }
+    } else if memory.auto_shown && !waiting && bridge.hidden {
+        achaja_core::console::set_visible(pid, false);
+        memory.auto_shown = false;
+    }
+}
+
+/// The update asked for by voice, "what's new" once after an update, and the regular checks.
+fn follow_updates(app: &AppHandle, app_state: &Arc<AppState>, config: &Config, memory: &mut Memory) {
+    let paths = &app_state.paths;
+    if paths.state_file(UPDATE_REQUEST).exists() {
+        state::clear(paths, UPDATE_REQUEST);
+        crate::updater::check(app.clone(), app_state.clone(), true, true);
+    }
+    if !memory.announced && now() - memory.started > ANNOUNCE_AFTER {
+        memory.announced = true;
+        if let Some((spoken, note)) = achaja_core::update::whats_new(paths, app_state.lang()) {
+            app_state.note(&note);
+            achaja_core::voice::speak::say(paths, &spoken);
         }
     }
-    let cfg = st.cfg();
-    let bridge = st.bridge();
-    if let (Some(pid), Some(b)) = (st.claude_pid(), bridge.as_ref()) {
-        // a session from the previous start may have been visible: hidden once after attaching
-        if b.hidden && m.hidden_once != pid {
-            m.hidden_once = pid;
-            achaja_core::console::set_visible(pid, false);
-        }
-        let (work, _, kind) = state::work(p);
-        let waiting = work == "waiting" && kind == "permission_prompt";
-        if waiting && !m.auto_shown && cfg.bool_or("app.show_console_on_prompt", false) {
-            if !achaja_core::console::is_visible(pid) {
-                achaja_core::console::set_visible(pid, true);
-                m.auto_shown = true;
-                st.note("@wait_note");
-            }
-        } else if m.auto_shown && !waiting && b.hidden {
-            achaja_core::console::set_visible(pid, false);
-            m.auto_shown = false;
-        }
+    if config.bool_or("app.update_check", true) && now() >= memory.next_update {
+        memory.next_update = now() + UPDATE_CHECK_EVERY;
+        crate::updater::check(app.clone(), app_state.clone(), false, false);
     }
-    // a closed or killed session comes back, but not more often than every 30 s
-    let closed = bridge.as_ref().is_some_and(|b| b.state() == "closed");
-    let since_start = now() - st.last_start.lock().map(|t| *t).unwrap_or(0.0);
-    if closed && cfg.bool_or("app.restart_closed_session", true) && since_start > 30.0 {
-        st.note("@st_closed");
-        super::listener::start(st, true);
+}
+
+fn tick(app: &AppHandle, app_state: &Arc<AppState>, memory: &mut Memory) {
+    follow_calls(app_state, memory);
+    answer_other_start(app, app_state);
+    reload_config(app_state, memory);
+
+    let config = app_state.config();
+    let bridge = app_state.bridge();
+    if let (Some(pid), Some(bridge)) = (app_state.claude_pid(), bridge.as_ref()) {
+        follow_console(app_state, bridge, pid, &config, memory);
     }
-    if p.state_file(UPDATE_REQUEST).exists() {
-        state::clear(p, UPDATE_REQUEST);
-        crate::updater::check(app.clone(), st.clone(), true, true);
+
+    // a closed or killed session comes back, but not more often than every RESTART_GAP
+    let closed = bridge.as_ref().is_some_and(|bridge| bridge.state() == "closed");
+    let since_start = now() - app_state.last_start.lock().map(|at| *at).unwrap_or(0.0);
+    if closed && config.bool_or("app.restart_closed_session", true) && since_start > RESTART_GAP {
+        app_state.note("@st_closed");
+        super::listener::start(app_state, true);
     }
-    if !m.announced && now() - m.started > 4.0 {
-        m.announced = true;
-        if let Some((spoken, note)) = achaja_core::update::whats_new(p, st.lang()) {
-            st.note(&note);
-            achaja_core::voice::speak::say(p, &spoken);
-        }
-    }
-    if cfg.bool_or("app.update_check", true) && now() >= m.next_update {
-        m.next_update = now() + 15.0 * 60.0;
-        crate::updater::check(app.clone(), st.clone(), false, false);
-    }
-    st.visible
+
+    follow_updates(app, app_state, &config, memory);
+    app_state
+        .visible
         .store(crate::window::main_window::is_visible(app), Ordering::Relaxed);
 }
 
 /// Settings turn mail on or off: the watcher follows.
-fn restart_mail(st: &AppState, cfg: &achaja_core::config::Config) {
-    let p = &st.paths;
-    achaja_core::mail::stop_watch(p);
-    if cfg.bool_or("mail.enabled", false) && !achaja_core::mail::accounts::accounts(cfg, false).is_empty() {
-        let _ = achaja_core::process::spawn_self(&["mail", "watch"], &p.data);
+fn restart_mail(app_state: &AppState, config: &Config) {
+    let paths = &app_state.paths;
+    achaja_core::mail::stop_watch(paths);
+    if config.bool_or("mail.enabled", false) && !achaja_core::mail::accounts::accounts(config, false).is_empty() {
+        let _ = achaja_core::process::spawn_self(&["mail", "watch"], &paths.data);
     }
 }

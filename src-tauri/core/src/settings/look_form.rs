@@ -8,6 +8,11 @@ use serde_json::{json, Value};
 
 use crate::config::Config;
 
+/// At most this many quick commands are kept.
+const MAX_QUICK_ACTIONS: usize = 8;
+/// A fixed size outside this range would make the window unusable, so it falls back to "auto".
+const SCALE_RANGE: std::ops::RangeInclusive<f64> = 0.75..=2.5;
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct QuickAction {
     pub label: String,
@@ -75,59 +80,53 @@ pub fn defaults(lang: &str) -> Vec<QuickAction> {
 
 fn clean(list: Vec<QuickAction>) -> Vec<QuickAction> {
     list.into_iter()
-        .filter(|a| {
-            !a.label.trim().is_empty()
-                && ["say", "pause", "busy", "console"].contains(&a.kind.as_str())
-                && (a.kind != "say" || !a.text.trim().is_empty())
+        .filter(|action| {
+            !action.label.trim().is_empty()
+                && ["say", "pause", "busy", "console"].contains(&action.kind.as_str())
+                && (action.kind != "say" || !action.text.trim().is_empty())
         })
-        .take(8)
-        .map(|a| QuickAction {
-            label: a.label.trim().to_string(),
-            text: a.text.trim().to_string(),
-            kind: a.kind,
+        .take(MAX_QUICK_ACTIONS)
+        .map(|action| QuickAction {
+            label: action.label.trim().to_string(),
+            text: action.text.trim().to_string(),
+            kind: action.kind,
         })
         .collect()
 }
 
-pub fn load(cfg: &Config) -> LookForm {
-    let quick = cfg
+pub fn load(config: &Config) -> LookForm {
+    let quick = config
         .get("app.quick_actions")
-        .and_then(|v| serde_json::from_value::<Vec<QuickAction>>(v.clone()).ok())
+        .and_then(|value| serde_json::from_value::<Vec<QuickAction>>(value.clone()).ok())
         .map(clean);
     LookForm {
-        background: crate::wallpaper::mode(cfg),
-        background_image: cfg.str_or("app.background_image", ""),
-        ui_scale: cfg.str_or("app.ui_scale", "auto"),
-        fullscreen: cfg.bool_or("app.fullscreen", true),
-        quick_actions: quick.unwrap_or_else(|| defaults(cfg.lang2())),
+        background: crate::wallpaper::mode(config),
+        background_image: config.str_or("app.background_image", ""),
+        ui_scale: config.str_or("app.ui_scale", "auto"),
+        fullscreen: config.bool_or("app.fullscreen", true),
+        quick_actions: quick.unwrap_or_else(|| defaults(config.lang2())),
     }
 }
 
-pub fn apply(cfg: &mut Value, f: &LookForm) {
-    let scale = if f
-        .ui_scale
-        .trim()
+pub fn apply(config: &mut Value, form: &LookForm) {
+    let fixed_scale = form.ui_scale.trim();
+    let scale_valid = fixed_scale
         .parse::<f64>()
-        .is_ok_and(|s| (0.75..=2.5).contains(&s))
-    {
-        f.ui_scale.trim().to_string()
+        .is_ok_and(|factor| SCALE_RANGE.contains(&factor));
+    let scale = if scale_valid { fixed_scale } else { "auto" };
+    let known_background = crate::wallpaper::MODES.contains(&form.background.as_str());
+    let background = if known_background {
+        form.background.as_str()
     } else {
-        "auto".to_string()
+        "space"
     };
-    let mut app = cfg["app"].as_object().cloned().unwrap_or_default();
-    app.insert(
-        "background".into(),
-        json!(if crate::wallpaper::MODES.contains(&f.background.as_str()) {
-            f.background.as_str()
-        } else {
-            "space"
-        }),
-    );
-    app.insert("fullscreen".into(), json!(f.fullscreen));
-    app.insert("background_image".into(), json!(f.background_image.trim()));
+    let mut app = config["app"].as_object().cloned().unwrap_or_default();
+    app.insert("background".into(), json!(background));
+    app.insert("fullscreen".into(), json!(form.fullscreen));
+    app.insert("background_image".into(), json!(form.background_image.trim()));
     app.insert("ui_scale".into(), json!(scale));
-    app.insert("quick_actions".into(), json!(clean(f.quick_actions.clone())));
-    cfg["app"] = Value::Object(app);
+    app.insert("quick_actions".into(), json!(clean(form.quick_actions.clone())));
+    config["app"] = Value::Object(app);
 }
 
 #[cfg(test)]
@@ -136,26 +135,26 @@ mod tests {
 
     #[test]
     fn defaults_cleaning_and_scale() {
-        let mut cfg = json!({"app": {"theme": "dark"}});
-        let mut f = LookForm {
+        let mut config = json!({"app": {"theme": "dark"}});
+        let mut form = LookForm {
             ui_scale: "9".into(),
             ..LookForm::default()
         };
-        f.quick_actions.push(QuickAction {
+        form.quick_actions.push(QuickAction {
             label: "".into(),
             kind: "say".into(),
             text: "x".into(),
         });
-        f.quick_actions.push(QuickAction {
+        form.quick_actions.push(QuickAction {
             label: "Zła".into(),
             kind: "rm".into(),
             text: "".into(),
         });
-        apply(&mut cfg, &f);
-        assert_eq!(cfg["app"]["theme"], "dark");
-        assert_eq!(cfg["app"]["ui_scale"], "auto");
-        assert_eq!(cfg["app"]["quick_actions"].as_array().map(Vec::len), Some(6));
-        let back = load(&Config::new(cfg));
+        apply(&mut config, &form);
+        assert_eq!(config["app"]["theme"], "dark");
+        assert_eq!(config["app"]["ui_scale"], "auto");
+        assert_eq!(config["app"]["quick_actions"].as_array().map(Vec::len), Some(6));
+        let back = load(&Config::new(config));
         assert_eq!(back.quick_actions[3].kind, "busy");
         assert_eq!(
             load(&Config::new(json!({"language": "en"}))).quick_actions[0].label,

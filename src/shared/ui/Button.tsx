@@ -11,6 +11,6 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ variant = 'normal', selected, className, type, ...rest }: Props) {
-  const cls = ['btn', `btn-${variant}`, selected ? 'selected' : '', className ?? ''].filter(Boolean).join(' ');
-  return <button type={type ?? 'button'} className={cls} {...rest} />;
+  const classes = ['btn', `btn-${variant}`, selected ? 'selected' : '', className ?? ''].filter(Boolean).join(' ');
+  return <button type={type ?? 'button'} className={classes} {...rest} />;
 }

@@ -16,203 +16,215 @@ use crate::process::single_instance;
 const MAX_SEEN: usize = 500;
 const MAX_ALERTS: usize = 5;
 const MAX_REMINDED: usize = 200;
+/// Size at which phone.log is rotated to phone.log.1.
+const LOG_ROTATE_BYTES: u64 = 500_000;
+const MINUTE_SECS: f64 = 60.0;
+/// A round a few seconds early still checks mail (the loop ticks every minute).
+const EARLY_SECS: f64 = 5.0;
+const LOOP_PAUSE: std::time::Duration = std::time::Duration::from_secs(60);
+const LOGGED_ERROR_CHARS: usize = 200;
 
 fn dir(paths: &Paths) -> std::path::PathBuf {
     paths.state().join("phone")
 }
 
-fn log(paths: &Paths, msg: &str) {
+fn log(paths: &Paths, message: &str) {
     let file = dir(paths).join("phone.log");
-    if std::fs::metadata(&file).map(|m| m.len() > 500_000).unwrap_or(false) {
+    if std::fs::metadata(&file).is_ok_and(|x| x.len() > LOG_ROTATE_BYTES) {
         let _ = std::fs::rename(&file, file.with_extension("log.1"));
     }
     let _ = append_line(
         &file,
-        &format!("{} {msg}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")),
+        &format!("{} {message}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")),
     );
 }
 
-fn strings(v: &Value) -> Vec<String> {
-    v.as_array()
-        .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+fn strings(value: &Value) -> Vec<String> {
+    value
+        .as_array()
+        .map(|list| list.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
         .unwrap_or_default()
 }
 
-/// New important mail of every source as alerts (into st["pending"]).
-async fn mail_round(paths: &Paths, cfg: &Config, s: &Settings, st: &mut Value, lang: &str) {
-    let started = now();
-    let since = st["since"].as_f64().unwrap_or(started - s.interval * 60.0);
-    let mut alerts: Vec<Value> = Vec::new();
-    if s.gmail {
-        let mut seen = strings(&st["seen"]);
-        let (statuses, items) = gmail::fetch(paths, s, lang, since, &seen);
-        let status = statuses.get("gmail").cloned().unwrap_or_else(|| "brak".into());
-        st["connector"] = json!(status);
-        match items.filter(|_| status == "connected") {
-            Some(items) => {
-                let fresh: Vec<&Value> = items
-                    .iter()
-                    .filter(|i| i["id"].as_str().is_some_and(|id| !seen.iter().any(|x| x == id)))
-                    .collect();
-                alerts.extend(
-                    fresh
-                        .iter()
-                        .filter(|i| i["notify"] == json!(true))
-                        .filter_map(|i| alert_from(i, lang)),
-                );
-                let mut ids: Vec<String> = fresh
-                    .iter()
-                    .filter_map(|i| i["id"].as_str().map(str::to_string))
-                    .collect();
-                ids.append(&mut seen);
-                ids.truncate(MAX_SEEN);
-                st["seen"] = json!(ids);
-                log(paths, &format!("Gmail: nowych {}", fresh.len()));
-            }
-            None if status != "connected" => log(
+/// Gmail through the connector: alerts for the new mail the model marked, remembered as seen.
+fn gmail_alerts(paths: &Paths, settings: &Settings, state: &mut Value, lang: &str, since: f64) -> Vec<Value> {
+    let mut seen = strings(&state["seen"]);
+    let (statuses, items) = gmail::fetch(paths, settings, lang, since, &seen);
+    let status = statuses.get("gmail").cloned().unwrap_or_else(|| "brak".into());
+    state["connector"] = json!(status);
+    let Some(items) = items.filter(|_| status == "connected") else {
+        if status != "connected" {
+            log(
                 paths,
                 &format!("Konektor Gmail niepolaczony ({status}) - pomijam Gmaila."),
-            ),
-            None => log(paths, "Gmail: sprawdzenie nieudane - powtorze w nastepnym cyklu."),
-        }
-    }
-    if s.imap {
-        if crate::mail::watch_pid(paths).is_some() {
-            // the watcher sorts the accounts anyway: its important mail, without a second model call
-            let last = st["imap_last"].as_f64().unwrap_or(started);
-            for e in crate::mail::log::load(paths)
-                .into_iter()
-                .filter(|e| e.at > last && e.category == "important" && !e.backlog)
-            {
-                let sender = if e.from_name.is_empty() {
-                    e.account.clone()
-                } else {
-                    e.from_name.clone()
-                };
-                let matter = if e.summary.is_empty() {
-                    e.subject.clone()
-                } else {
-                    e.summary.clone()
-                };
-                alerts.extend(alert_from(&json!({"sender": sender, "matter": matter}), lang));
-            }
+            );
         } else {
-            let mut state = st["inbox"].take();
-            let items = inbox::check(cfg, lang, &mut state, &|m| log(paths, m)).await;
-            alerts.extend(items.iter().filter_map(|i| alert_from(i, lang)));
-            st["inbox"] = state;
+            log(paths, "Gmail: sprawdzenie nieudane - powtorze w nastepnym cyklu.");
         }
-        st["imap_last"] = json!(started);
-    }
-    st["since"] = json!(started);
-    st["last_check"] = json!(started);
-    st["ok"] = json!(true);
-    log(paths, &format!("Sprawdzono poczte: waznych {}", alerts.len()));
-    push_pending(st, alerts);
+        return Vec::new();
+    };
+    let is_new = |item: &&Value| item["id"].as_str().is_some_and(|id| !seen.iter().any(|x| x == id));
+    let fresh: Vec<&Value> = items.iter().filter(is_new).collect();
+    let alerts = fresh
+        .iter()
+        .filter(|item| item["notify"] == json!(true))
+        .filter_map(|item| alert_from(item, lang))
+        .collect();
+    let mut ids: Vec<String> = fresh
+        .iter()
+        .filter_map(|item| item["id"].as_str().map(str::to_string))
+        .collect();
+    ids.append(&mut seen);
+    ids.truncate(MAX_SEEN);
+    state["seen"] = json!(ids);
+    log(paths, &format!("Gmail: nowych {}", fresh.len()));
+    alerts
 }
 
-fn push_pending(st: &mut Value, alerts: Vec<Value>) {
-    let mut pending: Vec<Value> = st["pending"].as_array().cloned().unwrap_or_default();
+/// The watcher sorts the accounts anyway: its important mail, without a second model call.
+fn watcher_alerts(paths: &Paths, last: f64, lang: &str) -> Vec<Value> {
+    crate::mail::log::load(paths)
+        .into_iter()
+        .filter(|e| e.at > last && e.category == "important" && !e.backlog)
+        .filter_map(|entry| {
+            let sender = if entry.from_name.is_empty() {
+                entry.account
+            } else {
+                entry.from_name
+            };
+            let matter = if entry.summary.is_empty() {
+                entry.subject
+            } else {
+                entry.summary
+            };
+            alert_from(&json!({"sender": sender, "matter": matter}), lang)
+        })
+        .collect()
+}
+
+/// New important mail of every source as alerts (into state["pending"]).
+async fn mail_round(paths: &Paths, config: &Config, settings: &Settings, state: &mut Value, lang: &str) {
+    let started = now();
+    let since = state["since"]
+        .as_f64()
+        .unwrap_or(started - settings.interval * MINUTE_SECS);
+    let mut alerts: Vec<Value> = Vec::new();
+    if settings.gmail {
+        alerts.extend(gmail_alerts(paths, settings, state, lang, since));
+    }
+    if settings.imap {
+        if crate::mail::watch_pid(paths).is_some() {
+            let last = state["imap_last"].as_f64().unwrap_or(started);
+            alerts.extend(watcher_alerts(paths, last, lang));
+        } else {
+            let mut inbox_state = state["inbox"].take();
+            let items = inbox::check(config, lang, &mut inbox_state, &|x| log(paths, x)).await;
+            alerts.extend(items.iter().filter_map(|item| alert_from(item, lang)));
+            state["inbox"] = inbox_state;
+        }
+        state["imap_last"] = json!(started);
+    }
+    state["since"] = json!(started);
+    state["last_check"] = json!(started);
+    state["ok"] = json!(true);
+    log(paths, &format!("Sprawdzono poczte: waznych {}", alerts.len()));
+    push_pending(state, alerts);
+}
+
+fn push_pending(state: &mut Value, alerts: Vec<Value>) {
+    let mut pending: Vec<Value> = state["pending"].as_array().cloned().unwrap_or_default();
     pending.extend(alerts);
-    st["pending"] = json!(pending);
+    state["pending"] = json!(pending);
 }
 
 /// Reminders of the events starting soon (events re-read every half hour).
-fn calendar_round(paths: &Paths, s: &Settings, st: &mut Value, lang: &str) {
-    let now_l = chrono::Local::now();
-    if now() - st["cal_fetched"].as_f64().unwrap_or(0.0) >= calendar::FETCH_EVERY {
-        st["cal_fetched"] = json!(now());
-        let (statuses, events) = calendar::fetch(paths, s, now_l);
+fn calendar_round(paths: &Paths, settings: &Settings, state: &mut Value, lang: &str) {
+    let local_now = chrono::Local::now();
+    if now() - state["cal_fetched"].as_f64().unwrap_or(0.0) >= calendar::FETCH_EVERY {
+        state["cal_fetched"] = json!(now());
+        let (statuses, events) = calendar::fetch(paths, settings, local_now);
         let status = statuses.get("calendar").cloned().unwrap_or_else(|| "brak".into());
-        st["calendar_connector"] = json!(status);
+        state["calendar_connector"] = json!(status);
         match events.filter(|_| status == "connected") {
-            Some(ev) => st["cal_events"] = json!(ev),
+            Some(events) => state["cal_events"] = json!(events),
             None => log(paths, &format!("Kalendarz: brak odczytu (konektor: {status}).")),
         }
     }
-    let events: Vec<Value> = st["cal_events"].as_array().cloned().unwrap_or_default();
-    let mut reminded = strings(&st["cal_reminded"]);
-    let due: Vec<Value> = calendar::due(&events, &reminded, s.calendar_minutes, now_l)
+    let events: Vec<Value> = state["cal_events"].as_array().cloned().unwrap_or_default();
+    let mut reminded = strings(&state["cal_reminded"]);
+    let due: Vec<Value> = calendar::due(&events, &reminded, settings.calendar_minutes, local_now)
         .into_iter()
         .cloned()
         .collect();
-    for e in &due {
-        reminded.insert(0, calendar::key(e));
+    for event in &due {
+        reminded.insert(0, calendar::key(event));
     }
     reminded.truncate(MAX_REMINDED);
-    st["cal_reminded"] = json!(reminded);
-    push_pending(st, due.iter().map(|e| calendar::alert(e, now_l, lang)).collect());
+    state["cal_reminded"] = json!(reminded);
+    let alerts = due
+        .iter()
+        .map(|event| calendar::alert(event, local_now, lang))
+        .collect();
+    push_pending(state, alerts);
 }
 
 /// Sends the waiting alerts (at most five, then one summary push).
-async fn deliver(paths: &Paths, s: &Settings, st: &mut Value, lang: &str) {
-    let mut pending: Vec<Value> = st["pending"].as_array().cloned().unwrap_or_default();
-    let speak = s.voice_hours.trim().is_empty()
-        || crate::mail::watch::announce::inside(&s.voice_hours, chrono::Local::now().time());
-    let (mut sent, mut sent_err) = (0, None);
+async fn deliver(paths: &Paths, settings: &Settings, state: &mut Value, lang: &str) {
+    let mut pending: Vec<Value> = state["pending"].as_array().cloned().unwrap_or_default();
+    let speak = settings.voice_hours.trim().is_empty()
+        || crate::mail::watch::announce::inside(&settings.voice_hours, chrono::Local::now().time());
+    let (mut sent, mut refused) = (0, None);
     while sent < MAX_ALERTS && !pending.is_empty() {
-        match send(paths, &pending[0], s, speak, true).await {
+        match send(paths, &pending[0], settings, speak, true).await {
             Ok(()) => {
                 pending.remove(0);
                 sent += 1;
             }
             Err(e) => {
-                sent_err = Some(e);
+                refused = Some(e);
                 break;
             }
         }
     }
-    if sent_err.is_none() && !pending.is_empty() {
-        let n = pending.len();
+    if refused.is_none() && !pending.is_empty() {
+        let count = pending.len();
         let text = if lang == "pl" {
-            format!("Jeszcze {n} ważnych powiadomień.")
+            format!("Jeszcze {count} ważnych powiadomień.")
         } else {
-            format!("{n} more important notifications.")
+            format!("{count} more important notifications.")
         };
-        if send(
-            paths,
-            &json!({"title": "Achaja", "text": text, "voice": text}),
-            s,
-            false,
-            true,
-        )
-        .await
-        .is_ok()
-        {
+        let summary = json!({"title": "Achaja", "text": text, "voice": text});
+        if send(paths, &summary, settings, false, true).await.is_ok() {
             pending.clear();
         }
     }
-    if let Some(e) = sent_err {
-        log(
-            paths,
-            &format!(
-                "Home Assistant nie przyjal powiadomienia: {}",
-                crate::text::truncate_chars(&e.to_string(), 200)
-            ),
-        );
+    if let Some(e) = refused {
+        let error = crate::text::truncate_chars(&e.to_string(), LOGGED_ERROR_CHARS);
+        log(paths, &format!("Home Assistant nie przyjal powiadomienia: {error}"));
     }
-    st["pending"] = json!(pending);
+    state["pending"] = json!(pending);
 }
 
-/// One round: mail when `mail` (or due), the calendar, then sending.
-async fn round(paths: &Paths, cfg: &Config, s: &Settings, force_mail: bool) {
+/// One round: mail when `force_mail` (or due), the calendar, then sending.
+async fn round(paths: &Paths, config: &Config, settings: &Settings, force_mail: bool) {
     let file = dir(paths).join("state.json");
-    let mut st: Value = read_json(&file, json!({}));
-    let lang = crate::mail::accounts::lang(cfg);
-    if force_mail || now() >= st["last_check"].as_f64().unwrap_or(0.0) + s.interval * 60.0 - 5.0 {
-        mail_round(paths, cfg, s, &mut st, lang).await;
+    let mut state: Value = read_json(&file, json!({}));
+    let lang = crate::mail::accounts::lang(config);
+    let next_mail = state["last_check"].as_f64().unwrap_or(0.0) + settings.interval * MINUTE_SECS - EARLY_SECS;
+    if force_mail || now() >= next_mail {
+        mail_round(paths, config, settings, &mut state, lang).await;
     }
-    if s.calendar {
-        calendar_round(paths, s, &mut st, lang);
+    if settings.calendar {
+        calendar_round(paths, settings, &mut state, lang);
     }
-    let _ = write_json(&file, &st); // saved before sending: a crash never repeats sent alerts forever
-    deliver(paths, s, &mut st, lang).await;
-    let _ = write_json(&file, &st);
+    let _ = write_json(&file, &state); // saved before sending: a crash never repeats sent alerts forever
+    deliver(paths, settings, &mut state, lang).await;
+    let _ = write_json(&file, &state);
 }
 
 /// `achaja phone once`: everything now.
-pub async fn check(paths: &Paths, cfg: &Config, s: &Settings) {
-    round(paths, cfg, s, true).await;
+pub async fn check(paths: &Paths, config: &Config, settings: &Settings) {
+    round(paths, config, settings, true).await;
 }
 
 pub fn run_loop(paths: &Paths) -> i32 {
@@ -220,52 +232,52 @@ pub fn run_loop(paths: &Paths) -> i32 {
         return 0;
     }
     let _ = write_json(&dir(paths).join("run.json"), &json!({"pid": std::process::id()}));
-    let Ok(rt) = crate::runtime::multi_thread() else {
+    let Ok(runtime) = crate::runtime::multi_thread() else {
         return 1;
     };
     loop {
-        let cfg = crate::config::load_or_default(paths);
-        let s = super::settings(&cfg);
-        if !s.enabled {
+        let config = crate::config::load_or_default(paths);
+        let settings = super::settings(&config);
+        if !settings.enabled {
             log(paths, "phone_alerts wylaczone - koncze.");
             return 0;
         }
-        rt.block_on(round(paths, &cfg, &s, false));
-        std::thread::sleep(std::time::Duration::from_secs(60));
+        runtime.block_on(round(paths, &config, &settings, false));
+        std::thread::sleep(LOOP_PAUSE);
     }
 }
 
-pub fn print_status(paths: &Paths, s: &Settings) {
-    let st: Value = read_json(&dir(paths).join("state.json"), json!({}));
-    let hours = if s.voice_hours.is_empty() {
+pub fn print_status(paths: &Paths, settings: &Settings) {
+    let state: Value = read_json(&dir(paths).join("state.json"), json!({}));
+    let hours = if settings.voice_hours.is_empty() {
         "zawsze".to_string()
     } else {
-        s.voice_hours.clone()
+        settings.voice_hours.clone()
     };
-    let service = if s.service.is_empty() {
+    let service = if settings.service.is_empty() {
         "(brak)".to_string()
     } else {
-        s.service.clone()
+        settings.service.clone()
     };
     println!(
         "wlaczone: {} | co {} min | telefon: {service} | glos: {} ({hours}) | push: {}",
-        s.enabled, s.interval, s.voice, s.push
+        settings.enabled, settings.interval, settings.voice, settings.push
     );
     println!(
         "Gmail (konektor): {} [{}] | konta z ustawien: {} | kalendarz: {} co {} min przed [{}]",
-        s.gmail,
-        st["connector"].as_str().unwrap_or("?"),
-        s.imap,
-        s.calendar,
-        s.calendar_minutes,
-        st["calendar_connector"].as_str().unwrap_or("?")
+        settings.gmail,
+        state["connector"].as_str().unwrap_or("?"),
+        settings.imap,
+        settings.calendar,
+        settings.calendar_minutes,
+        state["calendar_connector"].as_str().unwrap_or("?")
     );
-    let when = st["last_check"]
+    let when = state["last_check"]
         .as_f64()
-        .map(|t| crate::plan::schedule::from_ts(t).format("%Y-%m-%d %H:%M").to_string())
+        .map(|ts| crate::plan::schedule::from_ts(ts).format("%Y-%m-%d %H:%M").to_string())
         .unwrap_or_else(|| "nigdy".into());
     println!(
         "ostatnie sprawdzenie poczty: {when} | w kolejce: {}",
-        st["pending"].as_array().map_or(0, Vec::len)
+        state["pending"].as_array().map_or(0, Vec::len)
     );
 }

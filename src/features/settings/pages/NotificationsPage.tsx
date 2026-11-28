@@ -15,12 +15,15 @@ import { SettingsService } from '../SettingsService.ts';
 
 export function NotificationsPage() {
   const t = useT();
-  const svc = useService(SettingsService);
-  const { form } = useStore(svc.store);
+  const service = useService(SettingsService);
+  const { form } = useStore(service.store);
   const { data } = useIntegrations();
   if (!form) return null;
-  const m = form.mail;
-  const setMail = (patch: Partial<typeof m>) => svc.update((f) => ({ ...f, mail: { ...f.mail, ...patch } }));
+  const mail = form.mail;
+  const setMail = (patch: Partial<typeof mail>) =>
+    service.update((settings) => ({ ...settings, mail: { ...settings.mail, ...patch } }));
+  const setAnnounced = (kind: string, on: boolean) =>
+    setMail({ announce: on ? [...mail.announce, kind] : mail.announce.filter((x) => x !== kind) });
   return (
     <div className="set-columns">
       <div className="set-column">
@@ -32,7 +35,7 @@ export function NotificationsPage() {
               value={quietHours(form)}
               placeholder="22:00-07:00"
               aria-label={t('not.quiet_hours')}
-              onChange={(e) => svc.update((f) => setQuietHours(f, e.target.value))}
+              onChange={(e) => service.update((settings) => setQuietHours(settings, e.target.value))}
             />
           </SetRow>
         </SetSection>
@@ -41,12 +44,12 @@ export function NotificationsPage() {
         <SetSection title={t('not.mail')}>
           <SetRow label={t('not.mail_say')} hint={t('not.mail_say_hint')}>
             <div className="set-inline wrap">
-              {ANNOUNCE.map((c) => (
+              {ANNOUNCE.map((kind) => (
                 <Check
-                  key={c}
-                  label={t(`set.c_${c}`)}
-                  checked={m.announce.includes(c)}
-                  onChange={(on) => setMail({ announce: on ? [...m.announce, c] : m.announce.filter((x) => x !== c) })}
+                  key={kind}
+                  label={t(`set.c_${kind}`)}
+                  checked={mail.announce.includes(kind)}
+                  onChange={(on) => setAnnounced(kind, on)}
                 />
               ))}
             </div>
@@ -54,7 +57,7 @@ export function NotificationsPage() {
           <SetRow label={t('not.digest')} hint={t('not.digest_hint')}>
             <input
               className="input"
-              value={m.digest_at}
+              value={mail.digest_at}
               placeholder="08:00, 16:00"
               aria-label={t('not.digest')}
               onChange={(e) => setMail({ digest_at: e.target.value })}

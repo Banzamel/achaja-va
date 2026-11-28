@@ -30,17 +30,17 @@ pub struct Tokens {
     pub cache_1h: u64,
 }
 
-fn n(v: &Value, key: &str) -> u64 {
-    v.get(key).and_then(Value::as_u64).unwrap_or(0)
+fn count(usage: &Value, key: &str) -> u64 {
+    usage.get(key).and_then(Value::as_u64).unwrap_or(0)
 }
 
 impl Tokens {
-    pub fn add(&mut self, o: &Tokens) {
-        self.input += o.input;
-        self.output += o.output;
-        self.cache_read += o.cache_read;
-        self.cache_5m += o.cache_5m;
-        self.cache_1h += o.cache_1h;
+    pub fn add(&mut self, other: &Tokens) {
+        self.input += other.input;
+        self.output += other.output;
+        self.cache_read += other.cache_read;
+        self.cache_5m += other.cache_5m;
+        self.cache_1h += other.cache_1h;
     }
 
     pub fn total(&self) -> u64 {
@@ -48,36 +48,36 @@ impl Tokens {
     }
 
     /// The API's `usage` object (transcript lines, the `usage` of a `claude -p` result).
-    pub fn from_usage(u: &Value) -> Tokens {
-        let split = &u["cache_creation"];
-        let (m5, h1) = (
-            n(split, "ephemeral_5m_input_tokens"),
-            n(split, "ephemeral_1h_input_tokens"),
+    pub fn from_usage(usage: &Value) -> Tokens {
+        let split = &usage["cache_creation"];
+        let (five_minutes, one_hour) = (
+            count(split, "ephemeral_5m_input_tokens"),
+            count(split, "ephemeral_1h_input_tokens"),
         );
         // without the split every cache write counts as the cheaper five-minute one
-        let rest = n(u, "cache_creation_input_tokens").saturating_sub(m5 + h1);
+        let rest = count(usage, "cache_creation_input_tokens").saturating_sub(five_minutes + one_hour);
         Tokens {
-            input: n(u, "input_tokens"),
-            output: n(u, "output_tokens"),
-            cache_read: n(u, "cache_read_input_tokens"),
-            cache_5m: m5 + rest,
-            cache_1h: h1,
+            input: count(usage, "input_tokens"),
+            output: count(usage, "output_tokens"),
+            cache_read: count(usage, "cache_read_input_tokens"),
+            cache_5m: five_minutes + rest,
+            cache_1h: one_hour,
         }
     }
 
     /// One model's entry of `modelUsage` in a `claude -p` result (camelCase).
-    pub fn from_model_usage(u: &Value) -> Tokens {
-        let (m5, h1) = (
-            n(u, "cacheCreationEphemeral5mInputTokens"),
-            n(u, "cacheCreationEphemeral1hInputTokens"),
+    pub fn from_model_usage(usage: &Value) -> Tokens {
+        let (five_minutes, one_hour) = (
+            count(usage, "cacheCreationEphemeral5mInputTokens"),
+            count(usage, "cacheCreationEphemeral1hInputTokens"),
         );
-        let rest = n(u, "cacheCreationInputTokens").saturating_sub(m5 + h1);
+        let rest = count(usage, "cacheCreationInputTokens").saturating_sub(five_minutes + one_hour);
         Tokens {
-            input: n(u, "inputTokens"),
-            output: n(u, "outputTokens"),
-            cache_read: n(u, "cacheReadInputTokens"),
-            cache_5m: m5 + rest,
-            cache_1h: h1,
+            input: count(usage, "inputTokens"),
+            output: count(usage, "outputTokens"),
+            cache_read: count(usage, "cacheReadInputTokens"),
+            cache_5m: five_minutes + rest,
+            cache_1h: one_hour,
         }
     }
 }
@@ -102,9 +102,9 @@ mod tests {
             }
         );
         let model = json!({"inputTokens": 1, "outputTokens": 4, "cacheReadInputTokens": 5, "cacheCreationInputTokens": 7, "cacheCreationEphemeral1hInputTokens": 7});
-        let mut t = Tokens::from_model_usage(&model);
+        let mut tokens = Tokens::from_model_usage(&model);
         assert_eq!(
-            t,
+            tokens,
             Tokens {
                 input: 1,
                 output: 4,
@@ -113,10 +113,10 @@ mod tests {
                 cache_1h: 7
             }
         );
-        t.add(&Tokens {
+        tokens.add(&Tokens {
             input: 1,
             ..Default::default()
         });
-        assert_eq!(t.total(), 18);
+        assert_eq!(tokens.total(), 18);
     }
 }

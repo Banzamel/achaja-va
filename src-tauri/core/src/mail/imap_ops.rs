@@ -11,19 +11,18 @@ impl Imap {
     /// \Sent or \Drafts by RFC 6154 flags, else by usual names, else a new folder.
     pub async fn special_folder(&mut self, flag: &str, names: &[&str]) -> Result<String> {
         let list = self.folders().await?;
-        if let Some((n, _)) = list.iter().find(|(_, attrs)| attrs.contains(flag)) {
-            return Ok(n.clone());
+        if let Some((found, _)) = list.iter().find(|(_, attrs)| attrs.contains(flag)) {
+            return Ok(found.clone());
         }
         for name in names {
-            for cand in [name.to_string(), self.server_folder(name).await] {
-                if let Some((n, _)) = list
-                    .iter()
-                    .find(|(n, _)| utf7::decode(n).eq_ignore_ascii_case(&utf7::decode(&cand)))
-                {
-                    return Ok(n.clone());
+            for candidate in [name.to_string(), self.server_folder(name).await] {
+                let wanted = utf7::decode(&candidate);
+                if let Some((found, _)) = list.iter().find(|(x, _)| utf7::decode(x).eq_ignore_ascii_case(&wanted)) {
+                    return Ok(found.clone());
                 }
             }
         }
+
         self.ensure_folder(names[0]).await
     }
 

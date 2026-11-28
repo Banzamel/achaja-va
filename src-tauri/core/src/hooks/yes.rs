@@ -44,9 +44,24 @@ const YES: &[&str] = &[
     "instaluj",
     "zainstaluj",
 ];
+/// A longer prompt is a new command, not an answer.
+const MAX_WORDS: usize = 12;
 const NO: &[&str] = &[
     "nie", "no", "not", "dont", "stop", "anuluj", "cancel", "czekaj", "wait", "nigdy", "never",
 ];
+
+/// The folded prompt without the end word that closed it (the longest end words tried first).
+fn without_end_word(folded_prompt: &str, ends: &[String]) -> String {
+    let mut text = folded_prompt.to_string();
+    let mut folded: Vec<String> = ends.iter().map(|end| fold(end)).collect();
+    folded.sort_by_key(|end| std::cmp::Reverse(end.len()));
+    for end in folded.iter().filter(|end| !end.is_empty()) {
+        if let Ok(pattern) = Regex::new(&format!(r"\b{}\W*$", regex::escape(end))) {
+            text = pattern.replace(text.trim(), "").into_owned();
+        }
+    }
+    text
+}
 
 /// `ends`: the end words ("wykonaj") that may close a dictated prompt.
 pub fn is_yes(prompt: &str, ends: &[String]) -> bool {
@@ -54,27 +69,20 @@ pub fn is_yes(prompt: &str, ends: &[String]) -> bool {
     if prompt.trim().is_empty() || prompt.trim_start().starts_with(SCHEDULED) {
         return false;
     }
-    let mut text = fold(prompt);
-    let mut folded: Vec<String> = ends.iter().map(|e| fold(e)).collect();
-    folded.sort_by_key(|e| std::cmp::Reverse(e.len()));
-    for end in folded.iter().filter(|e| !e.is_empty()) {
-        if let Ok(re) = Regex::new(&format!(r"\b{}\W*$", regex::escape(end))) {
-            text = re.replace(text.trim(), "").into_owned();
-        }
-    }
-    let Some(re) = WORDS.get_or_init(|| Regex::new("[a-z]+").ok()).as_ref() else {
+    let text = without_end_word(&fold(prompt), ends);
+    let Some(pattern) = WORDS.get_or_init(|| Regex::new("[a-z]+").ok()).as_ref() else {
         return false;
     };
     let cleaned = text.replace('\'', "");
-    let mut words: Vec<&str> = re.find_iter(&cleaned).map(|m| m.as_str()).collect();
+    let mut words: Vec<&str> = pattern.find_iter(&cleaned).map(|found| found.as_str()).collect();
     // Polish "no tak", "no dobrze"
-    if words.len() > 1
+    let polish_well = words.len() > 1
         && ["no", "noo"].contains(&words[0])
-        && ["tak", "dobrze", "jasne", "dawaj", "okej", "ok"].contains(&words[1])
-    {
+        && ["tak", "dobrze", "jasne", "dawaj", "okej", "ok"].contains(&words[1]);
+    if polish_well {
         words.remove(0);
     }
-    if words.is_empty() || words.len() > 12 || words.iter().any(|w| NO.contains(w)) {
+    if words.is_empty() || words.len() > MAX_WORDS || words.iter().any(|word| NO.contains(word)) {
         return false;
     }
     YES.contains(&words[0])

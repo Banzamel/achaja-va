@@ -9,11 +9,14 @@ use crate::connectors::Statuses;
 use crate::json::now;
 use crate::paths::Paths;
 
+/// Half an hour: after this a "not connected" connector is asked again.
+const ASK_AGAIN_AFTER: f64 = 1800.0;
+
 /// False when Claude Code said lately that the connector is not connected: no model call then
 /// (the Integrations page or a run after half an hour asks again).
 pub fn worth_asking(paths: &Paths, key: &str) -> bool {
-    let inv = crate::connectors::inventory::load(paths);
-    now() - inv.at > 1800.0 || inv.status(key) == Some("connected")
+    let inventory = crate::connectors::inventory::load(paths);
+    now() - inventory.at > ASK_AGAIN_AFTER || inventory.status(key) == Some("connected")
 }
 
 fn status(statuses: &Statuses, key: &str) -> String {
@@ -22,7 +25,7 @@ fn status(statuses: &Statuses, key: &str) -> String {
 
 fn take_jira(
     paths: &Paths,
-    st: &mut Value,
+    state: &mut Value,
     started: f64,
     status: String,
     cloud: String,
@@ -31,64 +34,70 @@ fn take_jira(
     lang: &str,
 ) -> Vec<Value> {
     if let Some(open) = open.filter(|_| status == "connected") {
-        st["jira_open"] = open; // the Today panel's "my tasks"
+        state["jira_open"] = open; // the Today panel's "my tasks"
     }
-    st["jira"]["status"] = json!(status);
-    st["jira"]["last"] = json!(started);
+    state["jira"]["status"] = json!(status);
+    state["jira"]["last"] = json!(started);
     let Some(items) = items.filter(|_| status == "connected") else {
         log(paths, &format!("Jira: bez odczytu (konektor: {status})."));
         return Vec::new();
     };
-    let (new, seen) = fresh(&items, &strings(&st["jira"]["seen"]), jira::id);
-    st["jira"] = json!({"since": started, "last": started, "status": status, "cloud_id": cloud, "seen": seen});
+    let (new, seen) = fresh(&items, &strings(&state["jira"]["seen"]), jira::id);
+    state["jira"] = json!({"since": started, "last": started, "status": status, "cloud_id": cloud, "seen": seen});
     log(
         paths,
         &format!("Jira: zmienionych {}, nowych {}", items.len(), new.len()),
     );
     new.iter()
-        .filter(|i| i["notify"] == json!(true))
-        .filter_map(|i| alert::from_jira(i, lang))
+        .filter(|item| item["notify"] == json!(true))
+        .filter_map(|item| alert::from_jira(item, lang))
         .collect()
 }
 
 fn take_slack(
     paths: &Paths,
-    st: &mut Value,
+    state: &mut Value,
     started: f64,
     status: String,
     items: Option<Vec<Value>>,
     lang: &str,
 ) -> Vec<Value> {
-    st["slack"]["status"] = json!(status);
-    st["slack"]["last"] = json!(started);
+    state["slack"]["status"] = json!(status);
+    state["slack"]["last"] = json!(started);
     let Some(items) = items.filter(|_| status == "connected") else {
         log(paths, &format!("Slack: bez odczytu (konektor: {status})."));
         return Vec::new();
     };
-    let id = |i: &Value| i["id"].as_str().unwrap_or("").to_string();
-    let (new, seen) = fresh(&items, &strings(&st["slack"]["seen"]), id);
-    st["slack"] = json!({"since": started, "last": started, "status": status, "seen": seen});
+    let id = |item: &Value| item["id"].as_str().unwrap_or("").to_string();
+    let (new, seen) = fresh(&items, &strings(&state["slack"]["seen"]), id);
+    state["slack"] = json!({"since": started, "last": started, "status": status, "seen": seen});
     log(
         paths,
         &format!("Slack: wiadomosci {}, nowych {}", items.len(), new.len()),
     );
     new.iter()
-        .filter(|i| i["notify"] == json!(true))
-        .filter_map(|i| alert::from_slack(i, lang))
+        .filter(|item| item["notify"] == json!(true))
+        .filter_map(|item| alert::from_slack(item, lang))
         .collect()
 }
 
-fn since(st: &Value, key: &str, started: f64, every: f64) -> f64 {
-    st[key]["since"].as_f64().unwrap_or(started - every)
+fn since(state: &Value, key: &str, started: f64, every: f64) -> f64 {
+    state[key]["since"].as_f64().unwrap_or(started - every)
 }
 
-pub fn jira_only(paths: &Paths, s: &Settings, st: &mut Value, lang: &str) -> Vec<Value> {
+pub fn jira_only(paths: &Paths, settings: &Settings, state: &mut Value, lang: &str) -> Vec<Value> {
     let started = now();
-    let cloud = st["jira"]["cloud_id"].as_str().unwrap_or("").to_string();
-    let (statuses, cloud, items, open) = jira::fetch(paths, s, lang, since(st, "jira", started, s.jira_every), &cloud);
+    let cloud = state["jira"]["cloud_id"].as_str().unwrap_or("").to_string();
+    let (statuses, cloud, items, open) = jira::fetch(
+        paths,
+        settings,
+        lang,
+        since(state, "jira", started, settings.jira_every),
+        &cloud,
+    );
     take_jira(
         paths,
-        st,
+        state,
         started,
         status(&statuses, "atlassian"),
         cloud,
@@ -98,53 +107,53 @@ pub fn jira_only(paths: &Paths, s: &Settings, st: &mut Value, lang: &str) -> Vec
     )
 }
 
-pub fn slack_only(paths: &Paths, s: &Settings, st: &mut Value, lang: &str) -> Vec<Value> {
+pub fn slack_only(paths: &Paths, settings: &Settings, state: &mut Value, lang: &str) -> Vec<Value> {
     let started = now();
     let (statuses, items) = slack::fetch(
         paths,
-        s,
+        settings,
         lang,
-        since(st, "slack", started, s.slack_every),
-        &strings(&st["slack"]["seen"]),
+        since(state, "slack", started, settings.slack_every),
+        &strings(&state["slack"]["seen"]),
     );
-    take_slack(paths, st, started, status(&statuses, "slack"), items, lang)
+    take_slack(paths, state, started, status(&statuses, "slack"), items, lang)
 }
 
 /// Both in one run; when that run fails, each on its own.
-pub fn together(paths: &Paths, s: &Settings, st: &mut Value, lang: &str) -> Vec<Value> {
+pub fn together(paths: &Paths, settings: &Settings, state: &mut Value, lang: &str) -> Vec<Value> {
     let started = now();
-    let cloud = st["jira"]["cloud_id"].as_str().unwrap_or("").to_string();
-    let seen = strings(&st["slack"]["seen"]);
-    let Some(b) = both::fetch(
+    let cloud = state["jira"]["cloud_id"].as_str().unwrap_or("").to_string();
+    let seen = strings(&state["slack"]["seen"]);
+    let Some(answer) = both::fetch(
         paths,
-        s,
+        settings,
         lang,
-        since(st, "jira", started, s.jira_every),
+        since(state, "jira", started, settings.jira_every),
         &cloud,
-        since(st, "slack", started, s.slack_every),
+        since(state, "slack", started, settings.slack_every),
         &seen,
     ) else {
-        let mut out = jira_only(paths, s, st, lang);
-        out.extend(slack_only(paths, s, st, lang));
+        let mut out = jira_only(paths, settings, state, lang);
+        out.extend(slack_only(paths, settings, state, lang));
         return out;
     };
     log(paths, "Jira i Slack w jednym sprawdzeniu.");
     let mut out = take_jira(
         paths,
-        st,
+        state,
         started,
-        status(&b.statuses, "atlassian"),
-        b.cloud_id,
-        b.jira,
-        b.jira_open,
+        status(&answer.statuses, "atlassian"),
+        answer.cloud_id,
+        answer.jira,
+        answer.jira_open,
         lang,
     );
     out.extend(take_slack(
         paths,
-        st,
+        state,
         started,
-        status(&b.statuses, "slack"),
-        b.slack,
+        status(&answer.statuses, "slack"),
+        answer.slack,
         lang,
     ));
     out

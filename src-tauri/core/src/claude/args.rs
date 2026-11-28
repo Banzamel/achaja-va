@@ -5,22 +5,22 @@ use std::path::Path;
 
 use crate::config::Config;
 
-pub fn session_args(cfg: &Config, resume: bool) -> Vec<String> {
+pub fn session_args(config: &Config, resume: bool) -> Vec<String> {
     let mut args = vec![
         "--permission-mode".to_string(),
-        cfg.str_or("agents.permission_mode", "auto"),
+        config.str_or("agents.permission_mode", "auto"),
         "-n".into(),
         "Achaja".into(),
     ];
-    let model = cfg.str_or("achaja.model", "");
+    let model = config.str_or("achaja.model", "");
     if !model.is_empty() {
         args.extend(["--model".into(), model]);
     }
-    let effort = cfg.str_or("achaja.effort", "");
+    let effort = config.str_or("achaja.effort", "");
     if !effort.is_empty() {
         args.extend(["--effort".into(), effort]);
     }
-    if cfg.bool_or("achaja.remote_control", true) {
+    if config.bool_or("achaja.remote_control", true) {
         // the session can also be driven from the phone or claude.ai/code
         args.extend(["--remote-control".into(), "Achaja".into()]);
     }
@@ -60,16 +60,19 @@ pub fn quote(arg: &str) -> String {
 /// (application, command line) for CreateProcess; a claude.cmd from npm runs through cmd.exe.
 pub fn command_line(program: &Path, args: &[String]) -> (Option<String>, String) {
     let quoted: Vec<String> = args.iter().map(|a| quote(a)).collect();
-    let prog = program.to_string_lossy().to_string();
-    let ext = program
+    let program_text = program.to_string_lossy().to_string();
+    let extension = program
         .extension()
         .map(|e| e.to_string_lossy().to_lowercase())
         .unwrap_or_default();
-    if ext == "cmd" || ext == "bat" {
-        let inner = format!("{} {}", quote(&prog), quoted.join(" "));
+    if extension == "cmd" || extension == "bat" {
+        let inner = format!("{} {}", quote(&program_text), quoted.join(" "));
         return (None, format!("cmd.exe /d /s /c \"{inner}\""));
     }
-    (Some(prog.clone()), format!("{} {}", quote(&prog), quoted.join(" ")))
+    (
+        Some(program_text.clone()),
+        format!("{} {}", quote(&program_text), quoted.join(" ")),
+    )
 }
 
 #[cfg(test)]
@@ -87,8 +90,8 @@ mod tests {
 
     #[test]
     fn builds_session_args() {
-        let cfg = Config::new(serde_json::json!({"achaja": {"model": "sonnet", "effort": "low"}}));
-        let args = session_args(&cfg, true);
+        let config = Config::new(serde_json::json!({"achaja": {"model": "sonnet", "effort": "low"}}));
+        let args = session_args(&config, true);
         assert_eq!(args[..4], ["--permission-mode", "auto", "-n", "Achaja"]);
         assert!(args.contains(&"--remote-control".to_string()));
         assert_eq!(args.last().map(String::as_str), Some("--continue"));

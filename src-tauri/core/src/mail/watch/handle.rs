@@ -1,222 +1,237 @@
 //! Sorting one batch of messages: the user's earlier decision for mail that came back, the rules,
-//! then the model; moving them on the server; logging the metadata; and the purge of Achaja's
-//! folders after delete_after_days (counted from the move, not from the date of the mail).
+//! then the model; moving them on the server; logging the metadata; and the report after a
+//! backlog scan.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
-use super::classify::classify;
+use async_imap::types::Fetch;
+
+use super::classify::{classify, ModelVerdict};
 use super::rules::verdict;
 use super::Ctx;
 use crate::error::Result;
 use crate::json::now;
 use crate::mail::accounts::Account;
-use crate::mail::imap::{flags_of, imap_date, Imap};
+use crate::mail::imap::{flags_of, Imap};
 use crate::mail::log::{self, Entry, USER_FIX};
 use crate::mail::parse::{parse, Mail};
 use crate::mail::report::{label, report, ReportOptions};
 
+/// Longest subject kept in the log, and the part of it written to watch.log.
+const LOGGED_SUBJECT_CHARS: usize = 200;
+const WATCH_LOG_SUBJECT_CHARS: usize = 80;
+/// How many important senders the backlog report names.
+const REPORT_NAMES: usize = 3;
+const DEFAULT_LOG_DAYS: f64 = 14.0;
+
+/// (category, reason, decided by the user)
+type Decision = (String, String, bool);
+
 /// The category the user chose for a message that is back in the inbox, or None.
-fn user_decision(prev: Option<&Entry>, inbox: &str) -> Option<String> {
-    let prev = prev?;
-    if !prev.folder.is_empty() && prev.folder != inbox && prev.folder != "usunieta" {
+fn user_decision(previous: Option<&Entry>, inbox: &str) -> Option<String> {
+    let previous = previous?;
+    if !previous.folder.is_empty() && previous.folder != inbox && previous.folder != "usunieta" {
         return Some("normal".into()); // it lay in another folder and the user dragged it back
     }
-    (prev.user_fixed || prev.reason == USER_FIX).then(|| prev.category.clone())
+    (previous.user_fixed || previous.reason == USER_FIX).then(|| previous.category.clone())
 }
 
-pub async fn handle(ctx: &Ctx, a: &Account, c: &mut Imap, inbox: &str, uids: &[u32], backlog: bool) -> Result<()> {
-    let fetched = c.fetch(uids, "(BODY.PEEK[] FLAGS)").await?;
-    let seen = log::last_by_message_id(&ctx.paths, &a.name);
-    let mut parsed: Vec<(u32, Mail)> = Vec::new();
-    let mut decided: BTreeMap<u32, (String, String, bool)> = BTreeMap::new();
-    let mut for_model: Vec<(String, Mail)> = Vec::new();
-    for f in &fetched {
-        let (Some(uid), Some(body)) = (f.uid, f.body()) else {
+/// A fetched batch: every parsed message, the ones already decided, and the ones the model sees.
+struct Batch {
+    parsed: Vec<(u32, Mail)>,
+    decided: BTreeMap<u32, Decision>,
+    for_model: Vec<(String, Mail)>,
+}
+
+/// Parses the batch and decides what the user's earlier choice or the rules can decide.
+fn sort_out(ctx: &Ctx, account: &Account, fetched: &[Fetch], seen: &HashMap<String, Entry>, inbox: &str) -> Batch {
+    let mut batch = Batch {
+        parsed: Vec::new(),
+        decided: BTreeMap::new(),
+        for_model: Vec::new(),
+    };
+    for fetch in fetched {
+        let (Some(uid), Some(body)) = (fetch.uid, fetch.body()) else {
             continue;
         };
-        let mut m = parse(body);
-        m.unread = !flags_of(f).iter().any(|fl| fl.contains("Seen"));
-        if let Some(cat) = user_decision(seen.get(&m.message_id), inbox) {
+        let mut mail = parse(body);
+        mail.unread = !flags_of(fetch).iter().any(|flag| flag.contains("Seen"));
+        if let Some(category) = user_decision(seen.get(&mail.message_id), inbox) {
             // the user already decided; the same rule would send it back again
-            decided.insert(uid, (cat, USER_FIX.into(), true));
+            batch.decided.insert(uid, (category, USER_FIX.into(), true));
         } else {
-            let v = tokio::task::block_in_place(|| verdict(&ctx.paths, &m, a));
-            if let Some(v) = &v {
-                decided.insert(uid, (v.category.to_string(), v.reason.clone(), false));
+            let rule = tokio::task::block_in_place(|| verdict(&ctx.paths, &mail, account));
+            if let Some(rule) = &rule {
+                batch
+                    .decided
+                    .insert(uid, (rule.category.to_string(), rule.reason.clone(), false));
             }
-            if v.as_ref().map_or(true, |v| v.summarize) {
-                for_model.push((uid.to_string(), m.clone()));
+            if rule.as_ref().map_or(true, |x| x.summarize) {
+                batch.for_model.push((uid.to_string(), mail.clone()));
             }
         }
-        parsed.push((uid, m));
+        batch.parsed.push((uid, mail));
     }
-    let verdicts = tokio::task::block_in_place(|| classify(&for_model, a, ctx.lang(), "mail", &|t| ctx.log(t)));
-    let mut entries = Vec::new();
-    let mut groups: BTreeMap<String, Vec<u32>> = BTreeMap::new();
-    for (uid, m) in &parsed {
-        let model = verdicts.get(&uid.to_string());
-        let (category, reason, fixed) = match (decided.get(uid), model) {
-            (Some(d), _) => d.clone(),
-            (None, Some(v)) => (v.category.clone(), v.reason.clone(), false),
-            (None, None) => (
-                "normal".into(),
-                "brak oceny modelu - zostawione w skrzynce".into(),
-                false,
-            ),
-        };
-        let mut summary = model.map(|v| v.summary.clone()).unwrap_or_default();
-        if fixed && summary.is_empty() {
-            summary = seen.get(&m.message_id).map(|e| e.summary.clone()).unwrap_or_default();
-        }
-        // the user's correction stays where they put it (the inbox)
-        let target = if fixed {
-            "keep".to_string()
-        } else {
-            a.handling.get(&category).cloned().unwrap_or_else(|| "keep".into())
-        };
-        groups.entry(target.clone()).or_default().push(*uid);
-        entries.push((
-            target,
-            Entry {
-                at: now(),
-                account: a.name.clone(),
-                uid: *uid,
-                message_id: m.message_id.clone(),
-                from_name: m.from_name.clone(),
-                from_addr: m.from_addr.clone(),
-                subject: crate::text::truncate_chars(&m.subject, 200),
-                category,
-                summary,
-                reason,
-                unread: m.unread,
-                backlog,
-                user_fixed: fixed,
-                ..Default::default()
-            },
-        ));
+    batch
+}
+
+/// The log entry of one message and where it goes (a folder name, "keep" or "delete").
+fn entry_for(
+    batch: &Batch,
+    verdicts: &HashMap<String, ModelVerdict>,
+    seen: &HashMap<String, Entry>,
+    account: &Account,
+    (uid, mail): (u32, &Mail),
+    backlog: bool,
+) -> (String, Entry) {
+    let model = verdicts.get(&uid.to_string());
+    let (category, reason, fixed) = match (batch.decided.get(&uid), model) {
+        (Some(decision), _) => decision.clone(),
+        (None, Some(verdict)) => (verdict.category.clone(), verdict.reason.clone(), false),
+        (None, None) => (
+            "normal".into(),
+            "brak oceny modelu - zostawione w skrzynce".into(),
+            false,
+        ),
+    };
+    let mut summary = model.map(|x| x.summary.clone()).unwrap_or_default();
+    if fixed && summary.is_empty() {
+        summary = seen
+            .get(&mail.message_id)
+            .map(|x| x.summary.clone())
+            .unwrap_or_default();
     }
-    let mut folders: BTreeMap<String, String> = BTreeMap::new();
-    for (target, group) in &groups {
-        let folder = match c.move_to(group, target).await {
-            Ok(Some(f)) => f,
+    // the user's correction stays where they put it (the inbox)
+    let target = if fixed {
+        "keep".to_string()
+    } else {
+        account
+            .handling
+            .get(&category)
+            .cloned()
+            .unwrap_or_else(|| "keep".into())
+    };
+    let entry = Entry {
+        at: now(),
+        account: account.name.clone(),
+        uid,
+        message_id: mail.message_id.clone(),
+        from_name: mail.from_name.clone(),
+        from_addr: mail.from_addr.clone(),
+        subject: crate::text::truncate_chars(&mail.subject, LOGGED_SUBJECT_CHARS),
+        category,
+        summary,
+        reason,
+        unread: mail.unread,
+        backlog,
+        user_fixed: fixed,
+        ..Default::default()
+    };
+    (target, entry)
+}
+
+/// Moves each group to its target; the server folder each target ended up in.
+async fn move_groups(
+    ctx: &Ctx,
+    account: &Account,
+    imap: &mut Imap,
+    inbox: &str,
+    groups: &BTreeMap<String, Vec<u32>>,
+) -> BTreeMap<String, String> {
+    let mut folders = BTreeMap::new();
+    for (target, group) in groups {
+        let folder = match imap.move_to(group, target).await {
+            Ok(Some(folder)) => folder,
             Ok(None) if target == "delete" => "usunieta".into(),
             Ok(None) => inbox.to_string(),
             Err(e) => {
-                ctx.log(&format!("[{}] nie udalo sie przeniesc do {target}: {e}", a.name));
+                ctx.log(&format!("[{}] nie udalo sie przeniesc do {target}: {e}", account.name));
                 inbox.to_string()
             }
         };
         folders.insert(target.clone(), folder);
     }
+    folders
+}
+
+pub async fn handle(
+    ctx: &Ctx,
+    account: &Account,
+    imap: &mut Imap,
+    inbox: &str,
+    uids: &[u32],
+    backlog: bool,
+) -> Result<()> {
+    let fetched = imap.fetch(uids, "(BODY.PEEK[] FLAGS)").await?;
+    let seen = log::last_by_message_id(&ctx.paths, &account.name);
+    let batch = sort_out(ctx, account, &fetched, &seen, inbox);
+    let verdicts =
+        tokio::task::block_in_place(|| classify(&batch.for_model, account, ctx.lang(), "mail", &|text| ctx.log(text)));
+
+    let mut entries = Vec::new();
+    let mut groups: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+    for (uid, mail) in &batch.parsed {
+        let (target, entry) = entry_for(&batch, &verdicts, &seen, account, (*uid, mail), backlog);
+        groups.entry(target.clone()).or_default().push(*uid);
+        entries.push((target, entry));
+    }
+
+    let folders = move_groups(ctx, account, imap, inbox, &groups).await;
     let mut out = Vec::new();
-    for (target, mut e) in entries {
-        e.folder = folders.get(&target).cloned().unwrap_or_else(|| inbox.to_string());
+    for (target, mut entry) in entries {
+        entry.folder = folders.get(&target).cloned().unwrap_or_else(|| inbox.to_string());
         let old = if backlog { " (stara)" } else { "" };
         ctx.log(&format!(
             "[{}]{old} {}: {} | {} -> {} ({})",
-            a.name,
-            label(&e.category, ctx.lang()),
-            e.from_addr,
-            crate::text::truncate_chars(&e.subject, 80),
-            e.folder,
-            e.reason
+            account.name,
+            label(&entry.category, ctx.lang()),
+            entry.from_addr,
+            crate::text::truncate_chars(&entry.subject, WATCH_LOG_SUBJECT_CHARS),
+            entry.folder,
+            entry.reason
         ));
-        out.push(e);
+        out.push(entry);
     }
-    let announce = a.list("announce");
-    let important = out.iter().any(|e| announce.contains(&e.category));
-    log::add(&ctx.paths, out, ctx.cfg.f64_or("mail.log_days", 14.0));
+
+    let announce = account.list("announce");
+    let important = out.iter().any(|x| announce.contains(&x.category));
+    log::add(&ctx.paths, out, ctx.config.f64_or("mail.log_days", DEFAULT_LOG_DAYS));
     if !backlog && important {
-        if let Ok(mut p) = ctx.pending.lock() {
-            p.report = true;
+        if let Ok(mut pending) = ctx.pending.lock() {
+            pending.report = true;
         }
     }
     Ok(())
 }
 
-pub fn backlog_report(ctx: &Ctx, a: &Account, started: f64) {
+pub fn backlog_report(ctx: &Ctx, account: &Account, started: f64) {
     let entries: Vec<Entry> = log::load(&ctx.paths)
         .into_iter()
-        .filter(|e| e.backlog && e.account == a.name && e.at >= started)
+        .filter(|e| e.backlog && e.account == account.name && e.at >= started)
         .collect();
-    let n = entries.len();
+    let count = entries.len();
     let intro = if ctx.lang() == "pl" {
         format!(
-            "Przejrzałam starą pocztę na koncie {}: {n} {}.",
-            a.name,
-            if n == 1 { "wiadomość" } else { "wiadomości" }
+            "Przejrzałam starą pocztę na koncie {}: {count} {}.",
+            account.name,
+            if count == 1 { "wiadomość" } else { "wiadomości" }
         )
     } else {
-        format!("I went through the old mail in {}: {n} e-mails.", a.name)
+        format!("I went through the old mail in {}: {count} e-mails.", account.name)
     };
-    let phrases = ctx.cfg.strs("wake.phrases");
+    let phrases = ctx.config.strs("wake.phrases");
     let text = if entries.is_empty() {
         intro
     } else {
-        report(
-            &entries,
-            &ReportOptions {
-                lang: ctx.lang(),
-                intro: &intro,
-                names: 3,
-                multi_account: false,
-                wake_phrases: &phrases,
-            },
-        )
+        let options = ReportOptions {
+            lang: ctx.lang(),
+            intro: &intro,
+            names: REPORT_NAMES,
+            multi_account: false,
+            wake_phrases: &phrases,
+        };
+        report(&entries, &options)
     };
-    ctx.log(&format!("[{}] przeglad starej poczty zakonczony: {text}", a.name));
+    ctx.log(&format!("[{}] przeglad starej poczty zakonczony: {text}", account.name));
     ctx.queue_text(text);
-}
-
-pub async fn purge(ctx: &Ctx, a: &Account, c: &mut Imap, inbox: &str) -> Result<()> {
-    let days = a.n("delete_after_days", 7.0);
-    if days <= 0.0 {
-        return Ok(());
-    }
-    let before = chrono::Local::now().date_naive() - chrono::Duration::days(days as i64);
-    let cutoff = now() - days * 86400.0;
-    let recent: Vec<String> = log::load(&ctx.paths)
-        .into_iter()
-        .filter(|e| e.account == a.name && e.at > cutoff && !e.message_id.is_empty())
-        .map(|e| e.message_id)
-        .collect();
-    let mut names: Vec<String> = a
-        .handling
-        .values()
-        .filter(|f| *f != "keep" && *f != "delete")
-        .cloned()
-        .collect();
-    names.dedup();
-    for name in names {
-        let folder = c.server_folder(&name).await;
-        if folder == inbox || !c.exists(&folder).await {
-            continue;
-        }
-        c.select(&folder).await?;
-        let mut old = c.search(&format!("BEFORE {}", imap_date(before))).await?;
-        if !old.is_empty() && !recent.is_empty() {
-            let heads = c.fetch(&old, "BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)]").await?;
-            let keep: Vec<u32> = heads
-                .iter()
-                .filter(|h| {
-                    h.header()
-                        .map(|b| recent.contains(&parse(b).message_id))
-                        .unwrap_or(false)
-                })
-                .filter_map(|h| h.uid)
-                .collect();
-            old.retain(|u| !keep.contains(u));
-        }
-        if !old.is_empty() {
-            c.flag(&old, "\\Deleted").await?;
-            c.expunge(&old).await?;
-            ctx.log(&format!(
-                "[{}] usunieto z serwera {} wiadomosci starszych niz {days} dni z {folder}",
-                a.name,
-                old.len()
-            ));
-        }
-    }
-    c.select(inbox).await?;
-    Ok(())
 }

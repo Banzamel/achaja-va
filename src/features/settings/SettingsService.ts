@@ -15,6 +15,9 @@ export interface SettingsState {
   downloadPct: number | null;
 }
 
+// The native side refuses to save a language without its speech model as "model:<name>".
+const MODEL_ERROR = 'model:';
+
 export class SettingsService {
   readonly store = new Store<SettingsState>({
     form: null,
@@ -38,7 +41,9 @@ export class SettingsService {
     void commands.audioDevices().then((devices) => this.store.set({ devices }));
     if (this.listening) return;
     this.listening = true;
-    await onEvent<number>('achaja://model-progress', (f) => this.store.set({ downloadPct: Math.round(f * 100) }));
+    await onEvent<number>('achaja://model-progress', (fraction) =>
+      this.store.set({ downloadPct: Math.round(fraction * 100) }),
+    );
   }
 
   pages(): PageKey[] {
@@ -53,7 +58,7 @@ export class SettingsService {
     this.store.set({ index: Math.max(0, Math.min(index, this.pages().length - 1)) });
   }
 
-  update(change: (f: SettingsForm) => SettingsForm) {
+  update(change: (form: SettingsForm) => SettingsForm) {
     const form = this.store.get().form;
     if (form) this.store.set({ form: change(form) });
   }
@@ -89,9 +94,9 @@ export class SettingsService {
       await this.onSaved().catch(() => undefined);
       return true;
     } catch (e) {
-      const msg = errorMessage(e);
-      if (msg.startsWith('model:')) this.store.set({ missingModel: msg.slice(6) });
-      else this.store.set({ status: msg });
+      const message = errorMessage(e);
+      if (message.startsWith(MODEL_ERROR)) this.store.set({ missingModel: message.slice(MODEL_ERROR.length) });
+      else this.store.set({ status: message });
       return false;
     }
   }

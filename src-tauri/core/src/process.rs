@@ -7,6 +7,9 @@ use std::process::{Command, Stdio};
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 pub const DETACHED_PROCESS: u32 = 0x0000_0008;
 pub const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+/// GetExitCodeProcess's code for a process that has not ended.
+#[cfg(windows)]
+const STILL_ACTIVE: u32 = 259;
 
 /// Markers of the Claude session that started us. Inherited, CLAUDE_CODE_CHILD_SESSION and the
 /// others switch off conversation saving in the claude we start (and --resume then fails).
@@ -25,27 +28,27 @@ const CLAUDE_MARKERS: &[&str] = &[
 
 pub fn clean_env() -> Vec<(String, String)> {
     std::env::vars()
-        .filter(|(k, _)| !CLAUDE_MARKERS.contains(&k.to_uppercase().as_str()))
+        .filter(|(key, _)| !CLAUDE_MARKERS.contains(&key.to_uppercase().as_str()))
         .collect()
 }
 
 /// A command with no console window (a hidden child of a windowless app).
 pub fn hidden(program: impl AsRef<std::ffi::OsStr>) -> Command {
     #[allow(unused_mut)]
-    let mut cmd = Command::new(program);
+    let mut command = Command::new(program);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        cmd.creation_flags(CREATE_NO_WINDOW);
+        command.creation_flags(CREATE_NO_WINDOW);
     }
-    cmd
+    command
 }
 
 /// A claude command with a clean environment (no markers of the session that started us).
 pub fn claude_command(claude: &Path) -> Command {
-    let mut cmd = hidden(claude);
-    cmd.env_clear().envs(clean_env());
-    cmd
+    let mut command = hidden(claude);
+    command.env_clear().envs(clean_env());
+    command
 }
 
 /// Starts Achaja.exe with the arguments in the background (speech, mail watcher, jobs) and
@@ -53,8 +56,9 @@ pub fn claude_command(claude: &Path) -> Command {
 pub fn spawn_self(args: &[&str], cwd: &Path) -> std::io::Result<u32> {
     let exe = crate::paths::paths().exe.clone();
     #[allow(unused_mut)]
-    let mut cmd = Command::new(exe);
-    cmd.args(args)
+    let mut command = Command::new(exe);
+    command
+        .args(args)
         .current_dir(cwd)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -62,9 +66,9 @@ pub fn spawn_self(args: &[&str], cwd: &Path) -> std::io::Result<u32> {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        cmd.creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS);
+        command.creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS);
     }
-    cmd.spawn().map(|c| c.id())
+    command.spawn().map(|child| child.id())
 }
 
 /// The claude command from PATH (claude.exe of the native installer or claude.cmd of npm).
@@ -93,7 +97,7 @@ pub fn pid_alive(pid: u32) -> bool {
         let mut code = 0u32;
         let ok = GetExitCodeProcess(handle, &mut code);
         CloseHandle(handle);
-        ok != 0 && code == 259 // STILL_ACTIVE
+        ok != 0 && code == STILL_ACTIVE
     }
 }
 
@@ -115,15 +119,17 @@ pub fn process_name(pid: u32) -> Option<String> {
         if handle.is_null() {
             return None;
         }
-        let mut buf = [0u16; 1024];
-        let mut size = buf.len() as u32;
-        let ok = QueryFullProcessImageNameW(handle, 0, buf.as_mut_ptr(), &mut size);
+        let mut buffer = [0u16; 1024];
+        let mut size = buffer.len() as u32;
+        let ok = QueryFullProcessImageNameW(handle, 0, buffer.as_mut_ptr(), &mut size);
         CloseHandle(handle);
         if ok == 0 {
             return None;
         }
-        let full = String::from_utf16_lossy(&buf[..size as usize]);
-        Path::new(&full).file_name().map(|n| n.to_string_lossy().to_lowercase())
+        let full = String::from_utf16_lossy(&buffer[..size as usize]);
+        Path::new(&full)
+            .file_name()
+            .map(|name| name.to_string_lossy().to_lowercase())
     }
 }
 

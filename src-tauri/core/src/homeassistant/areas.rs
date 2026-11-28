@@ -15,7 +15,8 @@ type Ws = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<t
 
 struct Conn {
     ws: Ws,
-    n: u64,
+    /// The id of the last request (HA answers with the same id).
+    last_id: u64,
 }
 
 fn err(e: impl std::fmt::Display) -> AppError {
@@ -23,9 +24,9 @@ fn err(e: impl std::fmt::Display) -> AppError {
 }
 
 async fn recv(ws: &mut Ws) -> Result<Value> {
-    while let Some(msg) = ws.next().await {
-        if let Message::Text(t) = msg.map_err(err)? {
-            return Ok(serde_json::from_str(&t)?);
+    while let Some(message) = ws.next().await {
+        if let Message::Text(text) = message.map_err(err)? {
+            return Ok(serde_json::from_str(&text)?);
         }
     }
     Err(err("connection closed"))
@@ -55,19 +56,22 @@ impl Conn {
         if recv(&mut ws).await?["type"] != "auth_ok" {
             return Err(AppError::msg("Autoryzacja HA nieudana"));
         }
-        Ok(Conn { ws, n: 0 })
+        Ok(Conn { ws, last_id: 0 })
     }
 
     async fn call(&mut self, kind: &str, extra: Value) -> Result<Value> {
-        self.n += 1;
-        let mut msg = json!({"id": self.n, "type": kind});
-        if let (Some(m), Some(e)) = (msg.as_object_mut(), extra.as_object()) {
-            m.extend(e.clone());
+        self.last_id += 1;
+        let mut message = json!({"id": self.last_id, "type": kind});
+        if let (Some(fields), Some(more)) = (message.as_object_mut(), extra.as_object()) {
+            fields.extend(more.clone());
         }
-        self.ws.send(Message::Text(msg.to_string().into())).await.map_err(err)?;
+        self.ws
+            .send(Message::Text(message.to_string().into()))
+            .await
+            .map_err(err)?;
         loop {
             let reply = recv(&mut self.ws).await?;
-            if reply["id"] == json!(self.n) {
+            if reply["id"] == json!(self.last_id) {
                 if reply["success"] == json!(false) {
                     return Err(AppError::msg(format!("{kind}: {}", reply["error"])));
                 }
@@ -77,62 +81,93 @@ impl Conn {
     }
 }
 
-pub async fn dump(paths: &Paths) -> Result<(usize, usize)> {
-    let mut c = Conn::open(paths).await?;
-    let areas = c.call("config/area_registry/list", json!({})).await?;
-    let devices = c.call("config/device_registry/list", json!({})).await?;
-    let entities = c.call("config/entity_registry/list", json!({})).await?;
-    let states = c.call("get_states", json!({})).await?;
-    let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
-    let area_name = |id: &Value| {
-        list(&areas)
+fn list(value: &Value) -> Vec<Value> {
+    value.as_array().cloned().unwrap_or_default()
+}
+
+/// The registries read at once, so each entity's row is built without more calls.
+struct Registry {
+    areas: Vec<Value>,
+    devices: Vec<Value>,
+    states: Vec<Value>,
+}
+
+impl Registry {
+    fn area_name(&self, id: &Value) -> Value {
+        self.areas
             .iter()
-            .find(|a| a["area_id"] == *id)
-            .map(|a| a["name"].clone())
+            .find(|x| x["area_id"] == *id)
+            .map(|x| x["name"].clone())
             .unwrap_or(Value::Null)
-    };
-    let mut rows = Vec::new();
-    for e in list(&entities) {
-        if !e["disabled_by"].is_null() || !e["hidden_by"].is_null() || !e["entity_category"].is_null() {
-            continue;
-        }
-        let dev = list(&devices)
-            .into_iter()
-            .find(|d| d["id"] == e["device_id"])
-            .unwrap_or(Value::Null);
-        let area = if e["area_id"].is_null() {
-            dev["area_id"].clone()
-        } else {
-            e["area_id"].clone()
-        };
-        let st = list(&states)
-            .into_iter()
-            .find(|s| s["entity_id"] == e["entity_id"])
-            .unwrap_or(Value::Null);
-        let name = [&st["attributes"]["friendly_name"], &e["name"], &e["original_name"]]
-            .into_iter()
-            .find(|v| !v.is_null())
+    }
+
+    /// One entity's row: its name, its device and its area (its own, or its device's).
+    fn row(&self, entity: &Value) -> Value {
+        let device = self
+            .devices
+            .iter()
+            .find(|x| x["id"] == entity["device_id"])
             .cloned()
             .unwrap_or(Value::Null);
-        let device = if dev.is_null() {
+        let state = self
+            .states
+            .iter()
+            .find(|x| x["entity_id"] == entity["entity_id"])
+            .cloned()
+            .unwrap_or(Value::Null);
+        let name = [
+            &state["attributes"]["friendly_name"],
+            &entity["name"],
+            &entity["original_name"],
+        ]
+        .into_iter()
+        .find(|x| !x.is_null())
+        .cloned()
+        .unwrap_or(Value::Null);
+        let device_name = if device.is_null() {
             Value::Null
-        } else if !dev["name_by_user"].is_null() {
-            dev["name_by_user"].clone()
+        } else if !device["name_by_user"].is_null() {
+            device["name_by_user"].clone()
         } else {
-            dev["name"].clone()
+            device["name"].clone()
         };
-        let from = if !e["area_id"].is_null() {
-            json!("entity")
-        } else if !dev["area_id"].is_null() {
-            json!("device")
+        let (area, area_from) = if !entity["area_id"].is_null() {
+            (entity["area_id"].clone(), json!("entity"))
+        } else if !device["area_id"].is_null() {
+            (device["area_id"].clone(), json!("device"))
         } else {
-            Value::Null
+            (device["area_id"].clone(), Value::Null)
         };
-        rows.push(json!({"entity_id": e["entity_id"], "name": name, "device_id": e["device_id"], "device": device, "area": area_name(&area), "area_from": from}));
+        json!({"entity_id": entity["entity_id"], "name": name, "device_id": entity["device_id"],
+            "device": device_name, "area": self.area_name(&area), "area_from": area_from})
     }
-    let out_areas: Vec<Value> = list(&areas)
+}
+
+/// Entities the user does not see in HA (disabled, hidden, diagnostic) are left out.
+fn shown(entity: &Value) -> bool {
+    entity["disabled_by"].is_null() && entity["hidden_by"].is_null() && entity["entity_category"].is_null()
+}
+
+pub async fn dump(paths: &Paths) -> Result<(usize, usize)> {
+    let mut connection = Conn::open(paths).await?;
+    let areas = connection.call("config/area_registry/list", json!({})).await?;
+    let devices = connection.call("config/device_registry/list", json!({})).await?;
+    let entities = connection.call("config/entity_registry/list", json!({})).await?;
+    let states = connection.call("get_states", json!({})).await?;
+    let registry = Registry {
+        areas: list(&areas),
+        devices: list(&devices),
+        states: list(&states),
+    };
+    let rows: Vec<Value> = list(&entities)
         .iter()
-        .map(|a| json!({"area_id": a["area_id"], "name": a["name"]}))
+        .filter(|x| shown(x))
+        .map(|entity| registry.row(entity))
+        .collect();
+    let out_areas: Vec<Value> = registry
+        .areas
+        .iter()
+        .map(|x| json!({"area_id": x["area_id"], "name": x["name"]}))
         .collect();
     let counts = (out_areas.len(), rows.len());
     write_json(
@@ -144,21 +179,15 @@ pub async fn dump(paths: &Paths) -> Result<(usize, usize)> {
 
 /// plan: [{"kind": "device"|"entity", "id", "area_id", "area_name"?}] — an unknown area is created.
 pub async fn apply(paths: &Paths, plan: &[Value]) -> Result<()> {
-    let mut c = Conn::open(paths).await?;
-    let mut existing: Vec<String> = c
-        .call("config/area_registry/list", json!({}))
-        .await?
-        .as_array()
-        .map(|a| {
-            a.iter()
-                .filter_map(|x| x["area_id"].as_str().map(str::to_string))
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut connection = Conn::open(paths).await?;
+    let mut existing: Vec<String> = list(&connection.call("config/area_registry/list", json!({})).await?)
+        .iter()
+        .filter_map(|x| x["area_id"].as_str().map(str::to_string))
+        .collect();
     for step in plan {
         let mut area = step["area_id"].as_str().unwrap_or("").to_string();
         if !existing.contains(&area) {
-            let created = c
+            let created = connection
                 .call("config/area_registry/create", json!({"name": step["area_name"]}))
                 .await?;
             area = created["area_id"].as_str().unwrap_or("").to_string();
@@ -167,17 +196,19 @@ pub async fn apply(paths: &Paths, plan: &[Value]) -> Result<()> {
         }
         let id = step["id"].clone();
         if step["kind"] == "device" {
-            c.call(
-                "config/device_registry/update",
-                json!({"device_id": id, "area_id": area}),
-            )
-            .await?;
+            connection
+                .call(
+                    "config/device_registry/update",
+                    json!({"device_id": id, "area_id": area}),
+                )
+                .await?;
         } else {
-            c.call(
-                "config/entity_registry/update",
-                json!({"entity_id": id, "area_id": area}),
-            )
-            .await?;
+            connection
+                .call(
+                    "config/entity_registry/update",
+                    json!({"entity_id": id, "area_id": area}),
+                )
+                .await?;
         }
         println!(
             "{} {} -> {area}",

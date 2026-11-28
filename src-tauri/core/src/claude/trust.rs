@@ -37,7 +37,7 @@ pub fn trust(folder: &Path) -> Result<()> {
     let path = global_config();
     let mut data: Value = match read_text(&path) {
         Some(text) => match serde_json::from_str(&text) {
-            Ok(v) => v,
+            Ok(value) => value,
             Err(_) => return Ok(()), // a file we cannot read is left alone
         },
         None => json!({}),

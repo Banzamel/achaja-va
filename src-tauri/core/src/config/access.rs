@@ -14,33 +14,33 @@ impl Config {
     }
 
     pub fn get(&self, path: &str) -> Option<&Value> {
-        let mut cur = &self.raw;
+        let mut node = &self.raw;
         for part in path.split('.') {
-            cur = cur.get(part)?;
+            node = node.get(part)?;
         }
-        Some(cur)
+        Some(node)
     }
 
     pub fn str_or(&self, path: &str, default: &str) -> String {
         match self.get(path) {
-            Some(Value::String(s)) => s.clone(),
-            Some(Value::Number(n)) => n.to_string(),
+            Some(Value::String(text)) => text.clone(),
+            Some(Value::Number(number)) => number.to_string(),
             _ => default.to_string(),
         }
     }
 
     pub fn f64_or(&self, path: &str, default: f64) -> f64 {
         match self.get(path) {
-            Some(Value::Number(n)) => n.as_f64().unwrap_or(default),
-            Some(Value::String(s)) => s.trim().parse().unwrap_or(default),
+            Some(Value::Number(number)) => number.as_f64().unwrap_or(default),
+            Some(Value::String(text)) => text.trim().parse().unwrap_or(default),
             _ => default,
         }
     }
 
     pub fn bool_or(&self, path: &str, default: bool) -> bool {
         match self.get(path) {
-            Some(Value::Bool(b)) => *b,
-            Some(Value::Number(n)) => n.as_f64().map(|v| v != 0.0).unwrap_or(default),
+            Some(Value::Bool(flag)) => *flag,
+            Some(Value::Number(number)) => number.as_f64().map(|x| x != 0.0).unwrap_or(default),
             Some(Value::Null) | None => default,
             Some(_) => default,
         }
@@ -49,8 +49,8 @@ impl Config {
     /// A list of strings; a single string counts as a one-element list.
     pub fn strs(&self, path: &str) -> Vec<String> {
         match self.get(path) {
-            Some(Value::Array(items)) => items.iter().filter_map(|v| v.as_str().map(str::to_string)).collect(),
-            Some(Value::String(s)) if !s.is_empty() => vec![s.clone()],
+            Some(Value::Array(items)) => items.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
+            Some(Value::String(text)) if !text.is_empty() => vec![text.clone()],
             _ => Vec::new(),
         }
     }

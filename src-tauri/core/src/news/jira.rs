@@ -58,7 +58,7 @@ pub fn system(lang: &str) -> String {
 /// could not check.
 pub fn fetch(
     paths: &Paths,
-    s: &Settings,
+    settings: &Settings,
     lang: &str,
     since: f64,
     cloud_id: &str,
@@ -67,27 +67,31 @@ pub fn fetch(
     let prompt = format!("{} Return the JSON.", task(since, cloud_id));
     let schema = schema();
     let ask = Ask {
-        model: &s.model,
+        model: &settings.model,
         system: &system,
         prompt: &prompt,
         schema: &schema,
         parts: &[(ATLASSIAN, Some(ONLY))],
     };
-    let Some(a) = crate::connectors::ask(paths, &ask) else {
+    let Some(answer) = crate::connectors::ask(paths, &ask) else {
         return (Statuses::new(), String::new(), None, None);
     };
-    if a.result.is_object() {
-        ledger::append(paths, &Entry::from_result("news", "Jira", &a.result, ""));
+    if answer.result.is_object() {
+        ledger::append(paths, &Entry::from_result("news", "Jira", &answer.result, ""));
     }
-    let cloud = a
+    let cloud = answer
         .output
         .as_ref()
-        .and_then(|o| o["cloud_id"].as_str())
+        .and_then(|output| output["cloud_id"].as_str())
         .unwrap_or(cloud_id)
         .to_string();
-    let open = a.output.as_ref().map(|o| o["open"].clone()).filter(Value::is_array);
-    let items = a.output.and_then(|o| o["items"].as_array().cloned());
-    (a.inventory.statuses(), cloud, items, open)
+    let open = answer
+        .output
+        .as_ref()
+        .map(|output| output["open"].clone())
+        .filter(Value::is_array);
+    let items = answer.output.and_then(|output| output["items"].as_array().cloned());
+    (answer.inventory.statuses(), cloud, items, open)
 }
 
 /// The id an item is remembered by: the issue and the moment it changed.

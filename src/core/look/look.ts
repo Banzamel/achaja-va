@@ -20,12 +20,21 @@ export interface Look {
 // 1.75x at 3840 (physical pixels); Windows' own display scaling (devicePixelRatio) already gives
 // part of that, so the page adds only the rest - never less than what Windows chose.
 // A fixed factor from the settings wins.
+const BASE_WIDTH = 1920;
+// +0.25x per 640 physical pixels above BASE_WIDTH
+const GROWTH_PER_PIXEL = 0.25 / 640;
+const MAX_ZOOM = 1.75;
+const MIN_FIXED = 0.75;
+const MAX_FIXED = 2.5;
+
+const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(1, zoom));
+
 export function uiScale(cssWidth: number, pixelRatio: number, setting: string): number {
   const fixed = Number(setting);
-  if (setting !== 'auto' && Number.isFinite(fixed) && fixed >= 0.75 && fixed <= 2.5) return fixed;
+  if (setting !== 'auto' && Number.isFinite(fixed) && fixed >= MIN_FIXED && fixed <= MAX_FIXED) return fixed;
   const ratio = pixelRatio > 0 ? pixelRatio : 1;
-  const wanted = Math.min(1.75, Math.max(1, 1 + (cssWidth * ratio - 1920) * 0.000390625));
-  return Math.round(Math.min(1.75, Math.max(1, wanted / ratio)) * 100) / 100;
+  const wanted = clampZoom(1 + (cssWidth * ratio - BASE_WIDTH) * GROWTH_PER_PIXEL);
+  return Math.round(clampZoom(wanted / ratio) * 100) / 100;
 }
 
 export interface Geometry {
@@ -42,12 +51,18 @@ export interface Geometry {
 
 // The picture covers the whole monitor and is shifted by the window's place on it, so the part
 // inside the window is the part of the desktop it covers.
-export function backdropBox(g: Geometry): { left: number; top: number; width: number; height: number } {
-  const k = g.pxPerCss || 1;
-  return { left: (g.monX - g.winX) / k, top: (g.monY - g.winY) / k, width: g.monW / k, height: g.monH / k };
+export function backdropBox(geometry: Geometry): { left: number; top: number; width: number; height: number } {
+  const scale = geometry.pxPerCss || 1;
+  return {
+    left: (geometry.monX - geometry.winX) / scale,
+    top: (geometry.monY - geometry.winY) / scale,
+    width: geometry.monW / scale,
+    height: geometry.monH / scale,
+  };
 }
 
 // The request a quick command sends (pause and console are handled by the window).
-export function quickRequest(a: QuickAction): string | null {
-  return a.kind === 'say' && a.text.trim() ? `type:${a.text.trim()}` : null;
+export function quickRequest(action: QuickAction): string | null {
+  const text = action.text.trim();
+  return action.kind === 'say' && text ? `type:${text}` : null;
 }

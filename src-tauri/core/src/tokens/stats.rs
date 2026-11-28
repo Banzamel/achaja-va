@@ -14,6 +14,9 @@ use super::Tokens;
 use crate::paths::Paths;
 
 pub const TREND_DAYS: i64 = 14;
+const WEEK_DAYS: i64 = 7;
+const TOP_COUNT: usize = 5;
+const P90: f64 = 0.9;
 
 #[derive(Debug, Default, Serialize)]
 pub struct Totals {
@@ -69,52 +72,57 @@ pub fn day_of(at: f64) -> NaiveDate {
     Local
         .timestamp_opt(at as i64, 0)
         .single()
-        .map(|d| d.date_naive())
+        .map(|time| time.date_naive())
         .unwrap_or_default()
 }
 
-fn cost(e: &Entry, p: &Prices) -> f64 {
-    e.models.iter().map(|(m, t)| p.cost(m, t)).sum()
+fn cost(entry: &Entry, prices: &Prices) -> f64 {
+    entry
+        .models
+        .iter()
+        .map(|(model, tokens)| prices.cost(model, tokens))
+        .sum()
 }
 
-fn totals(list: &[&Entry], p: &Prices) -> Totals {
-    let mut t = Totals {
+fn totals(list: &[&Entry], prices: &Prices) -> Totals {
+    let mut totals = Totals {
         count: list.len() as u64,
         ..Default::default()
     };
     let mut times: Vec<u64> = Vec::new();
-    for e in list {
-        t.errors += u64::from(!e.ok);
-        t.tokens.add(&e.tokens());
-        t.cost += cost(e, p);
-        if e.ms > 0 {
-            times.push(e.ms);
+    for entry in list {
+        totals.errors += u64::from(!entry.ok);
+        totals.tokens.add(&entry.tokens());
+        totals.cost += cost(entry, prices);
+        if entry.ms > 0 {
+            times.push(entry.ms);
         }
     }
     times.sort_unstable();
     if !times.is_empty() {
-        t.avg_ms = times.iter().sum::<u64>() / times.len() as u64;
-        t.p90_ms = times[((times.len() as f64 * 0.9).ceil() as usize).clamp(1, times.len()) - 1];
+        totals.avg_ms = times.iter().sum::<u64>() / times.len() as u64;
+        let rank = ((times.len() as f64 * P90).ceil() as usize).clamp(1, times.len());
+        totals.p90_ms = times[rank - 1];
     }
-    t
+    totals
 }
 
-fn rows(list: &[&Entry], p: &Prices, key: impl Fn(&Entry) -> String) -> Vec<Row> {
+fn rows(list: &[&Entry], prices: &Prices, key: impl Fn(&Entry) -> String) -> Vec<Row> {
     let mut groups: BTreeMap<String, Vec<&Entry>> = BTreeMap::new();
-    for &e in list {
-        groups.entry(key(e)).or_default().push(e);
+    for &entry in list {
+        groups.entry(key(entry)).or_default().push(entry);
     }
     let mut out: Vec<Row> = groups
         .into_iter()
-        .map(|(key, g)| {
-            let t = totals(&g, p);
+        .map(|(key, group)| {
+            let totals = totals(&group, prices);
             Row {
                 key,
-                count: t.count,
-                errors: t.errors,
-                tokens: t.tokens.total(),
-                cost: t.cost,
-                avg_ms: t.avg_ms,
+                count: totals.count,
+                errors: totals.errors,
+                tokens: totals.tokens.total(),
+                cost: totals.cost,
+                avg_ms: totals.avg_ms,
             }
         })
         .collect();
@@ -122,70 +130,78 @@ fn rows(list: &[&Entry], p: &Prices, key: impl Fn(&Entry) -> String) -> Vec<Row>
     out
 }
 
-fn model_key(e: &Entry) -> String {
-    let m = e.main_model();
-    if e.effort.is_empty() {
-        m.to_string()
+fn model_key(entry: &Entry) -> String {
+    let model = entry.main_model();
+    if entry.effort.is_empty() {
+        model.to_string()
     } else {
-        format!("{m} · {}", e.effort)
+        format!("{model} · {}", entry.effort)
     }
 }
 
-fn top(list: &[&Entry], p: &Prices) -> Vec<Top> {
+fn top(list: &[&Entry], prices: &Prices) -> Vec<Top> {
     let mut groups: BTreeMap<(String, String), Top> = BTreeMap::new();
-    for e in list {
-        let id = if e.session.is_empty() {
-            e.name.clone()
+    for entry in list {
+        let id = if entry.session.is_empty() {
+            entry.name.clone()
         } else {
-            e.session.clone()
+            entry.session.clone()
         };
-        let t = groups.entry((e.kind.clone(), id)).or_insert_with(|| Top {
-            kind: e.kind.clone(),
-            name: e.name.clone(),
-            session: e.session.clone(),
+        let top = groups.entry((entry.kind.clone(), id)).or_insert_with(|| Top {
+            kind: entry.kind.clone(),
+            name: entry.name.clone(),
+            session: entry.session.clone(),
             last: 0.0,
             count: 0,
             tokens: 0,
             cost: 0.0,
         });
-        t.last = t.last.max(e.at);
-        t.count += 1;
-        t.tokens += e.tokens().total();
-        t.cost += cost(e, p);
+        top.last = top.last.max(entry.at);
+        top.count += 1;
+        top.tokens += entry.tokens().total();
+        top.cost += cost(entry, prices);
     }
     let mut out: Vec<Top> = groups.into_values().collect();
     out.sort_by(|a, b| b.cost.total_cmp(&a.cost).then(b.tokens.cmp(&a.tokens)));
-    out.truncate(5);
+    out.truncate(TOP_COUNT);
     out
 }
 
-pub fn build(entries: &[Entry], p: &Prices, now: DateTime<Local>) -> Stats {
-    let today = now.date_naive();
-    let week_start = today - Duration::days(6);
-    let in_week: Vec<&Entry> = entries.iter().filter(|e| day_of(e.at) >= week_start).collect();
-    let in_today: Vec<&Entry> = in_week.iter().copied().filter(|e| day_of(e.at) == today).collect();
-    let days = (0..TREND_DAYS)
+/// One row of the daily trend per day of the last TREND_DAYS, oldest first.
+fn trend(entries: &[Entry], prices: &Prices, today: NaiveDate) -> Vec<Day> {
+    (0..TREND_DAYS)
         .rev()
         .map(|back| {
-            let d = today - Duration::days(back);
-            let of_day: Vec<&Entry> = entries.iter().filter(|e| day_of(e.at) == d).collect();
-            let t = totals(&of_day, p);
+            let date = today - Duration::days(back);
+            let of_day: Vec<&Entry> = entries.iter().filter(|entry| day_of(entry.at) == date).collect();
+            let totals = totals(&of_day, prices);
             Day {
-                date: d.format("%Y-%m-%d").to_string(),
-                count: t.count,
-                tokens: t.tokens.total(),
-                cost: t.cost,
+                date: date.format("%Y-%m-%d").to_string(),
+                count: totals.count,
+                tokens: totals.tokens.total(),
+                cost: totals.cost,
             }
         })
+        .collect()
+}
+
+pub fn build(entries: &[Entry], prices: &Prices, now: DateTime<Local>) -> Stats {
+    let today = now.date_naive();
+    let week_start = today - Duration::days(WEEK_DAYS - 1);
+    let in_week: Vec<&Entry> = entries.iter().filter(|entry| day_of(entry.at) >= week_start).collect();
+    let in_today: Vec<&Entry> = in_week
+        .iter()
+        .copied()
+        .filter(|entry| day_of(entry.at) == today)
         .collect();
     Stats {
-        today: totals(&in_today, p),
-        week: totals(&in_week, p),
-        kinds: rows(&in_week, p, |e| e.kind.clone()),
-        models: rows(&in_week, p, model_key),
-        days,
-        top: top(&in_week, p),
-        retries: in_week.iter().map(|e| e.retries).sum(),
+        today: totals(&in_today, prices),
+        week: totals(&in_week, prices),
+        kinds: rows(&in_week, prices, |entry| entry.kind.clone()),
+        models: rows(&in_week, prices, model_key),
+        days: trend(entries, prices, today),
+        top: top(&in_week, prices),
+        retries: in_week.iter().map(|entry| entry.retries).sum(),
     }
 }
 
@@ -201,11 +217,14 @@ pub fn cost_today(paths: &Paths) -> f64 {
     let start = Local::now()
         .date_naive()
         .and_hms_opt(0, 0, 0)
-        .and_then(|d| Local.from_local_datetime(&d).single())
-        .map(|d| d.timestamp() as f64)
+        .and_then(|midnight| Local.from_local_datetime(&midnight).single())
+        .map(|midnight| midnight.timestamp() as f64)
         .unwrap_or(0.0);
     let prices = Prices::from_config(&crate::config::load_or_default(paths));
-    ledger::read(paths, start).iter().map(|e| cost(e, &prices)).sum()
+    ledger::read(paths, start)
+        .iter()
+        .map(|entry| cost(entry, &prices))
+        .sum()
 }
 
 #[cfg(test)]

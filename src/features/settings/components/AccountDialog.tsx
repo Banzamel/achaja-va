@@ -12,22 +12,23 @@ import { TextArea } from '../../../shared/ui/TextArea.tsx';
 
 interface Props {
   account: AccountForm;
-  onOk: (a: AccountForm) => void;
+  onOk: (account: AccountForm) => void;
   onCancel: () => void;
 }
 
 export function AccountDialog({ account, onOk, onCancel }: Props) {
   const t = useT();
-  const [a, setA] = useState(account);
+  const [draft, setDraft] = useState(account);
   const [status, setStatus] = useState('');
-  const set = (patch: Partial<AccountForm>) => setA((x) => ({ ...x, ...patch }));
+  const set = (patch: Partial<AccountForm>) => setDraft((current) => ({ ...current, ...patch }));
   const test = async () => {
-    if (!finishAccount(a)) return setStatus(t('set.need_host'));
+    if (!finishAccount(draft)) return setStatus(t('set.need_host'));
     setStatus(t('set.testing'));
-    setStatus(resultsText(await commands.mailTest(a).catch((e) => [[false, errorMessage(e)]] as [boolean, string][])));
+    const results = await commands.mailTest(draft).catch((e) => [[false, errorMessage(e)]] as [boolean, string][]);
+    setStatus(resultsText(results));
   };
   const ok = () => {
-    const done = finishAccount(a);
+    const done = finishAccount(draft);
     if (done) onOk(done);
     else setStatus(t('set.need_host'));
   };
@@ -36,31 +37,31 @@ export function AccountDialog({ account, onOk, onCancel }: Props) {
       <div className="modal card wide" role="dialog">
         <div className="card-title">{t('set.acc_title')}</div>
         <div className="page-grid">
-          <Field label={t('set.acc_name')} value={a.name} onChange={(name) => set({ name })} />
-          <Field label={t('set.acc_user')} value={a.user} onChange={(user) => set({ user })} />
-          <Field label={t('set.acc_host')} value={a.host} onChange={(host) => set({ host })} />
+          <Field label={t('set.acc_name')} value={draft.name} onChange={(name) => set({ name })} />
+          <Field label={t('set.acc_user')} value={draft.user} onChange={(user) => set({ user })} />
+          <Field label={t('set.acc_host')} value={draft.host} onChange={(host) => set({ host })} />
           <Field
             label={t('set.acc_pass')}
             type="password"
-            value={a.password}
-            placeholder={a.has_password ? '••••••' : ''}
+            value={draft.password}
+            placeholder={draft.has_password ? '••••••' : ''}
             onChange={(password) => set({ password })}
           />
           <SelectField
             label={t('set.acc_sec')}
-            value={a.security}
-            options={['ssl', 'starttls'].map((v) => ({ value: v, label: v }))}
+            value={draft.security}
+            options={['ssl', 'starttls'].map((value) => ({ value, label: value }))}
             onChange={(security) => set({ security, port: portFor(security) })}
           />
           <Field
             label={t('set.acc_port')}
-            value={String(a.port)}
-            onChange={(p) => set({ port: Number(p.replace(/\D/g, '')) || 0 })}
+            value={String(draft.port)}
+            onChange={(text) => set({ port: Number(text.replace(/\D/g, '')) || 0 })}
             className="narrow"
           />
           <Field
             label={t('set.acc_display')}
-            value={a.display_name}
+            value={draft.display_name}
             onChange={(display_name) => set({ display_name })}
           />
           <div />
@@ -68,7 +69,7 @@ export function AccountDialog({ account, onOk, onCancel }: Props) {
             <TextArea
               label={t('set.acc_sig')}
               rows={3}
-              value={a.signature}
+              value={draft.signature}
               onChange={(signature) => set({ signature })}
             />
           </div>

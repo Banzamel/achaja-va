@@ -11,14 +11,14 @@ import { ModalService } from '../shared/ui/modal/ModalService.ts';
 import { applyConfig } from './startApp.ts';
 
 export function createServices(): ServiceRegistry {
-  const r = new ServiceRegistry();
-  const i18n = r.add(I18nService, new I18nService());
-  r.add(ThemeService, new ThemeService());
-  r.add(ModalService, new ModalService());
-  r.add(AssistantService, new AssistantService(i18n));
-  r.add(ClaudeService, new ClaudeService());
-  r.add(TodayService, new TodayService());
-  r.add(LookService, new LookService());
-  r.add(SettingsService, new SettingsService(() => applyConfig(r)));
-  return r;
+  const registry = new ServiceRegistry();
+  const i18n = registry.add(I18nService, new I18nService());
+  registry.add(ThemeService, new ThemeService());
+  registry.add(ModalService, new ModalService());
+  registry.add(AssistantService, new AssistantService(i18n));
+  registry.add(ClaudeService, new ClaudeService());
+  registry.add(TodayService, new TodayService());
+  registry.add(LookService, new LookService());
+  registry.add(SettingsService, new SettingsService(() => applyConfig(registry)));
+  return registry;
 }

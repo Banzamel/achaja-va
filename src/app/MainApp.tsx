@@ -22,31 +22,33 @@ import { TopBar } from './TopBar.tsx';
 
 export function MainApp() {
   const t = useT();
-  const svc = useService(AssistantService);
-  const s = useStore(svc.store);
+  const assistant = useService(AssistantService);
+  const state = useStore(assistant.store);
   useQuitRequests();
-  const note = (text: string) => svc.note(text);
+  const note = (text: string) => assistant.note(text);
   const closeSettings = (saved: boolean) => {
-    svc.setTab('chat');
-    if (!saved && s.info?.first_run) note(t('note.setup_needed'));
-    if (saved && s.info) svc.store.set({ info: { ...s.info, first_run: false } });
+    assistant.setTab('chat');
+    if (!saved && state.info?.first_run) note(t('note.setup_needed'));
+    if (saved && state.info) assistant.store.set({ info: { ...state.info, first_run: false } });
   };
-  const back = useCallback(() => svc.setTab('chat'), [svc]);
+  const back = useCallback(() => assistant.setTab('chat'), [assistant]);
   const views: Record<Exclude<TabKey, 'chat'>, () => ReactNode> = {
-    term: () => <TerminalView screen={s.tick?.screen ?? null} dialog={s.key === 'dialog' || s.key === 'wait'} />,
+    term: () => (
+      <TerminalView screen={state.tick?.screen ?? null} dialog={state.key === 'dialog' || state.key === 'wait'} />
+    ),
     agents: () => <AgentsView onNote={note} />,
     plan: () => <PlanView onNote={note} />,
     claude: () => <ClaudeView onNote={note} />,
-    log: () => <LogView lines={s.logs} />,
+    log: () => <LogView lines={state.logs} />,
     settings: () => <SettingsView onClose={closeSettings} />,
   };
-  const section = s.tab === 'chat' ? null : s.tab;
+  const section = state.tab === 'chat' ? null : state.tab;
   return (
     <div className="window">
       <Backdrop />
       <TopBar />
       <div className="shell">
-        <Sidebar tab={s.tab} onTab={(tab) => svc.setTab(tab === s.tab ? 'chat' : tab)} />
+        <Sidebar tab={state.tab} onTab={(tab) => assistant.setTab(tab === state.tab ? 'chat' : tab)} />
         <main className="shell-main stage-main">
           <StageView />
           <SectionDrawer

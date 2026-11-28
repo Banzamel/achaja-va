@@ -9,13 +9,15 @@ use std::path::PathBuf;
 use crate::config::Config;
 
 pub const MODES: &[&str] = &["space", "wallpaper", "image", "solid"];
+/// A wallpaper is a few MB; anything far bigger is not worth sending to the window.
+const MAX_BYTES: u64 = 40 * 1024 * 1024;
 
 /// "space" (the design's sky), "wallpaper" (the desktop's), "image" (app.background_image) or
 /// "solid".
-pub fn mode(cfg: &Config) -> String {
-    let m = cfg.str_or("app.background", "space");
-    if MODES.contains(&m.as_str()) {
-        m
+pub fn mode(config: &Config) -> String {
+    let chosen = config.str_or("app.background", "space");
+    if MODES.contains(&chosen.as_str()) {
+        chosen
     } else {
         "space".into()
     }
@@ -24,19 +26,19 @@ pub fn mode(cfg: &Config) -> String {
 #[cfg(windows)]
 fn desktop() -> Option<PathBuf> {
     use windows_sys::Win32::UI::WindowsAndMessaging::{SystemParametersInfoW, SPI_GETDESKWALLPAPER};
-    let mut buf = [0u16; 1024];
+    let mut buffer = [0u16; 1024];
     // SAFETY: the buffer is large enough (MAX_PATH-sized strings) and outlives the call.
-    let ok = unsafe { SystemParametersInfoW(SPI_GETDESKWALLPAPER, buf.len() as u32, buf.as_mut_ptr().cast(), 0) };
-    let len = buf.iter().position(|c| *c == 0).unwrap_or(0);
-    let path = (ok != 0 && len > 0).then(|| PathBuf::from(String::from_utf16_lossy(&buf[..len])));
+    let ok = unsafe { SystemParametersInfoW(SPI_GETDESKWALLPAPER, buffer.len() as u32, buffer.as_mut_ptr().cast(), 0) };
+    let len = buffer.iter().position(|c| *c == 0).unwrap_or(0);
+    let path = (ok != 0 && len > 0).then(|| PathBuf::from(String::from_utf16_lossy(&buffer[..len])));
     // a slideshow or a picture from a removed drive: Windows keeps the current one transcoded
-    path.filter(|p| p.is_file()).or_else(|| {
-        let p = PathBuf::from(std::env::var_os("APPDATA")?)
+    path.filter(|path| path.is_file()).or_else(|| {
+        let transcoded = PathBuf::from(std::env::var_os("APPDATA")?)
             .join("Microsoft")
             .join("Windows")
             .join("Themes")
             .join("TranscodedWallpaper");
-        p.is_file().then_some(p)
+        transcoded.is_file().then_some(transcoded)
     })
 }
 
@@ -46,9 +48,9 @@ fn desktop() -> Option<PathBuf> {
 }
 
 /// The picture to show now, or None (solid background, or nothing to read).
-pub fn current(cfg: &Config) -> Option<PathBuf> {
-    match mode(cfg).as_str() {
-        "image" => Some(PathBuf::from(cfg.str_or("app.background_image", ""))).filter(|p| p.is_file()),
+pub fn current(config: &Config) -> Option<PathBuf> {
+    match mode(config).as_str() {
+        "image" => Some(PathBuf::from(config.str_or("app.background_image", ""))).filter(|path| path.is_file()),
         "wallpaper" => desktop(),
         _ => None,
     }
@@ -61,9 +63,9 @@ pub fn stamp(path: &std::path::Path) -> String {
 }
 
 /// The picture's bytes, at most 40 MB (a wallpaper is a few).
-pub fn bytes(cfg: &Config) -> Option<Vec<u8>> {
-    let path = current(cfg)?;
-    if std::fs::metadata(&path).ok()?.len() > 40 * 1024 * 1024 {
+pub fn bytes(config: &Config) -> Option<Vec<u8>> {
+    let path = current(config)?;
+    if std::fs::metadata(&path).ok()?.len() > MAX_BYTES {
         return None;
     }
     std::fs::read(path).ok()
@@ -79,9 +81,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let img = dir.path().join("tlo.jpg");
         std::fs::write(&img, b"jpg").unwrap();
-        let cfg = Config::new(json!({"app": {"background": "image", "background_image": img.to_string_lossy()}}));
-        assert_eq!(current(&cfg), Some(img.clone()));
-        assert_eq!(bytes(&cfg), Some(b"jpg".to_vec()));
+        let config = Config::new(json!({"app": {"background": "image", "background_image": img.to_string_lossy()}}));
+        assert_eq!(current(&config), Some(img.clone()));
+        assert_eq!(bytes(&config), Some(b"jpg".to_vec()));
         assert_eq!(current(&Config::new(json!({"app": {"background": "solid"}}))), None);
         assert_eq!(mode(&Config::new(json!({"app": {"background": "neon"}}))), "space");
         assert_eq!(current(&Config::new(json!({}))), None, "the sky needs no file");

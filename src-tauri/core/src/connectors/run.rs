@@ -15,6 +15,8 @@ use crate::paths::Paths;
 use crate::process::{claude_command, find_claude, kill_tree};
 
 const PROBE_TTL: f64 = 600.0;
+/// The init event is among the first lines; past this many it is not coming.
+const INIT_LINES_MAX: usize = 50;
 
 pub struct Answer {
     pub inventory: Inventory,
@@ -86,24 +88,24 @@ pub struct Ask<'a> {
 }
 
 /// Runs the model over the connector and returns its JSON answer.
-pub fn ask(paths: &Paths, a: &Ask) -> Option<Answer> {
-    let sc = scope_of(&inventory::load(paths), a.parts);
-    let mut cmd = command(a.model, a.system, &sc.allowed, &sc.denied)?;
-    cmd.args(["--json-schema", &a.schema.to_string()]);
-    let out = cmd
+pub fn ask(paths: &Paths, request: &Ask) -> Option<Answer> {
+    let scope = scope_of(&inventory::load(paths), request.parts);
+    let mut claude = command(request.model, request.system, &scope.allowed, &scope.denied)?;
+    claude.args(["--json-schema", &request.schema.to_string()]);
+    let finished = claude
         .spawn()
-        .and_then(|mut c| {
-            if let Some(mut i) = c.stdin.take() {
-                i.write_all(a.prompt.as_bytes())?;
+        .and_then(|mut child| {
+            if let Some(mut stdin) = child.stdin.take() {
+                stdin.write_all(request.prompt.as_bytes())?;
             }
-            c.wait_with_output()
+            child.wait_with_output()
         })
         .ok()?;
-    let (servers, result) = parse_stream(&String::from_utf8_lossy(&out.stdout));
+    let (servers, result) = parse_stream(&String::from_utf8_lossy(&finished.stdout));
     let inventory = inventory::save(paths, servers);
     let output = (result.is_object() && result["is_error"] != json!(true))
         .then(|| result["structured_output"].clone())
-        .filter(|v| !v.is_null());
+        .filter(|value| !value.is_null());
     Some(Answer {
         inventory,
         output,
@@ -122,12 +124,16 @@ pub fn probe(paths: &Paths, refresh: bool) -> Inventory {
         return cached;
     };
     let Ok(mut child) = cmd.spawn() else { return cached };
-    if let Some(mut i) = child.stdin.take() {
-        let _ = i.write_all(b"OK"); // dropped here: stdin closes
+    if let Some(mut stdin) = child.stdin.take() {
+        let _ = stdin.write_all(b"OK"); // dropped here: stdin closes
     }
     let mut servers = Vec::new();
-    if let Some(out) = child.stdout.take() {
-        for line in BufReader::new(out).lines().map_while(std::result::Result::ok).take(50) {
+    if let Some(stdout) = child.stdout.take() {
+        for line in BufReader::new(stdout)
+            .lines()
+            .map_while(std::result::Result::ok)
+            .take(INIT_LINES_MAX)
+        {
             if line.contains("\"subtype\":\"init\"") {
                 servers = parse_stream(&line).0;
                 break;
@@ -150,13 +156,13 @@ mod tests {
             r#"{"type":"result","is_error":false,"structured_output":{"items":[]},"modelUsage":{}}"#,
         ]
         .join("\n");
-        let (servers, r) = parse_stream(&raw);
-        let inv = Inventory { at: 1.0, servers };
-        let s = inv.statuses();
-        assert_eq!(s.get("gmail").map(String::as_str), Some("connected"));
-        assert_eq!(s.get("calendar").map(String::as_str), Some("needs-auth"));
-        assert_eq!(s.len(), 2);
-        assert_eq!(inv.servers[0].tools, vec!["search_threads"]);
-        assert_eq!(r["structured_output"]["items"], json!([]));
+        let (servers, result) = parse_stream(&raw);
+        let inventory = Inventory { at: 1.0, servers };
+        let statuses = inventory.statuses();
+        assert_eq!(statuses.get("gmail").map(String::as_str), Some("connected"));
+        assert_eq!(statuses.get("calendar").map(String::as_str), Some("needs-auth"));
+        assert_eq!(statuses.len(), 2);
+        assert_eq!(inventory.servers[0].tools, vec!["search_threads"]);
+        assert_eq!(result["structured_output"]["items"], json!([]));
     }
 }

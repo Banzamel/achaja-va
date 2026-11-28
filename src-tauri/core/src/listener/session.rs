@@ -12,14 +12,14 @@ use crate::paths::Paths;
 use crate::process::{kill_tree, process_name, spawn_self};
 use crate::state::{self, LISTENER};
 
-pub fn attach_or_launch(paths: &Paths, cfg: &Config, bridge: &Bridge, mut resume: bool) -> Result<u32> {
+pub fn attach_or_launch(paths: &Paths, config: &Config, bridge: &Bridge, mut resume: bool) -> Result<u32> {
     let last = state::read(paths, LISTENER);
     let mut pid = 0;
-    if let Some(prev) = last["claude_pid"]
+    let running = last["claude_pid"]
         .as_u64()
-        .map(|p| p as u32)
-        .filter(|p| process_name(*p).as_deref() == Some("claude.exe"))
-    {
+        .map(|pid| pid as u32)
+        .filter(|pid| process_name(*pid).as_deref() == Some("claude.exe"));
+    if let Some(prev) = running {
         if last["version"].as_str() == Some(crate::VERSION) {
             pid = prev;
             bridge.log(&format!(
@@ -35,10 +35,10 @@ pub fn attach_or_launch(paths: &Paths, cfg: &Config, bridge: &Bridge, mut resume
         }
     }
     if pid == 0 {
-        if let Err(e) = workspace::prepare(paths, cfg) {
+        if let Err(e) = workspace::prepare(paths, config) {
             bridge.log(&format!("BLAD przygotowania folderu Achai: {e}"));
         }
-        pid = launch::launch(paths, cfg, resume, bridge.hidden)?;
+        pid = launch::launch(paths, config, resume, bridge.hidden)?;
         bridge.log(&format!(
             "Uruchomiono Achaje {} (PID {pid}).",
             if bridge.hidden { "w tle" } else { "w nowym oknie" }
@@ -52,16 +52,17 @@ pub fn attach_or_launch(paths: &Paths, cfg: &Config, bridge: &Bridge, mut resume
     Ok(pid)
 }
 
-pub fn start_background(paths: &Paths, cfg: &Config, bridge: &Bridge) {
-    if cfg.bool_or("mail.enabled", false) && !crate::mail::accounts::accounts(cfg, false).is_empty() {
+pub fn start_background(paths: &Paths, config: &Config, bridge: &Bridge) {
+    let mail_accounts = !crate::mail::accounts::accounts(config, false).is_empty();
+    if config.bool_or("mail.enabled", false) && mail_accounts {
         let _ = spawn_self(&["mail", "watch"], &paths.data);
         bridge.log("Nasluch poczty dziala w tle (achaja mail status).");
     }
-    if cfg.bool_or("phone_alerts.enabled", false) {
+    if config.bool_or("phone_alerts.enabled", false) {
         let _ = spawn_self(&["phone", "run"], &paths.data);
         bridge.log("Powiadomienia poczty na telefon dzialaja w tle (achaja phone status).");
     }
-    if cfg.bool_or("news.enabled", false) {
+    if config.bool_or("news.enabled", false) {
         let _ = spawn_self(&["news", "run"], &paths.data);
         bridge.log("Nowosci z Jiry i Slacka sprawdzane w tle (achaja news status).");
     }

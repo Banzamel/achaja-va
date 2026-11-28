@@ -20,19 +20,19 @@ const KINDS: LocalKind[] = ['http', 'sse', 'stdio'];
 
 export function McpServerDialog({ server, onDone }: Props) {
   const t = useT();
-  const [s, setS] = useState(server);
+  const [draft, setDraft] = useState(server);
   const [args, setArgs] = useState(joinArgs(server.args));
   const [status, setStatus] = useState('');
-  const set = (patch: Partial<LocalServer>) => setS((x) => ({ ...x, ...patch }));
+  const set = (patch: Partial<LocalServer>) => setDraft((current) => ({ ...current, ...patch }));
   const save = async () => {
     try {
-      await commands.mcpSave({ ...s, args: splitArgs(args) }, server.name || null);
+      await commands.mcpSave({ ...draft, args: splitArgs(args) }, server.name || null);
       onDone(true);
     } catch (e) {
       setStatus(errorMessage(e));
     }
   };
-  const stdio = s.kind === 'stdio';
+  const stdio = draft.kind === 'stdio';
   return (
     <div className="modal-backdrop">
       <div className="modal card wide" role="dialog">
@@ -40,17 +40,17 @@ export function McpServerDialog({ server, onDone }: Props) {
           {server.name ? t('int.edit_title', { name: server.name }) : t('int.add_title')}
         </div>
         <div className="page-grid">
-          <Field label={t('int.name')} value={s.name} placeholder="jira-local" onChange={(name) => set({ name })} />
+          <Field label={t('int.name')} value={draft.name} placeholder="jira-local" onChange={(name) => set({ name })} />
           <SelectField
             label={t('int.kind')}
-            value={s.kind}
-            options={KINDS.map((k) => ({ value: k, label: t(`int.kind_${k}`) }))}
+            value={draft.kind}
+            options={KINDS.map((kind) => ({ value: kind, label: t(`int.kind_${kind}`) }))}
             onChange={(kind) => set({ kind: kind as LocalKind })}
           />
           {stdio ? (
             <Field
               label={t('int.command')}
-              value={s.command}
+              value={draft.command}
               placeholder="npx"
               onChange={(command) => set({ command })}
             />
@@ -60,16 +60,21 @@ export function McpServerDialog({ server, onDone }: Props) {
           ) : null}
           {stdio ? null : (
             <div className="span2">
-              <Field label={t('int.url')} value={s.url} placeholder="https://…/mcp" onChange={(url) => set({ url })} />
+              <Field
+                label={t('int.url')}
+                value={draft.url}
+                placeholder="https://…/mcp"
+                onChange={(url) => set({ url })}
+              />
             </div>
           )}
         </div>
         {stdio ? (
-          <PairsEditor label={t('int.env')} pairs={s.env} onChange={(env) => set({ env })} />
+          <PairsEditor label={t('int.env')} pairs={draft.env} onChange={(env) => set({ env })} />
         ) : (
-          <PairsEditor label={t('int.headers')} pairs={s.headers} onChange={(headers) => set({ headers })} />
+          <PairsEditor label={t('int.headers')} pairs={draft.headers} onChange={(headers) => set({ headers })} />
         )}
-        <Check label={t('int.enabled')} checked={s.enabled} onChange={(enabled) => set({ enabled })} />
+        <Check label={t('int.enabled')} checked={draft.enabled} onChange={(enabled) => set({ enabled })} />
         <pre className="muted status">{status}</pre>
         <div className="modal-buttons">
           <span className="grow" />

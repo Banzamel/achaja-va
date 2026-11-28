@@ -14,12 +14,16 @@ const TABS: [TabKey, IconName][] = [
   ['log', 'log'],
 ];
 
+// The evening greeting runs from 18:00 until 5:00 in the morning.
+const EVENING_FROM = 18;
+const MORNING_FROM = 5;
+
 function greeting(): string {
-  const h = new Date().getHours();
-  return h < 5 || h >= 18 ? 'side.evening' : 'side.morning';
+  const hour = new Date().getHours();
+  return hour < MORNING_FROM || hour >= EVENING_FROM ? 'side.evening' : 'side.morning';
 }
 
-export function Sidebar({ tab, onTab }: { tab: TabKey; onTab: (t: TabKey) => void }) {
+export function Sidebar({ tab, onTab }: { tab: TabKey; onTab: (tab: TabKey) => void }) {
   const t = useT();
   return (
     <nav className="shell-side glass" aria-label={t('side.sections')}>
@@ -28,16 +32,16 @@ export function Sidebar({ tab, onTab }: { tab: TabKey; onTab: (t: TabKey) => voi
         <span className="muted">{t('side.what_today')}</span>
       </div>
       <div className="side-views side-label">{t('side.views')}</div>
-      {TABS.map(([k, icon]) => (
+      {TABS.map(([key, icon]) => (
         <button
           type="button"
-          key={k}
-          className={`side-nav ${k === tab ? 'selected' : ''}`}
-          title={t(`tab.${k}`)}
-          onClick={() => onTab(k)}
+          key={key}
+          className={`side-nav ${key === tab ? 'selected' : ''}`}
+          title={t(`tab.${key}`)}
+          onClick={() => onTab(key)}
         >
           <Icon name={icon} />
-          <span className="side-label">{t(`tab.${k}`)}</span>
+          <span className="side-label">{t(`tab.${key}`)}</span>
         </button>
       ))}
     </nav>

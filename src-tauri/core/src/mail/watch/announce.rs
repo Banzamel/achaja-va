@@ -14,16 +14,23 @@ use crate::mail::log;
 use crate::mail::report::{report, ReportOptions};
 use crate::state::user_busy;
 
-fn clock(s: &str) -> Option<NaiveTime> {
-    NaiveTime::parse_from_str(s.trim(), "%H:%M").ok()
+/// How often the announcer looks for something to say.
+const TICK: Duration = Duration::from_secs(3);
+/// How many important senders the spoken report names.
+const REPORT_NAMES: usize = 3;
+/// How much of a spoken text goes into watch.log.
+const LOGGED_CHARS: usize = 400;
+
+fn clock(text: &str) -> Option<NaiveTime> {
+    NaiveTime::parse_from_str(text.trim(), "%H:%M").ok()
 }
 
 /// "22:00-07:00": inside the range (across midnight too); an empty or broken spec never is.
 pub fn inside(spec: &str, now: NaiveTime) -> bool {
-    let Some((a, b)) = spec.split_once('-') else {
+    let Some((from, to)) = spec.split_once('-') else {
         return false;
     };
-    let (Some(start), Some(end)) = (clock(a), clock(b)) else {
+    let (Some(start), Some(end)) = (clock(from), clock(to)) else {
         return false;
     };
     if start <= end {
@@ -37,16 +44,46 @@ pub fn inside(spec: &str, now: NaiveTime) -> bool {
 fn digest_due(times: &[String], state: &mut Value) -> bool {
     let today = chrono::Local::now().date_naive().to_string();
     let now = chrono::Local::now().time().with_nanosecond(0).unwrap_or_default();
-    for t in times {
-        if clock(t).is_some_and(|c| now >= c) && state["digests"][t].as_str() != Some(today.as_str()) {
+    for time in times {
+        let passed = clock(time).is_some_and(|at| now >= at);
+        let reported_today = state["digests"][time].as_str() == Some(today.as_str());
+        if passed && !reported_today {
             if !state["digests"].is_object() {
                 state["digests"] = json!({});
             }
-            state["digests"][t] = json!(today);
+            state["digests"][time] = json!(today);
             return true;
         }
     }
     false
+}
+
+/// The queued texts and whether a report is wanted; the queue is left empty.
+fn take_pending(ctx: &Ctx, digest_pending: bool) -> Option<(Vec<String>, bool)> {
+    let mut pending = ctx.pending.lock().ok()?;
+    let taken = (std::mem::take(&mut pending.texts), pending.report || digest_pending);
+    pending.report = false;
+    Some(taken)
+}
+
+/// The report of the mail logged since `last` (old mail of a backlog scan left out), if any.
+fn report_since(ctx: &Ctx, last: f64, multi: bool) -> Option<String> {
+    let entries: Vec<_> = log::load(&ctx.paths)
+        .into_iter()
+        .filter(|e| e.at > last && !e.backlog)
+        .collect();
+    if entries.is_empty() {
+        return None;
+    }
+    let phrases = ctx.config.strs("wake.phrases");
+    let options = ReportOptions {
+        lang: ctx.lang(),
+        intro: if ctx.lang() == "pl" { "Poczta." } else { "Mail." },
+        names: REPORT_NAMES,
+        multi_account: multi,
+        wake_phrases: &phrases,
+    };
+    Some(report(&entries, &options))
 }
 
 pub async fn run(ctx: Arc<Ctx>, multi: bool) {
@@ -58,18 +95,18 @@ pub async fn run(ctx: Arc<Ctx>, multi: bool) {
     let _ = write_json(&file, &state);
     let mut digest_pending = false;
     loop {
-        tokio::time::sleep(Duration::from_secs(3)).await;
-        if digest_due(&ctx.cfg.strs("mail.digest_at"), &mut state) {
+        tokio::time::sleep(TICK).await;
+        if digest_due(&ctx.config.strs("mail.digest_at"), &mut state) {
             digest_pending = true;
             let _ = write_json(&file, &state);
         }
         let wanted = ctx
             .pending
             .lock()
-            .map(|p| p.report || !p.texts.is_empty())
+            .map(|pending| pending.report || !pending.texts.is_empty())
             .unwrap_or(false)
             || digest_pending;
-        let quiet = inside(&ctx.cfg.str_or("mail.quiet_hours", ""), chrono::Local::now().time());
+        let quiet = inside(&ctx.config.str_or("mail.quiet_hours", ""), chrono::Local::now().time());
         if !wanted || quiet || user_busy(&ctx.paths) {
             continue;
         }
@@ -78,37 +115,14 @@ pub async fn run(ctx: Arc<Ctx>, multi: bool) {
         if user_busy(&ctx.paths) {
             continue;
         }
-        let (mut texts, want_report) = match ctx.pending.lock() {
-            Ok(mut p) => {
-                let out = (std::mem::take(&mut p.texts), p.report || digest_pending);
-                p.report = false;
-                out
-            }
-            Err(_) => continue,
+        let Some((mut texts, want_report)) = take_pending(&ctx, digest_pending) else {
+            continue;
         };
         digest_pending = false;
         if want_report {
             let last = state["last"].as_f64().unwrap_or(0.0);
-            let entries: Vec<_> = log::load(&ctx.paths)
-                .into_iter()
-                .filter(|e| e.at > last && !e.backlog)
-                .collect();
-            if !entries.is_empty() {
-                let phrases = ctx.cfg.strs("wake.phrases");
-                let intro = if ctx.lang() == "pl" { "Poczta." } else { "Mail." };
-                texts.insert(
-                    0,
-                    report(
-                        &entries,
-                        &ReportOptions {
-                            lang: ctx.lang(),
-                            intro,
-                            names: 3,
-                            multi_account: multi,
-                            wake_phrases: &phrases,
-                        },
-                    ),
-                );
+            if let Some(text) = report_since(&ctx, last, multi) {
+                texts.insert(0, text);
             }
             state["last"] = json!(now());
             let _ = write_json(&file, &state);
@@ -117,7 +131,10 @@ pub async fn run(ctx: Arc<Ctx>, multi: bool) {
             let text = texts.join(" ");
             crate::state::set_last_voice(&ctx.paths, &text);
             crate::voice::speak::say(&ctx.paths, &text);
-            ctx.log(&format!("Powiedziano: {}", crate::text::truncate_chars(&text, 400)));
+            ctx.log(&format!(
+                "Powiedziano: {}",
+                crate::text::truncate_chars(&text, LOGGED_CHARS)
+            ));
         }
     }
 }
@@ -128,11 +145,11 @@ mod tests {
 
     #[test]
     fn quiet_hours_across_midnight() {
-        let t = |s| NaiveTime::parse_from_str(s, "%H:%M").unwrap();
-        assert!(inside("22:00-07:00", t("23:30")));
-        assert!(inside("22:00-07:00", t("06:59")));
-        assert!(!inside("22:00-07:00", t("12:00")));
-        assert!(inside("08:00-22:00", t("12:00")));
-        assert!(!inside("", t("12:00")));
+        let at = |text| NaiveTime::parse_from_str(text, "%H:%M").unwrap();
+        assert!(inside("22:00-07:00", at("23:30")));
+        assert!(inside("22:00-07:00", at("06:59")));
+        assert!(!inside("22:00-07:00", at("12:00")));
+        assert!(inside("08:00-22:00", at("12:00")));
+        assert!(!inside("", at("12:00")));
     }
 }

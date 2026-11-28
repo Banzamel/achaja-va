@@ -5,14 +5,14 @@ import type { UsageWindow } from '../../../platform/index.ts';
 export function UsageBars({ windows, lang }: { windows: UsageWindow[]; lang: string }) {
   return (
     <div className="usage">
-      {windows.map((w) => {
-        const pct = Math.max(0, Math.min(100, w.percent));
+      {windows.map((usage) => {
+        const pct = Math.max(0, Math.min(100, usage.percent));
         return (
-          <div key={w.key} className="usage-row">
+          <div key={usage.key} className="usage-row">
             <div className="usage-head">
-              <span className="usage-name">{windowLabel(w.key, lang)}</span>
+              <span className="usage-name">{windowLabel(usage.key, lang)}</span>
               <span className="muted small">
-                {pct.toFixed(0)}% {resetText(w.resets_at, lang, new Date())}
+                {pct.toFixed(0)}% {resetText(usage.resets_at, lang, new Date())}
               </span>
             </div>
             <div className="usage-track">

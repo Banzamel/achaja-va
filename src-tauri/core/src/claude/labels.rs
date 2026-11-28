@@ -6,6 +6,9 @@ use chrono::{Datelike, Local, TimeZone};
 use super::sessions::{projects, Project};
 use crate::error::{AppError, Result};
 
+const HOUR_SECONDS: i64 = 3600;
+const DAY_SECONDS: i64 = 24 * HOUR_SECONDS;
+
 pub fn window_label(key: &str, lang: &str) -> String {
     let pl = lang == "pl";
     for (prefix, name) in [
@@ -24,7 +27,7 @@ pub fn window_label(key: &str, lang: &str) -> String {
 
 /// "odnowi się za 2 h 15 min" / "odnowi się w pt 14:00" (empty when unknown or past).
 pub fn reset_text(iso: Option<&str>, lang: &str, now: chrono::DateTime<Local>) -> String {
-    let Some(when) = iso.and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()) else {
+    let Some(when) = iso.and_then(|text| chrono::DateTime::parse_from_rfc3339(text).ok()) else {
         return String::new();
     };
     let when = Local.from_utc_datetime(&when.naive_utc());
@@ -33,12 +36,12 @@ pub fn reset_text(iso: Option<&str>, lang: &str, now: chrono::DateTime<Local>) -
         return String::new();
     }
     let pl = lang == "pl";
-    if left < 24 * 3600 {
-        let (h, m) = (left / 3600, left % 3600 / 60);
-        let span = if h > 0 {
-            format!("{h} h {m} min")
+    if left < DAY_SECONDS {
+        let (hours, minutes) = (left / HOUR_SECONDS, left % HOUR_SECONDS / 60);
+        let span = if hours > 0 {
+            format!("{hours} h {minutes} min")
         } else {
-            format!("{m} min")
+            format!("{minutes} min")
         };
         return if pl {
             format!("odnowi się za {span}")
@@ -62,14 +65,17 @@ pub fn reset_text(iso: Option<&str>, lang: &str, now: chrono::DateTime<Local>) -
 
 pub fn find_project(query: &str) -> Result<Project> {
     let items = projects();
-    if let Some(p) = items.iter().find(|p| p.id == query || p.path == query) {
-        return Ok(p.clone());
-    }
-    let q = query.to_lowercase();
-    let hits: Vec<&Project> = items
+    if let Some(project) = items
         .iter()
-        .filter(|p| p.path.to_lowercase().contains(&q) || p.id.to_lowercase().contains(&q))
-        .collect();
+        .find(|project| project.id == query || project.path == query)
+    {
+        return Ok(project.clone());
+    }
+    let wanted = query.to_lowercase();
+    let matches = |project: &&Project| {
+        project.path.to_lowercase().contains(&wanted) || project.id.to_lowercase().contains(&wanted)
+    };
+    let hits: Vec<&Project> = items.iter().filter(matches).collect();
     match hits.len() {
         1 => Ok(hits[0].clone()),
         0 => Err(AppError::msg(format!(
@@ -79,7 +85,7 @@ pub fn find_project(query: &str) -> Result<Project> {
             "Kilka projektow pasuje do '{query}': {}",
             hits.iter()
                 .take(6)
-                .map(|p| p.path.as_str())
+                .map(|project| project.path.as_str())
                 .collect::<Vec<_>>()
                 .join(", ")
         ))),

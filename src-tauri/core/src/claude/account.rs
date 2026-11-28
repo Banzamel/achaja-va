@@ -12,6 +12,7 @@ use crate::paths::Paths;
 
 const USAGE_URL: &str = "https://api.anthropic.com/api/oauth/usage";
 const USAGE_TTL: f64 = 60.0;
+const HTTP_TIMEOUT_SECONDS: u64 = 15;
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Account {
@@ -57,23 +58,23 @@ pub fn plan_name(subscription: &str, tier: &str) -> String {
 }
 
 pub fn account() -> Account {
-    let acct = read_value(&global_config())
+    let profile = read_value(&global_config())
         .get("oauthAccount")
         .cloned()
         .unwrap_or(Value::Null);
-    let cred = credentials();
-    let s = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-    let sub = if s(&cred, "subscriptionType").is_empty() {
-        s(&acct, "subscriptionType")
+    let credentials = credentials();
+    let text = |value: &Value, key: &str| value.get(key).and_then(Value::as_str).unwrap_or("").to_string();
+    let subscription = if text(&credentials, "subscriptionType").is_empty() {
+        text(&profile, "subscriptionType")
     } else {
-        s(&cred, "subscriptionType")
+        text(&credentials, "subscriptionType")
     };
     Account {
-        email: s(&acct, "emailAddress"),
-        name: s(&acct, "displayName"),
-        org: s(&acct, "organizationName"),
-        plan: plan_name(&sub, &s(&cred, "rateLimitTier")),
-        logged_in: !s(&cred, "accessToken").is_empty(),
+        email: text(&profile, "emailAddress"),
+        name: text(&profile, "displayName"),
+        org: text(&profile, "organizationName"),
+        plan: plan_name(&subscription, &text(&credentials, "rateLimitTier")),
+        logged_in: !text(&credentials, "accessToken").is_empty(),
     }
 }
 
@@ -111,23 +112,24 @@ pub async fn usage(paths: &Paths, force: bool) -> Result<Vec<UsageWindow>> {
     let cache_file = paths.state_file("claude_usage.json");
     let cache = read_value(&cache_file);
     if !force && now() - num(&cache, "at") < USAGE_TTL {
-        if let Ok(w) = serde_json::from_value::<Vec<UsageWindow>>(cache["windows"].clone()) {
-            return Ok(w);
+        if let Ok(windows) = serde_json::from_value::<Vec<UsageWindow>>(cache["windows"].clone()) {
+            return Ok(windows);
         }
     }
-    let cred = credentials();
-    let token = cred["accessToken"].as_str().unwrap_or("");
+    let credentials = credentials();
+    let token = credentials["accessToken"].as_str().unwrap_or("");
     if token.is_empty() {
         return Err(AppError::msg(
             "Brak zalogowanego konta claude.ai w Claude Code (uruchom claude i zaloguj sie).",
         ));
     }
-    if num(&cred, "expiresAt") > 0.0 && num(&cred, "expiresAt") / 1000.0 < now() {
+    let expires_at = num(&credentials, "expiresAt") / 1000.0;
+    if expires_at > 0.0 && expires_at < now() {
         return Err(AppError::msg(
             "Token Claude Code wygasl - odswiezy sie przy najblizszym uzyciu claude.",
         ));
     }
-    let resp = crate::runtime::http(15)?
+    let response = crate::runtime::http(HTTP_TIMEOUT_SECONDS)?
         .get(USAGE_URL)
         .bearer_auth(token)
         .header("anthropic-beta", "oauth-2025-04-20")
@@ -135,13 +137,13 @@ pub async fn usage(paths: &Paths, force: bool) -> Result<Vec<UsageWindow>> {
         .send()
         .await
         .map_err(|e| AppError::msg(format!("Limity: brak polaczenia ({e}).")))?;
-    if !resp.status().is_success() {
+    if !response.status().is_success() {
         return Err(AppError::msg(format!(
             "Limity: HTTP {} z api.anthropic.com.",
-            resp.status().as_u16()
+            response.status().as_u16()
         )));
     }
-    let windows = parse_usage(&resp.json::<Value>().await?);
+    let windows = parse_usage(&response.json::<Value>().await?);
     let _ = write_json(&cache_file, &json!({ "at": now(), "windows": windows }));
     Ok(windows)
 }
@@ -162,11 +164,11 @@ mod tests {
     fn plan_and_usage() {
         assert_eq!(plan_name("max", "default_claude_max_5x"), "Max 5x");
         assert_eq!(plan_name("pro", ""), "Pro");
-        let w = parse_usage(
+        let windows = parse_usage(
             &json!({"seven_day": {"utilization": 12.0}, "five_hour": {"utilization": 40.5, "resets_at": "x"}, "other": 1}),
         );
         assert_eq!(
-            w.iter().map(|x| x.key.as_str()).collect::<Vec<_>>(),
+            windows.iter().map(|x| x.key.as_str()).collect::<Vec<_>>(),
             ["five_hour", "seven_day"]
         );
     }

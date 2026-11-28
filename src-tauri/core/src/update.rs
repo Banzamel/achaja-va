@@ -12,6 +12,10 @@ use crate::state::{self, UPDATE_REQUEST};
 
 pub const LATEST: &str = "https://github.com/Banzamel/achaja-va/releases/latest/download/latest.json";
 pub const RELEASES: &str = "https://github.com/Banzamel/achaja-va/releases";
+/// The release notes are long; the session needs only their start.
+const MAX_NOTES_CHARS: usize = 2000;
+/// Points of the notes listed in the chat after an update.
+const MAX_POINTS: usize = 8;
 
 #[derive(Debug, Subcommand)]
 pub enum UpdateCmd {
@@ -23,12 +27,15 @@ pub enum UpdateCmd {
 
 /// "v0.14.2" -> [0, 14, 2]; suffixes (-dev, -rc1) are ignored.
 pub fn version_key(text: &str) -> Vec<u64> {
-    let t = text.trim().trim_start_matches('v');
-    let digits: String = t.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+    let trimmed = text.trim().trim_start_matches('v');
+    let digits: String = trimmed
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
     digits
         .split('.')
-        .filter(|p| !p.is_empty())
-        .filter_map(|p| p.parse().ok())
+        .filter(|part| !part.is_empty())
+        .filter_map(|part| part.parse().ok())
         .collect()
 }
 
@@ -66,16 +73,16 @@ pub fn whats_new(paths: &Paths, lang: &str) -> Option<(String, String)> {
     let notes = data["notes"].as_str().unwrap_or("");
     let title = notes
         .lines()
-        .find(|l| l.starts_with('#'))
-        .map(|l| l.trim_start_matches('#').trim().to_string())
+        .find(|line| line.starts_with('#'))
+        .map(|line| line.trim_start_matches('#').trim().to_string())
         .unwrap_or_else(|| format!("Achaja {}", crate::VERSION));
     let points: Vec<String> = notes
         .lines()
-        .filter_map(|l| l.trim_start().strip_prefix("- ").map(str::trim))
-        .map(|l| l.split("**").nth(1).unwrap_or(l).replace(['*', '`'], ""))
-        .take(8)
+        .filter_map(|line| line.trim_start().strip_prefix("- ").map(str::trim))
+        .map(|point| point.split("**").nth(1).unwrap_or(point).replace(['*', '`'], ""))
+        .take(MAX_POINTS)
         .collect();
-    let note = title + &points.iter().map(|p| format!("\n• {p}")).collect::<String>();
+    let note = title + &points.iter().map(|point| format!("\n• {point}")).collect::<String>();
     let spoken = if lang == "en" {
         format!(
             "I've updated to version {}. What's new is in the chat window.",
@@ -90,35 +97,36 @@ pub fn whats_new(paths: &Paths, lang: &str) -> Option<(String, String)> {
     Some((spoken, note))
 }
 
-pub fn run(paths: &Paths, cmd: UpdateCmd) -> Result<i32> {
+pub fn run(paths: &Paths, command: UpdateCmd) -> Result<i32> {
     let info = crate::runtime::block_on(latest());
     let available = info
         .as_ref()
         .ok()
-        .and_then(|v| v["version"].as_str().map(str::to_string))
-        .filter(|v| newer(v, crate::VERSION));
-    match cmd {
+        .and_then(|latest| latest["version"].as_str().map(str::to_string))
+        .filter(|version| newer(version, crate::VERSION));
+    match command {
         UpdateCmd::Check => {
-            let notes = info
+            let notes = info.as_ref().ok().and_then(|latest| {
+                latest["notes"]
+                    .as_str()
+                    .map(|notes| crate::text::truncate_chars(notes, MAX_NOTES_CHARS))
+            });
+            let offer = available
                 .as_ref()
-                .ok()
-                .and_then(|v| v["notes"].as_str().map(|n| crate::text::truncate_chars(n, 2000)));
-            let avail = available
-                .as_ref()
-                .map(|v| json!({"version": v, "page": RELEASES, "notes": notes}));
+                .map(|version| json!({"version": version, "page": RELEASES, "notes": notes}));
             println!(
                 "{}",
                 serde_json::to_string_pretty(
-                    &json!({"current": crate::VERSION, "available": avail, "self_update": true})
+                    &json!({"current": crate::VERSION, "available": offer, "self_update": true})
                 )?
             );
         }
         UpdateCmd::Install => match available {
             None => println!("Achaja {} jest aktualna.", crate::VERSION),
-            Some(v) => {
-                state::write(paths, UPDATE_REQUEST, &json!({"at": now(), "version": v}));
+            Some(version) => {
+                state::write(paths, UPDATE_REQUEST, &json!({"at": now(), "version": version}));
                 println!(
-                    "Okno Achai pobierze i zainstaluje wersje {v}, zamknie sie i uruchomi ponownie w nowej wersji."
+                    "Okno Achai pobierze i zainstaluje wersje {version}, zamknie sie i uruchomi ponownie w nowej wersji."
                 );
             }
         },

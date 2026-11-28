@@ -13,20 +13,20 @@ use crate::host::AppState;
 static READY: Mutex<Option<(Update, Vec<u8>)>> = Mutex::new(None);
 static BUSY: Mutex<bool> = Mutex::new(false);
 
-fn set(st: &AppState, f: impl FnOnce(&mut crate::host::state::UpdateView)) {
-    if let Ok(mut u) = st.update.lock() {
-        f(&mut u);
+fn set(app_state: &AppState, change: impl FnOnce(&mut crate::host::state::UpdateView)) {
+    if let Ok(mut view) = app_state.update.lock() {
+        change(&mut view);
     }
 }
 
 pub fn ready() -> bool {
-    READY.lock().map(|r| r.is_some()).unwrap_or(false)
+    READY.lock().map(|ready| ready.is_some()).unwrap_or(false)
 }
 
 /// Checks (and downloads when allowed); with `install` installs right after, restarting Achaja.
-pub fn check(app: AppHandle, st: Arc<AppState>, manual: bool, install: bool) {
+pub fn check(app: AppHandle, app_state: Arc<AppState>, manual: bool, install: bool) {
     if install && ready() {
-        return install_now(&app, &st, true);
+        return install_now(&app, &app_state, true);
     }
     {
         let Ok(mut busy) = BUSY.lock() else { return };
@@ -36,87 +36,96 @@ pub fn check(app: AppHandle, st: Arc<AppState>, manual: bool, install: bool) {
         *busy = true;
     }
     tauri::async_runtime::spawn(async move {
-        set(&st, |u| {
-            u.phase = "checking".into();
-            u.manual = manual;
+        set(&app_state, |view| {
+            view.phase = "checking".into();
+            view.manual = manual;
         });
-        let result = run(&app, &st, manual || install).await;
-        if let Err(e) = result {
-            st.log(&format!("Aktualizacja: {e}"));
-            set(&st, |u| {
-                u.phase = if manual { "error".into() } else { String::new() };
-                u.error = e;
+        let result = run(&app, &app_state, manual || install).await;
+        if let Err(error) = result {
+            app_state.log(&format!("Aktualizacja: {error}"));
+            set(&app_state, |view| {
+                view.phase = if manual { "error".into() } else { String::new() };
+                view.error = error;
             });
         }
-        if let Ok(mut b) = BUSY.lock() {
-            *b = false;
+        if let Ok(mut busy) = BUSY.lock() {
+            *busy = false;
         }
         if install && ready() {
-            install_now(&app, &st, true);
+            install_now(&app, &app_state, true);
         }
     });
 }
 
-async fn run(app: &AppHandle, st: &AppState, download: bool) -> Result<(), String> {
+async fn run(app: &AppHandle, app_state: &AppState, download: bool) -> Result<(), String> {
     if cfg!(debug_assertions) {
-        set(st, |u| u.phase = if u.manual { "latest".into() } else { String::new() });
+        set(app_state, |view| {
+            view.phase = if view.manual { "latest".into() } else { String::new() }
+        });
         return Ok(()); // development builds do not update themselves
     }
     let updater = app.updater().map_err(|e| e.to_string())?;
     let Some(update) = updater.check().await.map_err(|e| e.to_string())? else {
-        set(st, |u| u.phase = if u.manual { "latest".into() } else { String::new() });
+        set(app_state, |view| {
+            view.phase = if view.manual { "latest".into() } else { String::new() }
+        });
         return Ok(());
     };
     let version = update.version.clone();
-    achaja_core::update::save_notes(&st.paths, &version, update.body.as_deref().unwrap_or(""));
-    if !(download || st.cfg().bool_or("app.update_auto_download", true)) {
-        set(st, |u| {
-            u.phase = "available".into();
-            u.version = version;
+    achaja_core::update::save_notes(&app_state.paths, &version, update.body.as_deref().unwrap_or(""));
+    if !(download || app_state.config().bool_or("app.update_auto_download", true)) {
+        set(app_state, |view| {
+            view.phase = "available".into();
+            view.version = version;
         });
         return Ok(());
     }
-    let total = std::sync::atomic::AtomicU64::new(0);
-    let got = std::sync::atomic::AtomicU64::new(0);
-    let bytes = update
+    let bytes = fetch_installer(app_state, &update, &version).await?;
+    app_state.log(&format!("Pobrano nowa wersje {version}."));
+    if let Ok(mut ready) = READY.lock() {
+        *ready = Some((update, bytes));
+    }
+    set(app_state, |view| {
+        view.phase = "ready".into();
+        view.version = version;
+    });
+    Ok(())
+}
+
+/// Downloads the installer, showing the progress in the window.
+async fn fetch_installer(app_state: &AppState, update: &Update, version: &str) -> Result<Vec<u8>, String> {
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    let total = AtomicU64::new(0);
+    let received = AtomicU64::new(0);
+    update
         .download(
-            |chunk, len| {
-                use std::sync::atomic::Ordering::Relaxed;
-                if let Some(l) = len {
-                    total.store(l, Relaxed);
+            |chunk, length| {
+                if let Some(length) = length {
+                    total.store(length, Relaxed);
                 }
-                let done = got.fetch_add(chunk as u64, Relaxed) + chunk as u64;
-                let t = total.load(Relaxed).max(1);
-                set(st, |u| {
-                    u.phase = "downloading".into();
-                    u.version = version.clone();
-                    u.pct = (done * 100 / t) as u32;
+                let done = received.fetch_add(chunk as u64, Relaxed) + chunk as u64;
+                let expected = total.load(Relaxed).max(1);
+                set(app_state, |view| {
+                    view.phase = "downloading".into();
+                    view.version = version.to_string();
+                    view.pct = (done * 100 / expected) as u32;
                 });
             },
             || {},
         )
         .await
-        .map_err(|e| e.to_string())?;
-    st.log(&format!("Pobrano nowa wersje {version}."));
-    if let Ok(mut r) = READY.lock() {
-        *r = Some((update, bytes));
-    }
-    set(st, |u| {
-        u.phase = "ready".into();
-        u.version = version;
-    });
-    Ok(())
+        .map_err(|e| e.to_string())
 }
 
 /// Closes everything and runs the installer (it starts Achaja again when `restart`).
-pub fn install_now(app: &AppHandle, st: &AppState, restart: bool) {
-    let Some((update, bytes)) = READY.lock().ok().and_then(|mut r| r.take()) else {
+pub fn install_now(app: &AppHandle, app_state: &AppState, restart: bool) {
+    let Some((update, bytes)) = READY.lock().ok().and_then(|mut ready| ready.take()) else {
         return;
     };
-    crate::window::main_window::save_geometry(app, st);
-    crate::host::shutdown::stop_everything(st);
+    crate::window::main_window::save_geometry(app, app_state);
+    crate::host::shutdown::stop_everything(app_state);
     let update = update.restart_after_install(restart);
-    if let Err(e) = update.install(bytes) {
-        st.log(&format!("Instalacja aktualizacji: {e}"));
+    if let Err(error) = update.install(bytes) {
+        app_state.log(&format!("Instalacja aktualizacji: {error}"));
     }
 }

@@ -7,10 +7,10 @@ import type { ServiceRegistry } from '../shared/hooks/services.tsx';
 import { I18nService } from '../shared/i18n/I18nService.ts';
 import { ThemeService } from '../shared/lib/ThemeService.ts';
 
-function applyInfo(r: ServiceRegistry, info: AppInfo) {
-  const i18n = r.get(I18nService);
+function applyInfo(registry: ServiceRegistry, info: AppInfo) {
+  const i18n = registry.get(I18nService);
   i18n.setLanguage(info.language);
-  r.get(ThemeService).setPreference(info.theme);
+  registry.get(ThemeService).setPreference(info.theme);
   const t = i18n.t;
   void commands.trayTexts({
     show: t('tray.show'),
@@ -22,24 +22,24 @@ function applyInfo(r: ServiceRegistry, info: AppInfo) {
   });
 }
 
-export async function startApp(r: ServiceRegistry) {
+export async function startApp(registry: ServiceRegistry) {
   if (!insideTauri()) {
-    r.get(ThemeService).setPreference('auto');
+    registry.get(ThemeService).setPreference('auto');
     return;
   }
   // read once: it carries the one-time "start on Settings" flag
   const info = await commands.appInfo();
-  applyInfo(r, info);
-  await r.get(AssistantService).start(info);
-  void r.get(LookService).start();
+  applyInfo(registry, info);
+  await registry.get(AssistantService).start(info);
+  void registry.get(LookService).start();
 }
 
 // After Settings are saved: the window follows the new language and theme at once.
-export async function applyConfig(r: ServiceRegistry) {
+export async function applyConfig(registry: ServiceRegistry) {
   const info = await commands.appInfo();
-  applyInfo(r, info);
-  r.get(AssistantService).store.set({ info });
-  void r.get(LookService).refresh();
+  applyInfo(registry, info);
+  registry.get(AssistantService).store.set({ info });
+  void registry.get(LookService).refresh();
 }
 
 // The main window stays hidden when started with --minimized (it is shown from the tray).

@@ -12,15 +12,15 @@ fn morning(paths: &Paths) -> Option<(f64, String)> {
     let at = crate::plan::jobs::last_report_mtime(paths, item.id);
     let today = chrono::Local::now().date_naive();
     let ran = chrono::Local.timestamp_opt(at as i64, 0).single()?.date_naive();
-    (ran == today).then(|| crate::plan::jobs::last_report(paths, item.id).map(|r| (at, r)))?
+    (ran == today).then(|| crate::plan::jobs::last_report(paths, item.id).map(|report| (at, report)))?
 }
 
 pub fn text(paths: &Paths) -> String {
     let start_of_day = chrono::Local::now()
         .date_naive()
         .and_hms_opt(0, 0, 0)
-        .and_then(|d| chrono::Local.from_local_datetime(&d).single())
-        .map_or(0.0, |d| d.timestamp() as f64);
+        .and_then(|midnight| chrono::Local.from_local_datetime(&midnight).single())
+        .map_or(0.0, |midnight| midnight.timestamp() as f64);
     let mut out = String::new();
     let since = match morning(paths) {
         Some((at, report)) => {
@@ -36,24 +36,24 @@ pub fn text(paths: &Paths) -> String {
             start_of_day
         }
     };
-    let st = super::check::state(paths);
-    let recent: Vec<_> = st["recent"]
+    let state = super::check::state(paths);
+    let recent: Vec<_> = state["recent"]
         .as_array()
         .cloned()
         .unwrap_or_default()
         .into_iter()
-        .filter(|a| a["at"].as_f64().unwrap_or(0.0) >= since)
+        .filter(|alert| alert["at"].as_f64().unwrap_or(0.0) >= since)
         .collect();
     if recent.is_empty() {
         out += "Od tego czasu brak nowosci z Jiry i Slacka.\n";
     } else {
         out += "Nowosci od tego czasu:\n";
-        for a in &recent {
-            let when = crate::plan::schedule::from_ts(a["at"].as_f64().unwrap_or(0.0)).format("%H:%M");
+        for alert in &recent {
+            let when = crate::plan::schedule::from_ts(alert["at"].as_f64().unwrap_or(0.0)).format("%H:%M");
             out += &format!(
                 "- {when} {} | {}\n",
-                a["title"].as_str().unwrap_or(""),
-                a["text"].as_str().unwrap_or("")
+                alert["title"].as_str().unwrap_or(""),
+                alert["text"].as_str().unwrap_or("")
             );
         }
     }
@@ -73,9 +73,9 @@ mod tests {
     #[test]
     fn without_a_review_starts_from_midnight() {
         let dir = tempfile::tempdir().unwrap();
-        let p = Paths::at(dir.path(), dir.path());
-        let t = text(&p);
-        assert!(t.contains("nie bylo jeszcze porannego przegladu"));
-        assert!(t.contains("00:00"));
+        let paths = Paths::at(dir.path(), dir.path());
+        let report = text(&paths);
+        assert!(report.contains("nie bylo jeszcze porannego przegladu"));
+        assert!(report.contains("00:00"));
     }
 }

@@ -36,9 +36,9 @@ pub struct Inventory {
 pub fn prefix_of(name: &str) -> String {
     let safe: String = name
         .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
-                c
+        .map(|letter| {
+            if letter.is_ascii_alphanumeric() || letter == '_' || letter == '-' {
+                letter
             } else {
                 '_'
             }
@@ -48,17 +48,17 @@ pub fn prefix_of(name: &str) -> String {
 }
 
 /// The servers of one init event.
-pub fn from_init(ev: &Value) -> Vec<Server> {
-    let tools: Vec<&str> = ev["tools"]
+pub fn from_init(event: &Value) -> Vec<Server> {
+    let tools: Vec<&str> = event["tools"]
         .as_array()
         .map(|a| a.iter().filter_map(Value::as_str).collect())
         .unwrap_or_default();
-    ev["mcp_servers"]
+    event["mcp_servers"]
         .as_array()
         .map(|list| {
             list.iter()
-                .filter_map(|s| {
-                    let name = s["name"].as_str()?.to_string();
+                .filter_map(|server| {
+                    let name = server["name"].as_str()?.to_string();
                     let prefix = prefix_of(&name);
                     let own = tools
                         .iter()
@@ -69,7 +69,7 @@ pub fn from_init(ev: &Value) -> Vec<Server> {
                     let claude_ai = name.starts_with("claude.ai ");
                     Some(Server {
                         name,
-                        status: s["status"].as_str().unwrap_or("").to_string(),
+                        status: server["status"].as_str().unwrap_or("").to_string(),
                         prefix,
                         tools: own,
                         known,
@@ -101,8 +101,8 @@ impl Inventory {
     pub fn statuses(&self) -> super::Statuses {
         let mut out = super::Statuses::new();
         for key in self.servers.iter().filter_map(|s| s.known.as_deref()) {
-            if let Some(st) = self.status(key) {
-                out.insert(key.to_string(), st.to_string());
+            if let Some(status) = self.status(key) {
+                out.insert(key.to_string(), status.to_string());
             }
         }
         out
@@ -122,9 +122,9 @@ pub fn save(paths: &Paths, servers: Vec<Server>) -> Inventory {
     if servers.is_empty() {
         return load(paths);
     }
-    let inv = Inventory { at: now(), servers };
-    let _ = write_json(&file(paths), &inv);
-    inv
+    let inventory = Inventory { at: now(), servers };
+    let _ = write_json(&file(paths), &inventory);
+    inventory
 }
 
 #[cfg(test)]
@@ -134,20 +134,20 @@ mod tests {
 
     #[test]
     fn servers_tools_and_known_keys() {
-        let ev = json!({"mcp_servers": [
+        let event = json!({"mcp_servers": [
             {"name": "claude.ai Atlassian Rovo", "status": "needs-auth"},
             {"name": "claude.ai Atlassian MCP", "status": "connected"},
             {"name": "home-assistant", "status": "failed"}],
             "tools": ["Bash", "mcp__claude_ai_Atlassian_MCP__getJiraIssue", "mcp__claude_ai_Atlassian_MCP__searchConfluence"]});
-        let inv = Inventory {
+        let inventory = Inventory {
             at: 1.0,
-            servers: from_init(&ev),
+            servers: from_init(&event),
         };
-        assert_eq!(inv.servers.len(), 3);
-        assert_eq!(inv.servers[1].tools, vec!["getJiraIssue", "searchConfluence"]);
-        assert!(inv.servers[1].claude_ai && !inv.servers[2].claude_ai);
-        assert_eq!(inv.status("atlassian"), Some("connected"));
-        assert_eq!(inv.status("slack"), None);
+        assert_eq!(inventory.servers.len(), 3);
+        assert_eq!(inventory.servers[1].tools, vec!["getJiraIssue", "searchConfluence"]);
+        assert!(inventory.servers[1].claude_ai && !inventory.servers[2].claude_ai);
+        assert_eq!(inventory.status("atlassian"), Some("connected"));
+        assert_eq!(inventory.status("slack"), None);
         assert_eq!(
             prefix_of("claude.ai Google Calendar"),
             "mcp__claude_ai_Google_Calendar__"

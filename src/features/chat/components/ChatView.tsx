@@ -6,17 +6,20 @@ import type { Message } from '../../../core/assistant/types.ts';
 import { Bubble } from './Bubble.tsx';
 import { ChatInput } from './ChatInput.tsx';
 
+// How close to the bottom still counts as "at the end", so a few pixels off do not stop the follow.
+const END_SLACK_PX = 24;
+
 export function ChatView({ messages, onSend }: { messages: Message[]; onSend: (text: string) => void }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
   useEffect(() => {
-    const el = box.current;
-    if (el && atEnd.current) el.scrollTop = el.scrollHeight;
+    const list = box.current;
+    if (list && atEnd.current) list.scrollTop = list.scrollHeight;
   }, [messages]);
   const onScroll = () => {
-    const el = box.current;
-    if (el) atEnd.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 24;
+    const list = box.current;
+    if (list) atEnd.current = list.scrollTop + list.clientHeight >= list.scrollHeight - END_SLACK_PX;
   };
   return (
     <div className="tab-page chat">
@@ -27,7 +30,7 @@ export function ChatView({ messages, onSend }: { messages: Message[]; onSend: (t
             <div>{t('chat.empty')}</div>
           </div>
         ) : (
-          messages.map((m, i) => <Bubble key={i} m={m} />)
+          messages.map((message, i) => <Bubble key={i} message={message} />)
         )}
       </div>
       <ChatInput onSend={onSend} />

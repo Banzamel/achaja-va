@@ -9,47 +9,57 @@ import { Icon, type IconName } from '../../../shared/ui/Icon.tsx';
 import { AssistantService } from '../../assistant/index.ts';
 import { LookService } from '../../look/index.ts';
 
+// Spoken commands have no icon of their own, so they take these in turn.
 const SAY_ICONS: IconName[] = ['agents', 'sun', 'tasks', 'chat', 'mail', 'calendar', 'plan', 'claude'];
+
+// One icon per tile; `paused` swaps the pause tile's icon for the mic (it resumes).
+function tileIcons(actions: QuickAction[], paused: boolean): IconName[] {
+  let said = 0;
+  return actions.map((action) => {
+    if (action.kind === 'pause') return paused ? 'mic' : 'pause';
+    if (action.kind === 'busy') return 'mute';
+    if (action.kind === 'console') return 'terminal';
+    return SAY_ICONS[said++ % SAY_ICONS.length];
+  });
+}
 
 export function QuickTiles() {
   const t = useT();
-  const svc = useService(AssistantService);
-  const { tick } = useStore(svc.store);
+  const service = useService(AssistantService);
+  const { tick } = useStore(service.store);
   const { look } = useStore(useService(LookService).store);
   const actions = look?.quick_actions ?? [];
-  const run = (a: QuickAction) => {
-    if (a.kind === 'pause') return svc.togglePause();
-    if (a.kind === 'busy') return svc.toggleBusy();
-    if (a.kind === 'console') return void commands.toggleConsole();
-    const req = quickRequest(a);
-    if (req) svc.request(req);
+  const paused = !!tick?.paused;
+  const busy = tick?.busy?.[0] ?? false;
+  const icons = tileIcons(actions, paused);
+
+  const run = (action: QuickAction) => {
+    if (action.kind === 'pause') return service.togglePause();
+    if (action.kind === 'busy') return service.toggleBusy();
+    if (action.kind === 'console') return void commands.toggleConsole();
+    const request = quickRequest(action);
+    if (request) service.request(request);
   };
-  let said = 0;
+
+  const labelOf = (action: QuickAction): string => {
+    if (action.kind === 'pause' && paused) return t('btn.resume');
+    if (action.kind === 'busy' && busy) return t('busy.off');
+    return action.label;
+  };
+
   return (
     <div className="quick">
-      {actions.map((a, i) => {
-        const busy = tick?.busy?.[0] ?? false;
-        const icon: IconName =
-          a.kind === 'pause'
-            ? tick?.paused
-              ? 'mic'
-              : 'pause'
-            : a.kind === 'busy'
-              ? 'mute'
-              : a.kind === 'console'
-                ? 'terminal'
-                : SAY_ICONS[said++ % SAY_ICONS.length];
-        const label =
-          a.kind === 'pause' && tick?.paused ? t('btn.resume') : a.kind === 'busy' && busy ? t('busy.off') : a.label;
+      {actions.map((action, i) => {
+        const label = labelOf(action);
         return (
           <button
             type="button"
             key={i}
             className="quick-tile glass"
-            onClick={() => run(a)}
-            title={a.kind === 'say' ? a.text : label}
+            onClick={() => run(action)}
+            title={action.kind === 'say' ? action.text : label}
           >
-            <Icon name={icon} size={22} />
+            <Icon name={icons[i]} size={22} />
             <span>{label}</span>
           </button>
         );

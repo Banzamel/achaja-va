@@ -23,12 +23,15 @@ pub const TURN: &str = "turn.json"; // {at}: when the current voice command was 
 const PENDING: &str = "turn_done.json"; // the answered command, waiting to be counted
 const CURSOR: &str = "tokens_cursor.json"; // {path, offset}: how far the transcript was read
 const WAIT: Duration = Duration::from_secs(30);
+const POLL: Duration = Duration::from_millis(300);
+/// A turn without its start (the hook missed it) counts only the last ten minutes.
+const FALLBACK_SECONDS: f64 = 600.0;
 
 fn timestamp(line: &Value) -> f64 {
     line["timestamp"]
         .as_str()
-        .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
-        .map(|t| t.timestamp_millis() as f64 / 1000.0)
+        .and_then(|text| chrono::DateTime::parse_from_rfc3339(text).ok())
+        .map(|time| time.timestamp_millis() as f64 / 1000.0)
         .unwrap_or(0.0)
 }
 
@@ -36,26 +39,27 @@ fn timestamp(line: &Value) -> f64 {
 pub fn parse(text: &str, since: f64) -> BTreeMap<String, Tokens> {
     let mut by_id: BTreeMap<String, (String, Tokens)> = BTreeMap::new();
     for (i, line) in text.lines().enumerate() {
-        let Ok(v) = serde_json::from_str::<Value>(line) else {
+        let Ok(record) = serde_json::from_str::<Value>(line) else {
             continue;
         };
-        let msg = &v["message"];
-        if v["type"] != "assistant" || !msg["usage"].is_object() || timestamp(&v) < since {
+        let message = &record["message"];
+        let counted = record["type"] == "assistant" && message["usage"].is_object() && timestamp(&record) >= since;
+        if !counted {
             continue;
         }
-        let model = msg["model"].as_str().unwrap_or("unknown");
+        let model = message["model"].as_str().unwrap_or("unknown");
         if model.starts_with('<') {
             continue; // "<synthetic>": a message Claude Code made up locally, no model call
         }
-        let id = msg["id"]
+        let id = message["id"]
             .as_str()
             .map(str::to_string)
             .unwrap_or_else(|| format!("line{i}"));
-        by_id.insert(id, (model.to_string(), Tokens::from_usage(&msg["usage"])));
+        by_id.insert(id, (model.to_string(), Tokens::from_usage(&message["usage"])));
     }
     let mut out: BTreeMap<String, Tokens> = BTreeMap::new();
-    for (model, t) in by_id.into_values() {
-        out.entry(model).or_default().add(&t);
+    for (model, tokens) in by_id.into_values() {
+        out.entry(model).or_default().add(&tokens);
     }
     out
 }
@@ -66,11 +70,12 @@ pub fn turn_end(text: &str, since: f64) -> Option<(usize, u64)> {
     let mut end = 0;
     for line in text.split_inclusive('\n') {
         end += line.len();
-        let Ok(v) = serde_json::from_str::<Value>(line.trim()) else {
+        let Ok(record) = serde_json::from_str::<Value>(line.trim()) else {
             continue;
         };
-        if v["type"] == "system" && v["subtype"] == "turn_duration" && timestamp(&v) >= since {
-            return Some((end, v["durationMs"].as_u64().unwrap_or(0)));
+        let closing = record["type"] == "system" && record["subtype"] == "turn_duration";
+        if closing && timestamp(&record) >= since {
+            return Some((end, record["durationMs"].as_u64().unwrap_or(0)));
         }
     }
     None
@@ -78,24 +83,31 @@ pub fn turn_end(text: &str, since: f64) -> Option<(usize, u64)> {
 
 /// The complete lines from `offset` on, and the offset they start at.
 fn read_from(path: &Path, offset: u64) -> Option<(String, u64)> {
-    let mut f = std::fs::File::open(path).ok()?;
-    let len = f.metadata().ok()?.len();
+    let mut file = std::fs::File::open(path).ok()?;
+    let len = file.metadata().ok()?.len();
     let start = if offset > len { 0 } else { offset };
-    f.seek(SeekFrom::Start(start)).ok()?;
-    let mut buf = Vec::new();
-    f.read_to_end(&mut buf).ok()?;
-    let end = buf.iter().rposition(|b| *b == b'\n').map(|i| i + 1).unwrap_or(0);
-    Some((String::from_utf8_lossy(&buf[..end]).into_owned(), start))
+    file.seek(SeekFrom::Start(start)).ok()?;
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes).ok()?;
+    let end = bytes
+        .iter()
+        .rposition(|byte| *byte == b'\n')
+        .map(|i| i + 1)
+        .unwrap_or(0);
+    Some((String::from_utf8_lossy(&bytes[..end]).into_owned(), start))
 }
 
 /// Stop hook of the Achaja session: notes the answered command and starts the counting process.
 pub fn schedule(paths: &Paths, data: &Value, effort: &str, ok: bool) {
-    let Some(path) = data["transcript_path"].as_str().filter(|p| !p.is_empty()) else {
+    let Some(path) = data["transcript_path"].as_str().filter(|path| !path.is_empty()) else {
         return;
     };
     let started = state::at(paths, TURN);
-    // a turn without its start (the hook missed it) counts only the last ten minutes
-    let since = if started > 0.0 { started - 1.0 } else { now() - 600.0 };
+    let since = if started > 0.0 {
+        started - 1.0
+    } else {
+        now() - FALLBACK_SECONDS
+    };
     let ms = if started > 0.0 {
         ((now() - started) * 1000.0) as u64
     } else {
@@ -111,32 +123,38 @@ pub fn schedule(paths: &Paths, data: &Value, effort: &str, ok: bool) {
     let _ = crate::process::spawn_self(&["hook", "tokens"], &paths.data);
 }
 
+/// The transcript from `offset` on once the turn is closed in it (or WAIT passed): the text, where
+/// it starts in the file, where the turn ends in it and the turn's duration (0 when not closed).
+fn wait_for_turn(path: &str, offset: u64, since: f64) -> Option<(String, u64, usize, u64)> {
+    let deadline = Instant::now() + WAIT;
+    loop {
+        let (text, start) = read_from(Path::new(path), offset)?;
+        if let Some((end, ms)) = turn_end(&text, since) {
+            return Some((text, start, end, ms));
+        }
+        if Instant::now() >= deadline {
+            let end = text.len(); // not closed in time: count what is there
+            return Some((text, start, end, 0));
+        }
+        std::thread::sleep(POLL);
+    }
+}
+
 /// `Achaja.exe hook tokens`: waits for the turn to be in the transcript, then one ledger line.
 pub fn record_pending(paths: &Paths) {
-    let p = state::read(paths, PENDING);
-    let Some(path) = p["path"].as_str().map(str::to_string) else {
+    let pending = state::read(paths, PENDING);
+    let Some(path) = pending["path"].as_str().map(str::to_string) else {
         return;
     };
-    let since = num(&p, "since");
+    let since = num(&pending, "since");
     let cursor = state::read(paths, CURSOR);
     let offset = if cursor["path"].as_str() == Some(path.as_str()) {
         num(&cursor, "offset") as u64
     } else {
         0
     };
-    let deadline = Instant::now() + WAIT;
-    let (text, start, end, ms) = loop {
-        let Some((text, start)) = read_from(Path::new(&path), offset) else {
-            return;
-        };
-        if let Some((end, ms)) = turn_end(&text, since) {
-            break (text, start, end, ms);
-        }
-        if Instant::now() >= deadline {
-            let end = text.len(); // not closed in time: count what is there
-            break (text, start, end, 0);
-        }
-        std::thread::sleep(Duration::from_millis(300));
+    let Some((text, start, end, ms)) = wait_for_turn(&path, offset, since) else {
+        return;
     };
     state::write(paths, CURSOR, &json!({ "path": path, "offset": start + end as u64 }));
     state::clear(paths, PENDING);
@@ -144,10 +162,10 @@ pub fn record_pending(paths: &Paths) {
     if models.is_empty() {
         return;
     }
-    let ms = if ms > 0 { ms } else { num(&p, "ms") as u64 };
+    let ms = if ms > 0 { ms } else { num(&pending, "ms") as u64 };
     let (session, effort) = (
-        p["session"].as_str().unwrap_or("").to_string(),
-        p["effort"].as_str().unwrap_or("").to_string(),
+        pending["session"].as_str().unwrap_or("").to_string(),
+        pending["effort"].as_str().unwrap_or("").to_string(),
     );
     ledger::append(
         paths,
@@ -158,7 +176,7 @@ pub fn record_pending(paths: &Paths) {
             models,
             ms,
             turns: 1,
-            ok: p["ok"].as_bool().unwrap_or(true),
+            ok: pending["ok"].as_bool().unwrap_or(true),
             effort,
             ..Default::default()
         },

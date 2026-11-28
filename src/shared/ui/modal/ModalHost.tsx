@@ -6,29 +6,29 @@ import { ModalService } from './ModalService.ts';
 
 export function ModalHost() {
   const modal = useService(ModalService);
-  const s = useStore(modal.store);
+  const state = useStore(modal.store);
   useEffect(() => {
-    if (!s.open) return undefined;
+    if (!state.open) return undefined;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') modal.answer(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [s.open, modal]);
-  if (!s.open) return null;
+  }, [state.open, modal]);
+  if (!state.open) return null;
   return (
     <div className="modal-backdrop">
       <div className="modal card" role="dialog">
-        <p className="modal-text">{s.text}</p>
+        <p className="modal-text">{state.text}</p>
         <div className="modal-buttons">
-          {s.buttons.map((b) => (
+          {state.buttons.map((button) => (
             <Button
-              key={b.label}
-              variant={b.accent ? 'accent' : 'normal'}
-              onClick={() => modal.answer(b.value)}
-              autoFocus={b.accent}
+              key={button.label}
+              variant={button.accent ? 'accent' : 'normal'}
+              onClick={() => modal.answer(button.value)}
+              autoFocus={button.accent}
             >
-              {b.label}
+              {button.label}
             </Button>
           ))}
         </div>

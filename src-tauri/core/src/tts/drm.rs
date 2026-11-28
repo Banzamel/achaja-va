@@ -5,7 +5,12 @@
 use super::drm_sha;
 
 pub const TRUSTED_CLIENT_TOKEN: &str = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
+/// Seconds from 1601 (Windows file time) to 1970.
 const WIN_EPOCH: u64 = 11_644_473_600;
+/// The token changes every 5 minutes.
+const TOKEN_PERIOD: u64 = 300;
+/// Windows file time counts 100 ns ticks.
+const TICKS_PER_SECOND: u128 = 10_000_000;
 
 const CS64: [(u32, u32); 14] = [
     (0xE82E91B1, 0xB32700D0),
@@ -39,7 +44,7 @@ fn words_le_even(data: &[u8]) -> Vec<u32> {
     }
     let mut words: Vec<u32> = padded
         .chunks(4)
-        .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .map(|chunk| u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
         .collect();
     if words.len() % 2 == 1 {
         words.push(0);
@@ -54,9 +59,9 @@ fn cs64(data: &[u8], digest: &[u8; 32]) -> (u32, u32) {
     let mut terms: Vec<u32> = CS64
         .iter()
         .enumerate()
-        .map(|(i, (c, _))| c.wrapping_mul(factors[i % 2]))
+        .map(|(i, (term, _))| term.wrapping_mul(factors[i % 2]))
         .collect();
-    let mut offsets: Vec<u32> = CS64.iter().map(|(_, o)| *o).collect();
+    let mut offsets: Vec<u32> = CS64.iter().map(|(_, offset)| *offset).collect();
     let mut input = vec![0u8];
     input.extend_from_slice(data);
     for (i, word) in words_le_even(&input).into_iter().enumerate() {
@@ -79,14 +84,14 @@ fn cs64(data: &[u8], digest: &[u8; 32]) -> (u32, u32) {
         swap_last = rol16(q).wrapping_mul(0x35BD1EC9).wrapping_add(q);
         swap_acc = swap_acc.wrapping_add(swap_last);
         state = state.wrapping_mul(key_a).wrapping_add(x);
-        for m in [0xCF98B111u32, 0x87085B9F, 0x12CEB96D, 0x257E1D83] {
-            state = rol16(state).wrapping_mul(m);
+        for multiplier in [0xCF98B111u32, 0x87085B9F, 0x12CEB96D, 0x257E1D83] {
+            state = rol16(state).wrapping_mul(multiplier);
         }
         acc = acc.wrapping_add(state);
-        let mut t = state.wrapping_mul(key_b).wrapping_add(y);
-        t = rol16(t).wrapping_mul(0xA27416F5);
-        t = rol16(t).wrapping_mul(0xD38396FF);
-        state = rol16(rol16(t).wrapping_mul(0x7C932B89)).wrapping_mul(0xBFA49F69);
+        let mut mixed = state.wrapping_mul(key_b).wrapping_add(y);
+        mixed = rol16(mixed).wrapping_mul(0xA27416F5);
+        mixed = rol16(mixed).wrapping_mul(0xD38396FF);
+        state = rol16(rol16(mixed).wrapping_mul(0x7C932B89)).wrapping_mul(0xBFA49F69);
         acc = acc.wrapping_add(state);
     }
     (swap_last ^ state, swap_acc ^ acc)
@@ -94,15 +99,15 @@ fn cs64(data: &[u8], digest: &[u8; 32]) -> (u32, u32) {
 
 /// The token for a Unix time (seconds).
 pub fn sec_ms_gec(unix_seconds: f64) -> String {
-    let secs = unix_seconds.max(0.0).floor() as u64 + WIN_EPOCH;
-    let ticks = u128::from(secs - secs % 300) * 10_000_000;
+    let seconds = unix_seconds.max(0.0).floor() as u64 + WIN_EPOCH;
+    let ticks = u128::from(seconds - seconds % TOKEN_PERIOD) * TICKS_PER_SECOND;
     let data = format!("{ticks}{TRUSTED_CLIENT_TOKEN}");
     let digest = drm_sha::digest(data.as_bytes());
-    let (lo, hi) = cs64(data.as_bytes(), &digest);
-    let mut cs = Vec::with_capacity(8);
-    cs.extend_from_slice(&lo.to_le_bytes());
-    cs.extend_from_slice(&hi.to_le_bytes());
-    format!("{}-{}", hex::encode_upper(cs), hex::encode_upper(digest))
+    let (low, high) = cs64(data.as_bytes(), &digest);
+    let mut checksum = Vec::with_capacity(8);
+    checksum.extend_from_slice(&low.to_le_bytes());
+    checksum.extend_from_slice(&high.to_le_bytes());
+    format!("{}-{}", hex::encode_upper(checksum), hex::encode_upper(digest))
 }
 
 #[cfg(test)]
@@ -128,9 +133,9 @@ mod tests {
 
     #[test]
     fn digest_matches_edge_tts() {
-        let d = drm_sha::digest(b"13377734400000000006A5AA1D4EAFF4E9FB37E23D68491D6F4");
+        let digest = drm_sha::digest(b"13377734400000000006A5AA1D4EAFF4E9FB37E23D68491D6F4");
         assert_eq!(
-            hex::encode(d),
+            hex::encode(digest),
             "d3fbbaddad1e147e5bc331e869144e7ed4588eb1bec11c04e3f87ed078efbf17"
         );
     }

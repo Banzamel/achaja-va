@@ -53,8 +53,8 @@ export class ClaudeService {
     }
     this.store.set({ stats: await commands.claudeStats().catch(() => this.store.get().stats) });
     if (!usageOnly || !this.store.get().projects.length) {
-      const p = await commands.claudeProjects().catch(() => ({ projects: [], total: 0 }));
-      this.store.set({ projects: p.projects, total: p.total, sessions: {}, open: [], selected: [] });
+      const found = await commands.claudeProjects().catch(() => ({ projects: [], total: 0 }));
+      this.store.set({ projects: found.projects, total: found.total, sessions: {}, open: [], selected: [] });
     }
     this.store.set({ busy: false, loadedAt: Date.now() });
   }
@@ -67,26 +67,30 @@ export class ClaudeService {
     }
     this.store.set({ open: [...open, id] });
     const list = await commands.claudeSessions(id).catch(() => []);
-    this.store.set((s) => ({ sessions: { ...s.sessions, [id]: list } }));
+    this.store.set((state) => ({ sessions: { ...state.sessions, [id]: list } }));
   }
 
   select(key: string, add: boolean) {
-    const sel = this.store.get().selected;
-    if (!add) this.store.set({ selected: [key] });
-    else this.store.set({ selected: sel.includes(key) ? sel.filter((x) => x !== key) : [...sel, key] });
+    const selected = this.store.get().selected;
+    if (!add) {
+      this.store.set({ selected: [key] });
+      return;
+    }
+    const toggled = selected.includes(key) ? selected.filter((x) => x !== key) : [...selected, key];
+    this.store.set({ selected: toggled });
   }
 
   // Selected projects, and sessions not inside a selected project.
   targets(): { projects: string[]; sessions: [string, string][] } {
-    const sel = this.store.get().selected;
-    const projects = sel.filter((s) => s.startsWith('p:')).map((s) => s.slice(2));
-    const sessions = sel
-      .filter((s) => s.startsWith('s:'))
-      .map((s) => {
-        const [, p, id] = s.split(':');
-        return [p, id] as [string, string];
+    const selected = this.store.get().selected;
+    const projects = selected.filter((key) => key.startsWith('p:')).map((key) => key.slice(2));
+    const sessions = selected
+      .filter((key) => key.startsWith('s:'))
+      .map((key) => {
+        const [, project, id] = key.split(':');
+        return [project, id] as [string, string];
       })
-      .filter(([p]) => !projects.includes(p));
+      .filter(([project]) => !projects.includes(project));
     return { projects, sessions };
   }
 

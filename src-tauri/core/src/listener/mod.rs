@@ -4,6 +4,7 @@
 //! needs focus. It runs in a thread of the window and talks to it through the Bridge.
 
 mod control;
+mod dictation;
 mod replies;
 mod run;
 mod session;
@@ -60,55 +61,55 @@ impl Bridge {
     }
 
     /// A log line with the time, to the window's Log tab.
-    pub fn log(&self, msg: &str) {
-        (self.sink)(format!("{} {msg}", chrono::Local::now().format("%H:%M:%S")));
+    pub fn log(&self, line: &str) {
+        (self.sink)(format!("{} {line}", chrono::Local::now().format("%H:%M:%S")));
     }
 
     pub fn sender(&self) -> Sink {
         self.sink.clone()
     }
 
-    pub fn request(&self, r: Request) {
-        if let Ok(mut q) = self.requests.lock() {
-            q.push_back(r);
+    pub fn request(&self, request: Request) {
+        if let Ok(mut queue) = self.requests.lock() {
+            queue.push_back(request);
         }
     }
 
     fn take_requests(&self) -> Vec<Request> {
         self.requests
             .lock()
-            .map(|mut q| q.drain(..).collect())
+            .map(|mut queue| queue.drain(..).collect())
             .unwrap_or_default()
     }
 
-    pub fn set_state(&self, s: &str) {
-        if let Ok(mut st) = self.state.lock() {
-            *st = s.to_string();
+    pub fn set_state(&self, value: &str) {
+        if let Ok(mut state) = self.state.lock() {
+            *state = value.to_string();
         }
     }
 
     pub fn state(&self) -> String {
-        self.state.lock().map(|s| s.clone()).unwrap_or_default()
+        self.state.lock().map(|state| state.clone()).unwrap_or_default()
     }
 
     pub fn set_heard(&self, text: &str) {
-        if let Ok(mut h) = self.heard.lock() {
-            *h = text.to_string();
+        if let Ok(mut heard) = self.heard.lock() {
+            *heard = text.to_string();
         }
     }
 
     pub fn heard(&self) -> String {
-        self.heard.lock().map(|s| s.clone()).unwrap_or_default()
+        self.heard.lock().map(|heard| heard.clone()).unwrap_or_default()
     }
 
-    pub fn set_problem(&self, p: &str) {
-        if let Ok(mut x) = self.problem.lock() {
-            *x = Some(p.to_string());
+    pub fn set_problem(&self, problem: &str) {
+        if let Ok(mut slot) = self.problem.lock() {
+            *slot = Some(problem.to_string());
         }
     }
 
     pub fn take_problem(&self) -> Option<String> {
-        self.problem.lock().ok().and_then(|mut p| p.take())
+        self.problem.lock().ok().and_then(|mut slot| slot.take())
     }
 
     pub fn stopped(&self) -> bool {

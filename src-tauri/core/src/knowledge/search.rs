@@ -4,6 +4,16 @@
 
 use super::store::Note;
 
+/// Shorter words say too little to match on.
+const MIN_WORD: usize = 3;
+/// Words this long or longer match by their first STEM letters (Polish endings differ).
+const MIN_STEMMED: usize = 4;
+const STEM: usize = 5;
+/// A hit in the title counts most, then in the keywords, then in the summary.
+const TITLE_WEIGHT: u32 = 3;
+const KEYWORD_WEIGHT: u32 = 2;
+const SUMMARY_WEIGHT: u32 = 1;
+
 const STOP: &[&str] = &[
     "jak",
     "jaka",
@@ -34,7 +44,7 @@ const STOP: &[&str] = &[
 pub fn fold(text: &str) -> String {
     text.to_lowercase()
         .chars()
-        .map(|c| match c {
+        .map(|letter| match letter {
             'ą' => 'a',
             'ć' => 'c',
             'ę' => 'e',
@@ -43,7 +53,7 @@ pub fn fold(text: &str) -> String {
             'ó' => 'o',
             'ś' => 's',
             'ź' | 'ż' => 'z',
-            c if c.is_alphanumeric() => c,
+            other if other.is_alphanumeric() => other,
             _ => ' ',
         })
         .collect()
@@ -52,7 +62,7 @@ pub fn fold(text: &str) -> String {
 pub fn words(text: &str) -> Vec<String> {
     let mut out: Vec<String> = fold(text)
         .split_whitespace()
-        .filter(|w| w.chars().count() >= 3 && !STOP.contains(w))
+        .filter(|word| word.chars().count() >= MIN_WORD && !STOP.contains(word))
         .map(str::to_string)
         .collect();
     out.dedup();
@@ -60,9 +70,10 @@ pub fn words(text: &str) -> Vec<String> {
 }
 
 /// A word matches another when one starts with the other (Polish endings: "wdrożenia" ~ "wdrożeń").
-fn near(a: &str, b: &str) -> bool {
-    let stem = |w: &str| w.chars().take(5).collect::<String>();
-    a == b || (a.chars().count() >= 4 && b.chars().count() >= 4 && stem(a) == stem(b))
+fn near(word: &str, other: &str) -> bool {
+    let stem = |text: &str| text.chars().take(STEM).collect::<String>();
+    word == other
+        || (word.chars().count() >= MIN_STEMMED && other.chars().count() >= MIN_STEMMED && stem(word) == stem(other))
 }
 
 pub fn score(note: &Note, query: &[String]) -> u32 {
@@ -71,20 +82,21 @@ pub fn score(note: &Note, query: &[String]) -> u32 {
     let body = words(&note.summary);
     query
         .iter()
-        .map(|q| {
-            let hit = |list: &[String]| list.iter().any(|w| near(w, q));
-            (if hit(&title) { 3 } else { 0 }) + (if hit(&keys) { 2 } else { 0 }) + (if hit(&body) { 1 } else { 0 })
+        .map(|wanted| {
+            let hit = |list: &[String]| list.iter().any(|word| near(word, wanted));
+            let points = |found: bool, weight: u32| if found { weight } else { 0 };
+            points(hit(&title), TITLE_WEIGHT) + points(hit(&keys), KEYWORD_WEIGHT) + points(hit(&body), SUMMARY_WEIGHT)
         })
         .sum()
 }
 
 /// The best notes for a question, best first (at most `limit`, only those that match at all).
 pub fn find<'a>(notes: &'a [Note], question: &str, limit: usize) -> Vec<(&'a Note, u32)> {
-    let q = words(question);
+    let wanted = words(question);
     let mut hits: Vec<(&Note, u32)> = notes
         .iter()
-        .map(|n| (n, score(n, &q)))
-        .filter(|(_, s)| *s > 0)
+        .map(|note| (note, score(note, &wanted)))
+        .filter(|(_, score)| *score > 0)
         .collect();
     hits.sort_by(|a, b| b.1.cmp(&a.1));
     hits.truncate(limit);
@@ -99,7 +111,7 @@ mod tests {
         Note {
             id: title.len().to_string(),
             title: title.into(),
-            keywords: keys.iter().map(|k| k.to_string()).collect(),
+            keywords: keys.iter().map(|x| x.to_string()).collect(),
             summary: summary.into(),
             ..Note::default()
         }

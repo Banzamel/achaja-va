@@ -2,18 +2,23 @@
 //! the speaker is told to play, then stops with the playback.
 
 use std::io::{Read, Write};
-use std::net::{IpAddr, TcpListener, UdpSocket};
+use std::net::{IpAddr, TcpListener, TcpStream, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+use super::CAST_PORT;
 use crate::error::{AppError, Result};
+
+const READ_TIMEOUT: Duration = Duration::from_secs(5);
+/// How often the idle accept loop looks for a new connection or the stop flag.
+const ACCEPT_POLL: Duration = Duration::from_millis(50);
 
 /// Our address on the network that reaches `host` (no packet is sent).
 pub fn local_ip(host: &str) -> Result<IpAddr> {
-    let sock = UdpSocket::bind("0.0.0.0:0")?;
-    sock.connect((host, 8009))?;
-    Ok(sock.local_addr()?.ip())
+    let socket = UdpSocket::bind("0.0.0.0:0")?;
+    socket.connect((host, CAST_PORT))?;
+    Ok(socket.local_addr()?.ip())
 }
 
 pub struct Server {
@@ -32,27 +37,11 @@ impl Server {
         std::thread::spawn(move || {
             while !flag.load(Ordering::Relaxed) {
                 match listener.accept() {
-                    Ok((mut conn, _)) => {
+                    Ok((conn, _)) => {
                         let data = data.clone();
-                        std::thread::spawn(move || {
-                            let _ = conn.set_nonblocking(false);
-                            let _ = conn.set_read_timeout(Some(Duration::from_secs(5)));
-                            let mut head = [0u8; 2048];
-                            let n = conn.read(&mut head).unwrap_or(0);
-                            let is_head = head[..n].starts_with(b"HEAD");
-                            let header = format!(
-                                "HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                                data.len()
-                            );
-                            let _ = conn.write_all(header.as_bytes());
-                            if !is_head {
-                                let _ = conn.write_all(&data);
-                            }
-                        });
+                        std::thread::spawn(move || serve(conn, &data));
                     }
-                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                        std::thread::sleep(Duration::from_millis(50))
-                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(ACCEPT_POLL),
                     Err(_) => break,
                 }
             }
@@ -68,6 +57,23 @@ impl Server {
 impl Drop for Server {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Answers one request with the MP3 (only the headers for HEAD); every path gets the same file.
+fn serve(mut conn: TcpStream, data: &[u8]) {
+    let _ = conn.set_nonblocking(false);
+    let _ = conn.set_read_timeout(Some(READ_TIMEOUT));
+    let mut head = [0u8; 2048];
+    let read = conn.read(&mut head).unwrap_or(0);
+    let is_head = head[..read].starts_with(b"HEAD");
+    let header = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        data.len()
+    );
+    let _ = conn.write_all(header.as_bytes());
+    if !is_head {
+        let _ = conn.write_all(data);
     }
 }
 

@@ -19,8 +19,8 @@ pub fn root() -> PathBuf {
 /// package.json's version: the single source of truth.
 pub fn package_version() -> Result<String, String> {
     let text = std::fs::read_to_string(root().join("package.json")).map_err(|e| format!("package.json: {e}"))?;
-    let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("package.json: {e}"))?;
-    v["version"]
+    let package: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("package.json: {e}"))?;
+    package["version"]
         .as_str()
         .map(str::to_string)
         .ok_or_else(|| "package.json has no version".to_string())
@@ -44,8 +44,8 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match run(&args) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("✖ {e}");
+        Err(error) => {
+            eprintln!("✖ {error}");
             ExitCode::FAILURE
         }
     }

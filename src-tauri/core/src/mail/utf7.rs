@@ -9,13 +9,14 @@ fn flush(out: &mut String, pending: &mut Vec<u16>) {
     let bytes: Vec<u8> = pending.iter().flat_map(|u| u.to_be_bytes()).collect();
     out.push('&');
     for chunk in bytes.chunks(3) {
-        let n = chunk
+        // three bytes make 24 bits, written as four 6-bit letters (fewer for a short last chunk)
+        let group = chunk
             .iter()
             .enumerate()
-            .fold(0u32, |acc, (i, b)| acc | (u32::from(*b) << (16 - 8 * i)));
-        let count = chunk.len() + 1;
-        for i in 0..count {
-            out.push(B64[((n >> (18 - 6 * i)) & 63) as usize] as char);
+            .fold(0u32, |bits, (i, byte)| bits | (u32::from(*byte) << (16 - 8 * i)));
+        let letters = chunk.len() + 1;
+        for i in 0..letters {
+            out.push(B64[((group >> (18 - 6 * i)) & 63) as usize] as char);
         }
     }
     out.push('-');
@@ -41,6 +42,30 @@ pub fn encode(name: &str) -> String {
     out
 }
 
+/// The UTF-16 text of one base64 run (between '&' and '-').
+fn decode_chunk(chunk: &str) -> String {
+    let mut bits = 0u32;
+    let mut bit_count = 0;
+    let mut bytes = Vec::new();
+    for letter in chunk.bytes() {
+        let Some(value) = B64.iter().position(|x| *x == letter) else {
+            continue;
+        };
+        bits = (bits << 6) | value as u32;
+        bit_count += 6;
+        if bit_count >= 8 {
+            bit_count -= 8;
+            bytes.push((bits >> bit_count) as u8);
+        }
+    }
+    let units: Vec<u16> = bytes
+        .chunks(2)
+        .filter(|pair| pair.len() == 2)
+        .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))
+        .collect();
+    String::from_utf16_lossy(&units)
+}
+
 pub fn decode(name: &str) -> String {
     let mut out = String::new();
     let mut rest = name;
@@ -52,27 +77,9 @@ pub fn decode(name: &str) -> String {
         if chunk.is_empty() {
             out.push('&');
         } else {
-            let mut bits = 0u32;
-            let mut nbits = 0;
-            let mut bytes = Vec::new();
-            for c in chunk.bytes() {
-                let Some(v) = B64.iter().position(|b| *b == c) else {
-                    continue;
-                };
-                bits = (bits << 6) | v as u32;
-                nbits += 6;
-                if nbits >= 8 {
-                    nbits -= 8;
-                    bytes.push((bits >> nbits) as u8);
-                }
-            }
-            let units: Vec<u16> = bytes
-                .chunks(2)
-                .filter(|c| c.len() == 2)
-                .map(|c| u16::from_be_bytes([c[0], c[1]]))
-                .collect();
-            out.push_str(&String::from_utf16_lossy(&units));
+            out.push_str(&decode_chunk(chunk));
         }
+
         rest = after.get(end + 1..).unwrap_or("");
     }
     out.push_str(rest);

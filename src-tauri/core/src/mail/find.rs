@@ -6,12 +6,12 @@ use super::imap::{quote, Imap};
 use super::log::Entry;
 use crate::error::{AppError, Result};
 
-pub async fn locate(imap: &mut Imap, a: &Account, entry: &Entry) -> Result<Option<(String, u32)>> {
+pub async fn locate(imap: &mut Imap, account: &Account, entry: &Entry) -> Result<Option<(String, u32)>> {
     let handling = entry
         .handling
         .clone()
-        .map(|h| h.into_values().collect::<Vec<_>>())
-        .unwrap_or_else(|| a.handling.values().cloned().collect());
+        .map(|handling| handling.into_values().collect::<Vec<_>>())
+        .unwrap_or_else(|| account.handling.values().cloned().collect());
     let mut names = vec![
         if entry.folder.is_empty() {
             "INBOX".to_string()
@@ -20,7 +20,11 @@ pub async fn locate(imap: &mut Imap, a: &Account, entry: &Entry) -> Result<Optio
         },
         "INBOX".to_string(),
     ];
-    names.extend(handling.into_iter().filter(|f| f != "keep" && f != "delete"));
+    names.extend(
+        handling
+            .into_iter()
+            .filter(|folder| folder != "keep" && folder != "delete"),
+    );
     let mut seen = Vec::new();
     for (i, name) in names.iter().enumerate() {
         // the logged folder is already the server's name; the others are Achaja's names
@@ -51,14 +55,14 @@ pub async fn locate(imap: &mut Imap, a: &Account, entry: &Entry) -> Result<Optio
 }
 
 /// (folder, uid, raw message) of a logged entry; the connection stays logged in.
-pub async fn fetch_entry(imap: &mut Imap, a: &Account, entry: &Entry) -> Result<(String, u32, Vec<u8>)> {
-    let (folder, uid) = locate(imap, a, entry).await?.ok_or_else(|| {
+pub async fn fetch_entry(imap: &mut Imap, account: &Account, entry: &Entry) -> Result<(String, u32, Vec<u8>)> {
+    let (folder, uid) = locate(imap, account, entry).await?.ok_or_else(|| {
         AppError::msg("Nie znalazlam tej wiadomosci na serwerze (usunieta albo przeniesiona recznie).")
     })?;
     let fetched = imap.fetch(&[uid], "BODY.PEEK[]").await?;
     let raw = fetched
         .iter()
-        .find_map(|f| f.body().map(<[u8]>::to_vec))
+        .find_map(|fetch| fetch.body().map(<[u8]>::to_vec))
         .ok_or_else(|| AppError::msg("Pusta wiadomosc."))?;
     Ok((folder, uid, raw))
 }

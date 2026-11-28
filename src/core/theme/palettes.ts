@@ -72,40 +72,34 @@ export const PALETTES: Record<Mode, Palette> = {
   },
 };
 
-// The colour between c1 and c2 (t = 0 -> c1, t = 1 -> c2).
-export function blend(c1: string, c2: string, t: number): string {
-  const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-  const a = rgb(c1);
-  const b = rgb(c2);
-  return `#${a
-    .map((x, i) =>
-      Math.round(x + (b[i] - x) * t)
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('')}`;
+// The colour between `from` and `to` (amount = 0 -> from, amount = 1 -> to).
+export function blend(from: string, to: string, amount: number): string {
+  const rgb = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  const target = rgb(to);
+  const channels = rgb(from).map((channel, i) => Math.round(channel + (target[i] - channel) * amount));
+  return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
 }
 
 // "auto" follows Windows' app mode (the WebView reports it as prefers-color-scheme).
-export function resolveMode(pref: string, systemDark: boolean): Mode {
-  if (pref === 'light' || pref === 'dark') return pref;
+export function resolveMode(preference: string, systemDark: boolean): Mode {
+  if (preference === 'light' || preference === 'dark') return preference;
   return systemDark ? 'dark' : 'light';
 }
 
 // CSS custom properties for a palette (--c-bg, --c-accent...), plus the title bar's colours.
-export function cssVariables(p: Palette): Record<string, string> {
+export function cssVariables(palette: Palette): Record<string, string> {
   const vars: Record<string, string> = {};
-  for (const [k, v] of Object.entries(p)) vars[`--c-${k.replace(/_/g, '-')}`] = v;
-  vars['--titlebar-bg'] = p.bg;
-  vars['--titlebar-line'] = p.border;
-  vars['--titlebar-text'] = p.accent_text;
-  vars['--titlebar-button'] = p.muted;
-  vars['--titlebar-button-hover'] = p.hover;
-  vars['--titlebar-button-hover-text'] = p.text;
-  vars['--titlebar-button-press'] = p.pressed;
-  vars['--window-border'] = p.border;
-  vars['--c-pill-bg'] = blend(p.surface, p.bg, 0.5);
-  vars['--c-pill-line'] = blend(p.trace, p.bg, 0.45);
-  vars['--c-pill-text'] = blend(p.muted, p.bg, 0.25);
+  for (const [name, value] of Object.entries(palette)) vars[`--c-${name.replace(/_/g, '-')}`] = value;
+  vars['--titlebar-bg'] = palette.bg;
+  vars['--titlebar-line'] = palette.border;
+  vars['--titlebar-text'] = palette.accent_text;
+  vars['--titlebar-button'] = palette.muted;
+  vars['--titlebar-button-hover'] = palette.hover;
+  vars['--titlebar-button-hover-text'] = palette.text;
+  vars['--titlebar-button-press'] = palette.pressed;
+  vars['--window-border'] = palette.border;
+  vars['--c-pill-bg'] = blend(palette.surface, palette.bg, 0.5);
+  vars['--c-pill-line'] = blend(palette.trace, palette.bg, 0.45);
+  vars['--c-pill-text'] = blend(palette.muted, palette.bg, 0.25);
   return vars;
 }

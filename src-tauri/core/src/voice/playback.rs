@@ -17,9 +17,9 @@ mod imp {
     use crate::error::{AppError, Result};
 
     fn open(device: &str) -> Result<OutputStream> {
-        let dev = output_device(device).ok_or_else(|| AppError::Audio("no audio output device".into()))?;
-        let mut stream = OutputStreamBuilder::from_device(dev)
-            .and_then(|b| b.open_stream_or_fallback())
+        let output = output_device(device).ok_or_else(|| AppError::Audio("no audio output device".into()))?;
+        let mut stream = OutputStreamBuilder::from_device(output)
+            .and_then(|builder| builder.open_stream_or_fallback())
             .map_err(|e| AppError::Audio(e.to_string()))?;
         stream.log_on_drop(false);
         Ok(stream)

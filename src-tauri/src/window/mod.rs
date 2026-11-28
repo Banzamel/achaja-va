@@ -24,18 +24,18 @@ pub fn native_frame() -> bool {
 
 /// The main window's X hides it to the tray (app.close_to_tray) or asks the page to confirm
 /// quitting.
-pub fn on_event(win: &Window, event: &WindowEvent) {
-    let app = win.app_handle();
-    let st = app.state::<std::sync::Arc<AppState>>();
-    match (win.label(), event) {
+pub fn on_event(window: &Window, event: &WindowEvent) {
+    let app = window.app_handle();
+    let app_state = app.state::<std::sync::Arc<AppState>>();
+    match (window.label(), event) {
         (main_window::LABEL, WindowEvent::CloseRequested { api, .. }) => {
-            if st.quitting() {
+            if app_state.quitting() {
                 return;
             }
             api.prevent_close();
-            main_window::save_geometry(app, &st);
-            let tray = st.cfg().bool_or("app.tray", true) && app.tray_by_id(crate::tray::ID).is_some();
-            if tray && st.cfg().bool_or("app.close_to_tray", true) {
+            main_window::save_geometry(app, &app_state);
+            let tray = app_state.config().bool_or("app.tray", true) && app.tray_by_id(crate::tray::ID).is_some();
+            if tray && app_state.config().bool_or("app.close_to_tray", true) {
                 main_window::hide(app);
             } else {
                 let _ = app.emit_to(main_window::LABEL, "achaja://quit-ask", ());

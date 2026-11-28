@@ -21,6 +21,10 @@ export interface LookState {
 }
 
 const RECHECK_MS = 60_000;
+// Moves and resizes come in bursts; place the picture once they settle.
+const PLACE_DELAY_MS = 60;
+// Smaller zoom changes are rounding noise and would only make the page flicker.
+const ZOOM_STEP = 0.01;
 
 export class LookService {
   readonly store = new Store<LookState>({ look: null, url: null, box: null, zoom: 1, fullscreen: false });
@@ -52,7 +56,7 @@ export class LookService {
     const { look, zoom } = this.store.get();
     // the width the page would have at zoom 1
     const next = uiScale(window.innerWidth * zoom, window.devicePixelRatio / zoom, look?.ui_scale ?? 'auto');
-    if (Math.abs(next - zoom) < 0.01) return;
+    if (Math.abs(next - zoom) < ZOOM_STEP) return;
     this.store.set({ zoom: next });
     await setPageZoom(next).catch(() => undefined);
   }
@@ -73,12 +77,12 @@ export class LookService {
     window.clearTimeout(this.placing);
     this.placing = window.setTimeout(() => {
       void this.applyZoom().then(() => this.place());
-    }, 60);
+    }, PLACE_DELAY_MS);
   }
 
   private async place() {
     this.store.set({ fullscreen: await isFullscreen().catch(() => false) });
-    const g = await windowGeometry(this.store.get().zoom).catch(() => null);
-    if (g) this.store.set({ box: backdropBox(g) });
+    const geometry = await windowGeometry(this.store.get().zoom).catch(() => null);
+    if (geometry) this.store.set({ box: backdropBox(geometry) });
   }
 }

@@ -3,7 +3,7 @@
 
 export function terminalText(lines: string[]): string {
   return lines
-    .map((l) => l.replace(/\s+$/, '').replace(/─{4,}/g, '────'))
+    .map((line) => line.replace(/\s+$/, '').replace(/─{4,}/g, '────'))
     .join('\n')
     .replace(/^\n+/, '');
 }
@@ -20,7 +20,7 @@ export const TERMINAL_KEYS: { label: string; keys: string[] }[] = [
 
 // A log line: its time and whether it reports an error (shown in red).
 export function logLine(line: string): { time: string; text: string; error: boolean } {
-  const m = /^(\d\d:\d\d:\d\d) (.*)$/s.exec(line);
-  const text = m ? m[2] : line;
-  return { time: m ? m[1] : '', text, error: /BLAD|BŁĄD|ERROR|Error|Traceback|Exception/.test(text) };
+  const match = /^(\d\d:\d\d:\d\d) (.*)$/s.exec(line);
+  const text = match ? match[2] : line;
+  return { time: match ? match[1] : '', text, error: /BLAD|BŁĄD|ERROR|Error|Traceback|Exception/.test(text) };
 }

@@ -33,10 +33,11 @@ export interface KnownRow {
 // one counts.
 export function knownRows(servers: McpServer[], disabled: string[] = []): KnownRow[] {
   return KNOWN.map(({ key, label }) => {
-    const mine = servers.filter((s) => s.known === key);
-    const off = mine.find((s) => disabled.includes(s.name));
-    const best = mine.find((s) => s.status === 'connected') ?? off ?? mine[0];
-    const state: State = off && !mine.some((s) => s.status === 'connected') ? 'off' : stateOf(best?.status);
+    const mine = servers.filter((server) => server.known === key);
+    const off = mine.find((server) => disabled.includes(server.name));
+    const best = mine.find((server) => server.status === 'connected') ?? off ?? mine[0];
+    const anyConnected = mine.some((server) => server.status === 'connected');
+    const state: State = off && !anyConnected ? 'off' : stateOf(best?.status);
     return { key, label, state, tools: best?.tools.length ?? 0, server: best?.name ?? null };
   });
 }
@@ -49,18 +50,20 @@ export interface LocalRow {
 
 export function localRows(data: Integrations): LocalRow[] {
   return data.local.map((server) => {
-    const seen = data.inventory.servers.find((s) => !s.claude_ai && s.name === server.name);
-    const state: State = !server.enabled ? 'off' : seen ? stateOf(seen.status) : 'absent';
+    const seen = data.inventory.servers.find((other) => !other.claude_ai && other.name === server.name);
+    let state: State = 'off';
+    if (server.enabled) state = seen ? stateOf(seen.status) : 'absent';
     return { server, state, tools: seen?.tools.length ?? 0 };
   });
 }
 
 // claude.ai connectors without an Achaja feature, and servers of plugins (not in .mcp.json).
 export function otherServers(data: Integrations): McpServer[] {
-  const local = new Set(data.local.map((s) => s.name));
-  return data.inventory.servers.filter((s) =>
-    s.claude_ai ? !s.known || !KNOWN.some((k) => k.key === s.known) : !local.has(s.name),
-  );
+  const local = new Set(data.local.map((server) => server.name));
+  return data.inventory.servers.filter((server) => {
+    if (!server.claude_ai) return !local.has(server.name);
+    return !server.known || !KNOWN.some((known) => known.key === server.known);
+  });
 }
 
 export interface OtherRow {
@@ -73,31 +76,39 @@ export interface OtherRow {
 // The other servers with their switch: one switched off in Achaja stays listed (also when Claude
 // Code no longer reports it), so it can be switched back on.
 export function otherRows(data: Integrations): OtherRow[] {
-  const rows = otherServers(data).map((s) => {
-    const off = data.disabled.includes(s.name);
-    return { name: s.name, state: off ? ('off' as const) : stateOf(s.status), tools: s.tools.length, off };
+  const rows = otherServers(data).map((server) => {
+    const off = data.disabled.includes(server.name);
+    return {
+      name: server.name,
+      state: off ? ('off' as const) : stateOf(server.status),
+      tools: server.tools.length,
+      off,
+    };
   });
-  const seen = new Set([...data.inventory.servers.map((s) => s.name), ...data.local.map((s) => s.name)]);
+  const seen = new Set([
+    ...data.inventory.servers.map((server) => server.name),
+    ...data.local.map((server) => server.name),
+  ]);
   for (const name of data.disabled) if (!seen.has(name)) rows.push({ name, state: 'off', tools: 0, off: true });
   return rows;
 }
 
 export function connected(data: Integrations | null, key: string): boolean {
-  return !!data && knownRows(data.inventory.servers).some((r) => r.key === key && r.state === 'ok');
+  return !!data && knownRows(data.inventory.servers).some((row) => row.key === key && row.state === 'ok');
 }
 
 export function emptyServer(): LocalServer {
   return { name: '', kind: 'http', url: '', command: '', args: [], headers: [], env: [], enabled: true };
 }
 
+// One argument: double-quoted, single-quoted or a bare word.
+const ARGUMENT = /"([^"]*)"|'([^']*)'|(\S+)/g;
+
 // "a b 'c d'" -> ["a", "b", "c d"]: the arguments field of a stdio server.
 export function splitArgs(line: string): string[] {
-  const out: string[] = [];
-  const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
-  for (let m = re.exec(line); m; m = re.exec(line)) out.push(m[1] ?? m[2] ?? m[3] ?? '');
-  return out;
+  return [...line.matchAll(ARGUMENT)].map((match) => match[1] ?? match[2] ?? match[3] ?? '');
 }
 
 export function joinArgs(args: string[]): string {
-  return args.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ');
+  return args.map((arg) => (/\s/.test(arg) ? `"${arg}"` : arg)).join(' ');
 }

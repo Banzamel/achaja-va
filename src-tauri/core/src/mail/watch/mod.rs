@@ -6,6 +6,7 @@
 pub mod announce;
 pub mod classify;
 mod handle;
+mod purge;
 mod rules;
 mod session;
 
@@ -18,6 +19,9 @@ use crate::json::{append_line, now, read_json, write_json};
 use crate::paths::Paths;
 use crate::process::single_instance;
 
+/// Size at which watch.log is rotated to watch.log.1.
+const LOG_ROTATE_BYTES: u64 = 1_000_000;
+
 #[derive(Default)]
 pub struct Pending {
     pub report: bool,
@@ -26,49 +30,50 @@ pub struct Pending {
 
 pub struct Ctx {
     pub paths: Paths,
-    pub cfg: Config,
+    pub config: Config,
     pub pending: Mutex<Pending>,
     status_lock: Mutex<()>,
 }
 
 impl Ctx {
-    pub fn log(&self, msg: &str) {
+    pub fn log(&self, message: &str) {
         let file = self.paths.state().join("mail").join("watch.log");
-        if std::fs::metadata(&file).map(|m| m.len() > 1_000_000).unwrap_or(false) {
+        let full = std::fs::metadata(&file).is_ok_and(|x| x.len() > LOG_ROTATE_BYTES);
+        if full {
             let _ = std::fs::rename(&file, file.with_extension("log.1"));
         }
         let _ = append_line(
             &file,
-            &format!("{} {msg}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")),
+            &format!("{} {message}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")),
         );
     }
 
     pub fn set_status(&self, account: &str, fields: Value) {
         let _guard = self.status_lock.lock();
         let file = self.paths.state().join("mail").join("status.json");
-        let mut st: Value = read_json(&file, json!({}));
-        if !st["accounts"].is_object() {
-            st["accounts"] = json!({});
+        let mut status: Value = read_json(&file, json!({}));
+        if !status["accounts"].is_object() {
+            status["accounts"] = json!({});
         }
-        if !st["accounts"][account].is_object() {
-            st["accounts"][account] = json!({});
+        if !status["accounts"][account].is_object() {
+            status["accounts"][account] = json!({});
         }
-        if let (Some(target), Some(f)) = (st["accounts"][account].as_object_mut(), fields.as_object()) {
-            for (k, v) in f {
-                target.insert(k.clone(), v.clone());
+        if let (Some(target), Some(changes)) = (status["accounts"][account].as_object_mut(), fields.as_object()) {
+            for (key, value) in changes {
+                target.insert(key.clone(), value.clone());
             }
         }
-        let _ = write_json(&file, &st);
+        let _ = write_json(&file, &status);
     }
 
     pub fn queue_text(&self, text: String) {
-        if let Ok(mut p) = self.pending.lock() {
-            p.texts.push(text);
+        if let Ok(mut pending) = self.pending.lock() {
+            pending.texts.push(text);
         }
     }
 
     pub fn lang(&self) -> &'static str {
-        crate::mail::accounts::lang(&self.cfg)
+        crate::mail::accounts::lang(&self.config)
     }
 }
 
@@ -77,15 +82,15 @@ pub fn main(paths: &Paths) -> i32 {
     if !single_instance("AchajaMail") {
         return 0;
     }
-    let cfg = config::load_or_default(paths);
+    let config = config::load_or_default(paths);
     let ctx = Arc::new(Ctx {
         paths: paths.clone(),
-        cfg: cfg.clone(),
+        config: config.clone(),
         pending: Mutex::new(Pending::default()),
         status_lock: Mutex::new(()),
     });
-    let accts = crate::mail::accounts::accounts(&cfg, false);
-    if !cfg.bool_or("mail.enabled", false) || accts.is_empty() {
+    let accounts = crate::mail::accounts::accounts(&config, false);
+    if !config.bool_or("mail.enabled", false) || accounts.is_empty() {
         ctx.log("Poczta wylaczona (mail.enabled) albo brak kont - koncze.");
         return 0;
     }
@@ -95,21 +100,24 @@ pub fn main(paths: &Paths) -> i32 {
     );
     ctx.log(&format!(
         "Start nasluchu poczty: {}",
-        accts.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", ")
+        accounts.iter().map(|x| x.name.as_str()).collect::<Vec<_>>().join(", ")
     ));
-    let Ok(rt) = crate::runtime::multi_thread() else {
+    let Ok(runtime) = crate::runtime::multi_thread() else {
         return 1;
     };
-    rt.block_on(async {
-        for a in accts.clone() {
-            if a.s("password").is_empty() {
-                ctx.log(&format!("[{}] brak hasla w config.json - pomijam", a.name));
-                ctx.set_status(&a.name, json!({"state": "error", "error": "brak hasla w config.json"}));
+    runtime.block_on(async {
+        for account in accounts.clone() {
+            if account.text("password").is_empty() {
+                ctx.log(&format!("[{}] brak hasla w config.json - pomijam", account.name));
+                ctx.set_status(
+                    &account.name,
+                    json!({"state": "error", "error": "brak hasla w config.json"}),
+                );
                 continue;
             }
-            tokio::spawn(session::watch_account(ctx.clone(), a));
+            tokio::spawn(session::watch_account(ctx.clone(), account));
         }
-        announce::run(ctx.clone(), accts.len() > 1).await;
+        announce::run(ctx.clone(), accounts.len() > 1).await;
     });
     0
 }

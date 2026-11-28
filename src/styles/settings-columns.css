@@ -1,0 +1,138 @@
+/* Settings on one screen, no scrolling: two columns of sections, integrations as tiles,
+   details in dialogs. Loaded after settings.css because it overrides its rows. */
+.set-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.set-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.set-columns .set-row {
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 260px);
+  gap: 14px;
+}
+.set-page.wide {
+  max-width: none;
+}
+.set-inline .input.range {
+  width: 118px;
+  flex: none;
+  text-align: center;
+}
+.int-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  min-height: 36px;
+}
+.int-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+.int-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--c-border);
+  background: color-mix(in srgb, var(--c-surface2) 70%, transparent);
+  min-height: 150px;
+}
+.int-tile.ok {
+  border-color: color-mix(in srgb, var(--c-green) 35%, var(--c-border));
+}
+.int-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.int-icon {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+.int-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.int-name b {
+  font-size: 15px;
+}
+.int-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.int-state i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.int-hint {
+  color: var(--c-muted);
+  font-size: 13px;
+  flex: 1;
+}
+.int-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.set-dialog {
+  width: min(760px, calc(100% - 40px)) !important;
+  max-height: calc(100% - 60px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.set-dialog-body {
+  overflow: auto;
+  min-height: 0;
+}
+.set-dialog .set-section {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.section-drawer.wide {
+  width: min(1180px, 100%);
+}
+.section-body > .settings .settings-body {
+  overflow: auto;
+}
+@media (max-width: 900px) {
+  .set-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* in two columns the control takes only what it needs (a switch, a time), so the name and its
+   hint get the rest and stay on one line; a lone field or list keeps a fixed width */
+.set-columns .set-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 9px 0;
+}
+.set-columns .set-control > .input:not(.time),
+.set-columns .set-control > select {
+  width: 220px;
+}
+.set-columns .set-control > .set-inline.wrap {
+  max-width: 240px;
+  justify-content: flex-end;
+}

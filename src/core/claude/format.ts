@@ -1,12 +1,15 @@
 // Claude tab texts: sizes, the names of the plan's usage windows and when they reset.
 
-export function human(n: number): string {
-  let v = n;
+export function human(bytes: number): string {
+  let value = bytes;
   for (const unit of ['B', 'KB', 'MB', 'GB']) {
-    if (v < 1024 || unit === 'GB') return unit === 'B' ? `${v.toFixed(0)} ${unit}` : `${v.toFixed(1)} ${unit}`;
-    v /= 1024;
+    if (value < 1024 || unit === 'GB') {
+      const digits = unit === 'B' ? 0 : 1;
+      return `${value.toFixed(digits)} ${unit}`;
+    }
+    value /= 1024;
   }
-  return `${v.toFixed(1)} GB`;
+  return `${value.toFixed(1)} GB`;
 }
 
 export function windowLabel(key: string, lang: string): string {
@@ -30,32 +33,40 @@ const DAYS = {
   en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
 };
 
+const DAY_SECONDS = 24 * 3600;
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+// Within a day: how long until the reset; later: the weekday and the hour.
 export function resetText(iso: string | null | undefined, lang: string, now: Date): string {
   if (!iso) return '';
   const when = new Date(iso);
-  const left = Math.floor((when.getTime() - now.getTime()) / 1000);
-  if (Number.isNaN(left) || left <= 0) return '';
+  const secondsLeft = Math.floor((when.getTime() - now.getTime()) / 1000);
+  if (Number.isNaN(secondsLeft) || secondsLeft <= 0) return '';
   const pl = lang === 'pl';
-  if (left < 24 * 3600) {
-    const h = Math.floor(left / 3600);
-    const m = Math.floor((left % 3600) / 60);
-    const span = h ? `${h} h ${m} min` : `${m} min`;
+  if (secondsLeft < DAY_SECONDS) {
+    const hours = Math.floor(secondsLeft / 3600);
+    const minutes = Math.floor((secondsLeft % 3600) / 60);
+    const span = hours ? `${hours} h ${minutes} min` : `${minutes} min`;
     return pl ? `odnowi się za ${span}` : `resets in ${span}`;
   }
   const day = (pl ? DAYS.pl : DAYS.en)[when.getDay()];
-  const clock = `${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
+  const clock = `${pad2(when.getHours())}:${pad2(when.getMinutes())}`;
   return pl ? `odnowi się w ${day} ${clock}` : `resets ${day} ${clock}`;
 }
 
 // Usage bar colour: calm (the accent) below 70 %, orange below 90 %, red above.
+const USAGE_ORANGE_FROM = 70;
+const USAGE_RED_FROM = 90;
+
 export function usageColor(pct: number): 'green' | 'orange' | 'red' {
-  return pct < 70 ? 'green' : pct < 90 ? 'orange' : 'red';
+  if (pct < USAGE_ORANGE_FROM) return 'green';
+  return pct < USAGE_RED_FROM ? 'orange' : 'red';
 }
 
 export function shortDate(ts: number): string {
-  const d = new Date(ts * 1000);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getDate())}.${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  const date = new Date(ts * 1000);
+  return `${pad2(date.getDate())}.${pad2(date.getMonth() + 1)} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }
 
 export function baseName(path: string): string {

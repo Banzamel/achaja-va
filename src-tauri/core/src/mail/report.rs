@@ -15,8 +15,8 @@ pub fn label(category: &str, lang: &str) -> String {
     ];
     if lang == "pl" {
         pl.iter()
-            .find(|(k, _)| *k == category)
-            .map(|(_, v)| v.to_string())
+            .find(|(key, _)| *key == category)
+            .map(|(_, polish)| polish.to_string())
             .unwrap_or_else(|| category.to_string())
     } else {
         category.to_string()
@@ -42,15 +42,17 @@ fn forms(category: &str, lang: &str) -> (&'static str, &'static str, &'static st
     }
 }
 
-pub fn count_phrase(n: usize, category: &str, lang: &str) -> String {
+pub fn count_phrase(count: usize, category: &str, lang: &str) -> String {
     let (one, few, many) = forms(category, lang);
-    if n == 1 {
+    if count == 1 {
         return one.to_string();
     }
-    if lang == "pl" && (2..=4).contains(&(n % 10)) && !(12..=14).contains(&(n % 100)) {
-        return format!("{n} {few}");
+    // Polish: 2-4, 22-24, ... take the "few" form, but 12-14 the "many" one
+    let polish_few = (2..=4).contains(&(count % 10)) && !(12..=14).contains(&(count % 100));
+    if lang == "pl" && polish_few {
+        return format!("{count} {few}");
     }
-    format!("{n} {many}")
+    format!("{count} {many}")
 }
 
 fn join_words(items: &[String], lang: &str) -> String {
@@ -74,96 +76,114 @@ pub struct ReportOptions<'a> {
     pub wake_phrases: &'a [String],
 }
 
-pub fn report(entries: &[Entry], o: &ReportOptions) -> String {
-    let pl = o.lang == "pl";
-    let by = |c: &str| entries.iter().filter(|e| e.category == c).collect::<Vec<_>>();
-    let mut parts: Vec<String> = if o.intro.is_empty() {
+/// "from <sender>[ in <account>]: <gist>", safe to speak (no wake word, nothing hidden).
+fn source(entry: &Entry, options: &ReportOptions) -> String {
+    let pl = options.lang == "pl";
+    let place = match (options.multi_account, pl) {
+        (false, _) => String::new(),
+        (true, true) => format!(" na koncie {}", entry.account),
+        (true, false) => format!(" in {}", entry.account),
+    };
+    let gist = if entry.summary.is_empty() {
+        &entry.subject
+    } else {
+        &entry.summary
+    };
+    let about = no_wake(&neutral(gist, true), options.wake_phrases)
+        .trim_end_matches('.')
+        .to_string();
+    let who = speak_name(&entry.from_name, &entry.from_addr);
+    let who = Some(no_wake(&who, options.wake_phrases))
+        .filter(|x| !x.is_empty())
+        .unwrap_or(who);
+    format!("{} {who}{place}: {about}", if pl { "od" } else { "from" })
+}
+
+/// One important mail is told in full; more are counted and the first `names` told.
+fn important_parts(mut important: Vec<&Entry>, options: &ReportOptions) -> Vec<String> {
+    let pl = options.lang == "pl";
+    important.sort_by_key(|e| !e.unread); // unread first
+    if important.is_empty() {
+        return Vec::new();
+    }
+    if important.len() == 1 {
+        let intro = if pl { "Ważny mail " } else { "Important e-mail " };
+        return vec![format!("{intro}{}.", source(important[0], options))];
+    }
+    let mut parts = vec![format!(
+        "{}.",
+        cap(&count_phrase(important.len(), "important", options.lang))
+    )];
+    parts.extend(
+        important
+            .iter()
+            .take(options.names)
+            .map(|entry| format!("{}.", cap(&source(entry, options)))),
+    );
+    if important.len() > options.names {
+        let more = important.len() - options.names;
+        parts.push(if pl {
+            format!("I jeszcze {more}.")
+        } else {
+            format!("And {more} more.")
+        });
+    }
+    parts
+}
+
+pub fn report(entries: &[Entry], options: &ReportOptions) -> String {
+    let pl = options.lang == "pl";
+    let lang = options.lang;
+    let of_category = |category: &str| entries.iter().filter(|e| e.category == category).collect::<Vec<_>>();
+    let mut parts: Vec<String> = if options.intro.is_empty() {
         Vec::new()
     } else {
-        vec![o.intro.to_string()]
+        vec![options.intro.to_string()]
     };
-    let src = |e: &Entry| {
-        let place = if o.multi_account {
-            if pl {
-                format!(" na koncie {}", e.account)
-            } else {
-                format!(" in {}", e.account)
-            }
-        } else {
-            String::new()
-        };
-        let gist = if e.summary.is_empty() { &e.subject } else { &e.summary };
-        let about = no_wake(&neutral(gist, true), o.wake_phrases)
-            .trim_end_matches('.')
-            .to_string();
-        let who = speak_name(&e.from_name, &e.from_addr);
-        let who = Some(no_wake(&who, o.wake_phrases))
-            .filter(|w| !w.is_empty())
-            .unwrap_or(who);
-        format!("{} {who}{place}: {about}", if pl { "od" } else { "from" })
-    };
-    let mut imp = by("important");
-    imp.sort_by_key(|e| !e.unread); // unread first
-    if imp.len() == 1 {
-        parts.push(format!(
-            "{}{}.",
-            if pl { "Ważny mail " } else { "Important e-mail " },
-            src(imp[0])
-        ));
-    } else if !imp.is_empty() {
-        parts.push(format!("{}.", cap(&count_phrase(imp.len(), "important", o.lang))));
-        parts.extend(imp.iter().take(o.names).map(|e| format!("{}.", cap(&src(e)))));
-        if imp.len() > o.names {
-            let more = imp.len() - o.names;
-            parts.push(if pl {
-                format!("I jeszcze {more}.")
-            } else {
-                format!("And {more} more.")
-            });
-        }
-    }
+
+    parts.extend(important_parts(of_category("important"), options));
+
     let removed: Vec<String> = ["ad", "spam"]
         .iter()
-        .filter(|c| !by(c).is_empty())
-        .map(|c| count_phrase(by(c).len(), c, o.lang))
+        .map(|category| (category, of_category(category).len()))
+        .filter(|(_, count)| *count > 0)
+        .map(|(category, count)| count_phrase(count, category, lang))
         .collect();
     if !removed.is_empty() {
-        parts.push(format!(
-            "{}{}.",
-            if pl {
-                "Usunęłam ze skrzynki "
-            } else {
-                "I removed from the inbox "
-            },
-            join_words(&removed, o.lang)
-        ));
+        let intro = if pl {
+            "Usunęłam ze skrzynki "
+        } else {
+            "I removed from the inbox "
+        };
+        parts.push(format!("{intro}{}.", join_words(&removed, lang)));
     }
-    let threats = by("threat");
+
+    let threats = of_category("threat");
     if !threats.is_empty() {
         let detail = if threats.len() == 1 {
-            format!(", {}", src(threats[0]))
+            format!(", {}", source(threats[0], options))
         } else {
             String::new()
         };
+        let intro = if pl { "Odizolowałam " } else { "I quarantined " };
         parts.push(format!(
-            "{}{}{detail}.",
-            if pl { "Odizolowałam " } else { "I quarantined " },
-            count_phrase(threats.len(), "threat", o.lang)
+            "{intro}{}{detail}.",
+            count_phrase(threats.len(), "threat", lang)
         ));
     }
-    let normal = by("normal");
+
+    let normal = of_category("normal");
     if !normal.is_empty() {
-        parts.push(format!(
-            "{}{}",
-            cap(&count_phrase(normal.len(), "normal", o.lang)),
-            if pl {
-                " zostawiłam w skrzynce."
-            } else {
-                " left in the inbox."
-            }
-        ));
+        let kept = if pl {
+            " zostawiłam w skrzynce."
+        } else {
+            " left in the inbox."
+        };
+        parts.push(format!("{}{kept}", cap(&count_phrase(normal.len(), "normal", lang))));
     }
-    if parts.len() == usize::from(!o.intro.is_empty()) {
+
+    let nothing_said = parts.len() == usize::from(!options.intro.is_empty());
+    if nothing_said {
         parts.push(if pl {
             "Nic nowego w poczcie.".into()
         } else {
@@ -177,9 +197,9 @@ pub fn report(entries: &[Entry], o: &ReportOptions) -> String {
 mod tests {
     use super::*;
 
-    fn e(cat: &str, name: &str, summary: &str) -> Entry {
+    fn entry(category: &str, name: &str, summary: &str) -> Entry {
         Entry {
-            category: cat.into(),
+            category: category.into(),
             from_name: name.into(),
             summary: summary.into(),
             unread: true,
@@ -190,12 +210,12 @@ mod tests {
     #[test]
     fn polish_report() {
         let entries = vec![
-            e("important", "Kasia", "Pyta o spotkanie."),
-            e("ad", "", ""),
-            e("ad", "", ""),
-            e("spam", "", ""),
+            entry("important", "Kasia", "Pyta o spotkanie."),
+            entry("ad", "", ""),
+            entry("ad", "", ""),
+            entry("spam", "", ""),
         ];
-        let o = ReportOptions {
+        let options = ReportOptions {
             lang: "pl",
             intro: "Poczta.",
             names: 3,
@@ -203,7 +223,7 @@ mod tests {
             wake_phrases: &[],
         };
         assert_eq!(
-            report(&entries, &o),
+            report(&entries, &options),
             "Poczta. Ważny mail od Kasia: Pyta o spotkanie. Usunęłam ze skrzynki 2 reklamy i jeden spam."
         );
         assert_eq!(count_phrase(12, "ad", "pl"), "12 reklam");

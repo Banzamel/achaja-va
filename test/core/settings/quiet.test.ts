@@ -20,8 +20,8 @@ describe('quiet hours', () => {
   it('shows one range and writes all three', () => {
     expect(quietHours(form('', '08:00-20:00'))).toBe('20:00-08:00');
     expect(quietHours(form('23:00-06:00', '08:00-20:00'))).toBe('23:00-06:00');
-    const f = setQuietHours(form('', ''), '22:00-07:00');
-    expect([f.mail.quiet_hours, f.news.voice_hours, f.ha.phone.voice_hours]).toEqual([
+    const updated = setQuietHours(form('', ''), '22:00-07:00');
+    expect([updated.mail.quiet_hours, updated.news.voice_hours, updated.ha.phone.voice_hours]).toEqual([
       '22:00-07:00',
       '07:00-22:00',
       '07:00-22:00',

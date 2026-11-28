@@ -12,7 +12,14 @@ use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{ClientConfig, ClientConnection, DigitallySignedStruct, SignatureScheme, StreamOwned};
 
 use super::proto::{self, CastMessage};
+use super::CAST_PORT;
 use crate::error::{AppError, Result};
+
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long `recv` waits before saying nothing arrived.
+const READ_TIMEOUT: Duration = Duration::from_millis(200);
+/// Every message is framed by its length as a big-endian u32.
+const PREFIX: usize = 4;
 
 #[derive(Debug)]
 pub struct AcceptAny;
@@ -65,7 +72,7 @@ pub fn insecure_config() -> Arc<ClientConfig> {
 
 pub struct Channel {
     stream: StreamOwned<ClientConnection, TcpStream>,
-    buf: Vec<u8>,
+    buffer: Vec<u8>,
 }
 
 fn err(e: impl std::fmt::Display) -> AppError {
@@ -74,48 +81,50 @@ fn err(e: impl std::fmt::Display) -> AppError {
 
 impl Channel {
     pub fn connect(host: &str) -> Result<Channel> {
-        let addr = format!("{host}:8009");
-        let sock = addr.parse().map_err(err)?;
-        let tcp = TcpStream::connect_timeout(&sock, Duration::from_secs(5)).map_err(err)?;
-        tcp.set_read_timeout(Some(Duration::from_millis(200))).map_err(err)?;
+        let address = format!("{host}:{CAST_PORT}").parse().map_err(err)?;
+        let tcp = TcpStream::connect_timeout(&address, CONNECT_TIMEOUT).map_err(err)?;
+        tcp.set_read_timeout(Some(READ_TIMEOUT)).map_err(err)?;
         let name = ServerName::try_from(host.to_string()).map_err(err)?;
         let conn = ClientConnection::new(insecure_config(), name).map_err(err)?;
         Ok(Channel {
             stream: StreamOwned::new(conn, tcp),
-            buf: Vec::new(),
+            buffer: Vec::new(),
         })
     }
 
     pub fn send(&mut self, destination: &str, namespace: &str, payload: &str) -> Result<()> {
-        let msg = CastMessage {
+        let message = CastMessage {
             source: "sender-0".into(),
             destination: destination.into(),
             namespace: namespace.into(),
             payload: payload.into(),
         };
-        self.stream.write_all(&proto::encode(&msg)).map_err(err)?;
+        self.stream.write_all(&proto::encode(&message)).map_err(err)?;
         self.stream.flush().map_err(err)
     }
 
     /// The next message, or None when nothing arrived within the read timeout.
     pub fn recv(&mut self) -> Result<Option<CastMessage>> {
         loop {
-            if self.buf.len() >= 4 {
-                let len = u32::from_be_bytes([self.buf[0], self.buf[1], self.buf[2], self.buf[3]]) as usize;
-                if self.buf.len() >= 4 + len {
-                    let body: Vec<u8> = self.buf.drain(..4 + len).skip(4).collect();
-                    return Ok(proto::decode(&body));
-                }
+            if let Some(body) = self.take_frame() {
+                return Ok(proto::decode(&body));
             }
             let mut chunk = [0u8; 4096];
             match self.stream.read(&mut chunk) {
                 Ok(0) => return Err(err("connection closed")),
-                Ok(n) => self.buf.extend_from_slice(&chunk[..n]),
+                Ok(read) => self.buffer.extend_from_slice(&chunk[..read]),
                 Err(e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {
                     return Ok(None)
                 }
                 Err(e) => return Err(err(e)),
             }
         }
+    }
+
+    /// The body of the first whole message in the buffer, removed from it.
+    fn take_frame(&mut self) -> Option<Vec<u8>> {
+        let prefix: [u8; PREFIX] = self.buffer.get(..PREFIX)?.try_into().ok()?;
+        let frame = PREFIX + u32::from_be_bytes(prefix) as usize;
+        (self.buffer.len() >= frame).then(|| self.buffer.drain(..frame).skip(PREFIX).collect())
     }
 }

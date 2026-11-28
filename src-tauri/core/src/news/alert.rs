@@ -59,16 +59,22 @@ mod tests {
 
     #[test]
     fn short_texts_without_links() {
-        let j = from_jira(&json!({"key": "ABC-12", "title": "Logowanie", "change": "kasia przypisała zadanie do ciebie, zobacz https://x.atlassian.net", "due": "jutro"}), "pl").unwrap();
-        assert_eq!(j["title"], "Jira: ABC-12 Logowanie");
-        assert_eq!(j["text"], "Kasia przypisała zadanie do ciebie, zobacz. Termin: jutro");
-        let s = from_slack(
+        let jira = from_jira(&json!({"key": "ABC-12", "title": "Logowanie", "change": "kasia przypisała zadanie do ciebie, zobacz https://x.atlassian.net", "due": "jutro"}), "pl").unwrap();
+        assert_eq!(jira["title"], "Jira: ABC-12 Logowanie");
+        assert_eq!(
+            jira["text"],
+            "Kasia przypisała zadanie do ciebie, zobacz. Termin: jutro"
+        );
+        let slack = from_slack(
             &json!({"from": "Marek", "where": "dev", "matter": "pyta o wdrożenie", "reply": true}),
             "pl",
         )
         .unwrap();
-        assert_eq!(s["title"], "Slack: Marek #dev");
-        assert_eq!(s["voice"], "Slack. Marek #dev: Pyta o wdrożenie. Czeka na odpowiedź.");
+        assert_eq!(slack["title"], "Slack: Marek #dev");
+        assert_eq!(
+            slack["voice"],
+            "Slack. Marek #dev: Pyta o wdrożenie. Czeka na odpowiedź."
+        );
         assert!(from_slack(&json!({"from": "", "matter": ""}), "pl").is_none());
     }
 }

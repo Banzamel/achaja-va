@@ -1,6 +1,6 @@
 // The user's own MCP servers (.mcp.json) and the other servers Claude Code sees (plugins, other
-// connectors, each with a switch), folded away as an advanced section: each own server with its switch, state, Log in
-// (OAuth: Claude Code's /mcp dialog, answered in the Terminal panel), Edit and Remove.
+// connectors, each with a switch): each own server with its switch, state, Log in (OAuth: Claude
+// Code's /mcp dialog, answered in the Terminal panel), Edit and Remove.
 import { useState } from 'react';
 import { emptyServer, localRows, otherRows } from '../../../core/integrations/groups.ts';
 import type { Integrations, LocalServer } from '../../../core/integrations/types.ts';
@@ -42,14 +42,15 @@ export function LocalServers({ data, onChanged, onStatus }: Props) {
     void commands.request('keys:text:/mcp,enter');
     onStatus(t('int.login_hint'));
   };
+  // What the server runs or where it lives, and how many tools it gives once connected.
+  const serverHint = (server: LocalServer, tools: number) => {
+    const target = server.kind === 'stdio' ? server.command : server.url;
+    return tools ? `${target} · ${t('int.tools', { count: tools })}` : target;
+  };
   return (
     <SetSection title={t('int.local_list')}>
       {localRows(data).map(({ server, state, tools }) => (
-        <SetRow
-          key={server.name}
-          label={server.name}
-          hint={`${server.kind === 'stdio' ? server.command : server.url}${tools ? ` · ${t('int.tools', { count: tools })}` : ''}`}
-        >
+        <SetRow key={server.name} label={server.name} hint={serverHint(server, tools)}>
           <div className="set-inline">
             <StateBadge state={state} />
             {state === 'auth' ? (
@@ -71,14 +72,14 @@ export function LocalServers({ data, onChanged, onStatus }: Props) {
           </div>
         </SetRow>
       ))}
-      {otherRows(data).map((s) => (
-        <SetRow key={s.name} label={s.name} hint={t('int.tools', { count: s.tools })}>
+      {otherRows(data).map((other) => (
+        <SetRow key={other.name} label={other.name} hint={t('int.tools', { count: other.tools })}>
           <div className="set-inline">
-            <StateBadge state={s.state} />
+            <StateBadge state={other.state} />
             <Toggle
-              label={s.name}
-              checked={!s.off}
-              onChange={(on) => void run(() => commands.connectorSwitch(s.name, !on))}
+              label={other.name}
+              checked={!other.off}
+              onChange={(on) => void run(() => commands.connectorSwitch(other.name, !on))}
             />
           </div>
         </SetRow>

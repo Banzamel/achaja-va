@@ -102,8 +102,11 @@ pub enum MailCmd {
 
 /// The watcher's PID when it runs.
 pub fn watch_pid(paths: &Paths) -> Option<u32> {
-    let st: Value = read_json(&paths.state().join("mail").join("status.json"), Value::Null);
-    st["pid"].as_u64().map(|p| p as u32).filter(|p| pid_alive(*p))
+    let status: Value = read_json(&paths.state().join("mail").join("status.json"), Value::Null);
+    status["pid"]
+        .as_u64()
+        .map(|pid| pid as u32)
+        .filter(|pid| pid_alive(*pid))
 }
 
 pub fn start_watch(paths: &Paths) -> String {
@@ -130,33 +133,35 @@ pub fn stop_watch(paths: &Paths) -> bool {
 }
 
 /// IMAP and SMTP login of one account: [(ok, description)].
-pub async fn test_account(a: &accounts::Account) -> Vec<(bool, String)> {
+pub async fn test_account(account: &accounts::Account) -> Vec<(bool, String)> {
     let mut out = Vec::new();
-    match imap::connect(a).await {
-        Ok(mut c) => {
-            let folder = c.server_folder(&a.folder()).await;
-            let info = c.session.examine(imap::quote(&folder)).await;
-            let unseen = c.session.search("UNSEEN").await.map(|s| s.len()).unwrap_or(0);
-            let idle = if c.has("IDLE") {
+    match imap::connect(account).await {
+        Ok(mut imap) => {
+            let folder = imap.server_folder(&account.folder()).await;
+            let info = imap.session.examine(imap::quote(&folder)).await;
+            let unseen = imap.session.search("UNSEEN").await.map(|x| x.len()).unwrap_or(0);
+            let idle = if imap.has("IDLE") {
                 "tak".to_string()
             } else {
-                format!("nie (odpytywanie co {} s)", a.n("poll_seconds", 120.0))
+                let poll = account.number("poll_seconds", accounts::DEFAULT_POLL_SECS);
+                format!("nie (odpytywanie co {poll} s)")
             };
-            let exists = info.map(|m| m.exists).unwrap_or(0);
+            let exists = info.map(|mailbox| mailbox.exists).unwrap_or(0);
             out.push((
                 true,
                 format!(
                     "odbieranie: {exists} wiadomosci w {} (nieprzeczytane: {unseen}) | IDLE: {idle} | MOVE: {}",
-                    a.folder(),
-                    if c.has("MOVE") { "tak" } else { "nie" }
+                    account.folder(),
+                    if imap.has("MOVE") { "tak" } else { "nie" }
                 ),
             ));
-            c.logout().await;
+            imap.logout().await;
         }
         Err(e) => out.push((false, format!("odbieranie (IMAP): {e}"))),
     }
-    match smtp::test(a).await {
-        Ok(d) => out.push((true, format!("wysylanie: {d}"))),
+    match smtp::test(account).await {
+        Ok(description) => out.push((true, format!("wysylanie: {description}"))),
+
         Err(e) => out.push((false, format!("wysylanie (SMTP - odpisywanie nie zadziala): {e}"))),
     }
     out

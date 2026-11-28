@@ -37,10 +37,14 @@ pub fn read_since(paths: &Paths, offset: u64) -> (Vec<ChatLine>, u64) {
         offset as usize
     };
     let rest = &bytes[start..];
-    let end = rest.iter().rposition(|b| *b == b'\n').map(|p| p + 1).unwrap_or(0);
+    let end = rest
+        .iter()
+        .rposition(|byte| *byte == b'\n')
+        .map(|newline| newline + 1)
+        .unwrap_or(0);
     let lines = String::from_utf8_lossy(&rest[..end])
         .lines()
-        .filter_map(|l| serde_json::from_str::<ChatLine>(l).ok())
+        .filter_map(|line| serde_json::from_str::<ChatLine>(line).ok())
         .collect();
     (lines, (start + end) as u64)
 }
@@ -57,10 +61,10 @@ pub fn trim(paths: &Paths, keep: usize) {
     }
 }
 
-/// The last `n` messages (the window's start).
-pub fn last(paths: &Paths, n: usize) -> (Vec<ChatLine>, u64) {
+/// The last `count` messages (the window's start).
+pub fn last(paths: &Paths, count: usize) -> (Vec<ChatLine>, u64) {
     let (all, offset) = read_since(paths, 0);
-    let skip = all.len().saturating_sub(n);
+    let skip = all.len().saturating_sub(count);
     (all.into_iter().skip(skip).collect(), offset)
 }
 
@@ -71,18 +75,18 @@ mod tests {
     #[test]
     fn reads_only_whole_new_lines() {
         let dir = tempfile::tempdir().unwrap();
-        let p = Paths::at(dir.path(), dir.path());
-        append(&p, "user", "  hello ");
-        let (lines, off) = read_since(&p, 0);
+        let paths = Paths::at(dir.path(), dir.path());
+        append(&paths, "user", "  hello ");
+        let (lines, offset) = read_since(&paths, 0);
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].text, "hello");
         std::fs::OpenOptions::new()
             .append(true)
-            .open(p.state_file(FILE))
-            .and_then(|mut f| std::io::Write::write_all(&mut f, b"{\"role\":\"assistant\""))
+            .open(paths.state_file(FILE))
+            .and_then(|mut file| std::io::Write::write_all(&mut file, b"{\"role\":\"assistant\""))
             .unwrap();
-        let (more, off2) = read_since(&p, off);
+        let (more, next) = read_since(&paths, offset);
         assert!(more.is_empty());
-        assert_eq!(off2, off);
+        assert_eq!(next, offset);
     }
 }

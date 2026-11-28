@@ -4,17 +4,20 @@
 
 use crate::error::{AppError, Result};
 
+/// Longer than any real program name, address or path; anything longer is refused.
+const MAX_TARGET_LEN: usize = 2048;
+
 /// Something we can hand to the system: no line breaks or control characters.
 pub fn valid(target: &str) -> bool {
-    let t = target.trim();
-    !t.is_empty() && t.len() <= 2048 && !t.chars().any(char::is_control)
+    let trimmed = target.trim();
+    !trimmed.is_empty() && trimmed.len() <= MAX_TARGET_LEN && !trimmed.chars().any(char::is_control)
 }
 
 #[cfg(windows)]
 fn launch(target: &str) -> Result<()> {
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
     use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-    let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let wide = |text: &str| text.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
     let (verb, file) = (wide("open"), wide(target));
     // SAFETY: both strings are NUL-terminated and outlive the call; no window handle is needed.
     let code = unsafe {
@@ -39,11 +42,11 @@ fn launch(target: &str) -> Result<()> {
 fn launch(target: &str) -> Result<()> {
     let program = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
     // a bare program name on macOS opens the application of that name
-    let mut cmd = std::process::Command::new(program);
+    let mut command = std::process::Command::new(program);
     if cfg!(target_os = "macos") && !target.contains('/') && !target.contains(':') {
-        cmd.arg("-a");
+        command.arg("-a");
     }
-    let status = cmd
+    let status = command
         .arg(target)
         .status()
         .map_err(|e| AppError::msg(format!("{program}: {e}")))?;

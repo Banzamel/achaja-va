@@ -17,9 +17,9 @@ export function TerminalView({ screen, dialog }: { screen: Screen | null; dialog
       </div>
       <div className="key-row">
         {dialog
-          ? TERMINAL_KEYS.map((k) => (
-              <Button key={k.label} variant="key" onClick={() => void commands.request(`keys:${k.keys.join(',')}`)}>
-                {k.label}
+          ? TERMINAL_KEYS.map((key) => (
+              <Button key={key.label} variant="key" onClick={() => void commands.request(`keys:${key.keys.join(',')}`)}>
+                {key.label}
               </Button>
             ))
           : null}

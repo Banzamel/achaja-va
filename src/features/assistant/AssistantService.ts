@@ -21,6 +21,8 @@ export interface AssistantState {
 }
 
 const POLL_MS = 300;
+// The Log tab keeps the newest lines only, so a long session does not grow the window's memory.
+const MAX_LOG_LINES = 3000;
 
 export class AssistantService {
   readonly store = new Store<AssistantState>({
@@ -57,7 +59,7 @@ export class AssistantService {
   }
 
   note(text: string) {
-    this.store.set((s) => ({ messages: appendMessages(s.messages, [{ kind: 'note', body: text }]) }));
+    this.store.set((state) => ({ messages: appendMessages(state.messages, [{ kind: 'note', body: text }]) }));
   }
 
   private noteText(text: string): string {
@@ -76,14 +78,14 @@ export class AssistantService {
     if (last) this.feedAfter = last.seq;
     const key = stateKey(tick);
     const notes: Message[] = tick.feed
-      .filter((f) => f.kind === 'note')
-      .map((f) => ({ kind: 'note', body: this.noteText(f.text) }));
-    const logs = tick.feed.filter((f) => f.kind === 'log').map((f) => f.text);
-    this.store.set((s) => ({
+      .filter((entry) => entry.kind === 'note')
+      .map((entry) => ({ kind: 'note', body: this.noteText(entry.text) }));
+    const logs = tick.feed.filter((entry) => entry.kind === 'log').map((entry) => entry.text);
+    this.store.set((state) => ({
       tick,
       key,
-      messages: appendMessages(s.messages, [...tick.chat.map(toMessage), ...notes]),
-      logs: logs.length ? s.logs.concat(logs).slice(-3000) : s.logs,
+      messages: appendMessages(state.messages, [...tick.chat.map(toMessage), ...notes]),
+      logs: logs.length ? state.logs.concat(logs).slice(-MAX_LOG_LINES) : state.logs,
     }));
     this.watchDialog(key, tick);
   }

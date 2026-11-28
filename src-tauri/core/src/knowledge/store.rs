@@ -8,6 +8,9 @@ use crate::error::{AppError, Result};
 use crate::json::{now, read_text, write_text};
 use crate::paths::Paths;
 
+/// Confluence page ids are short numbers; anything longer is not one.
+const MAX_ID_LEN: usize = 80;
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Note {
     pub id: String,
@@ -26,64 +29,64 @@ pub fn dir(paths: &Paths) -> PathBuf {
 }
 
 fn safe(id: &str) -> Result<String> {
-    let s: String = id
+    let clean: String = id
         .trim()
         .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .filter(|x| x.is_ascii_alphanumeric() || *x == '-' || *x == '_')
         .collect();
-    if s.is_empty() || s.len() > 80 {
+    if clean.is_empty() || clean.len() > MAX_ID_LEN {
         return Err(AppError::msg(
             "Podaj identyfikator strony (cyfry z adresu albo z wyniku wyszukiwania).",
         ));
     }
-    Ok(s)
+    Ok(clean)
 }
 
 fn file(paths: &Paths, id: &str) -> Result<PathBuf> {
     Ok(dir(paths).join(format!("{}.md", safe(id)?)))
 }
 
-pub fn render(n: &Note) -> String {
+pub fn render(note: &Note) -> String {
     format!(
         "---\nid: {}\ntitle: {}\nspace: {}\nurl: {}\nversion: {}\nsaved_at: {}\nchecked_at: {}\nkeywords: {}\n---\n\n{}\n",
-        n.id, n.title, n.space, n.url, n.version, n.saved_at as i64, n.checked_at as i64, n.keywords.join(", "), n.summary.trim()
+        note.id, note.title, note.space, note.url, note.version, note.saved_at as i64, note.checked_at as i64, note.keywords.join(", "), note.summary.trim()
     )
 }
 
 pub fn parse(text: &str) -> Option<Note> {
     let rest = text.strip_prefix("---\n")?;
     let (head, body) = rest.split_once("\n---\n")?;
-    let mut n = Note {
+    let mut note = Note {
         summary: body.trim().to_string(),
         ..Note::default()
     };
     for line in head.lines() {
-        let Some((k, v)) = line
+        let Some((key, value)) = line
             .split_once(": ")
-            .or_else(|| line.strip_suffix(':').map(|k| (k, "")))
+            .or_else(|| line.strip_suffix(':').map(|key| (key, "")))
         else {
             continue;
         };
-        let v = v.trim().to_string();
-        match k {
-            "id" => n.id = v,
-            "title" => n.title = v,
-            "space" => n.space = v,
-            "url" => n.url = v,
-            "version" => n.version = v,
-            "saved_at" => n.saved_at = v.parse().unwrap_or(0.0),
-            "checked_at" => n.checked_at = v.parse().unwrap_or(0.0),
+        let value = value.trim().to_string();
+        match key {
+            "id" => note.id = value,
+            "title" => note.title = value,
+            "space" => note.space = value,
+            "url" => note.url = value,
+            "version" => note.version = value,
+            "saved_at" => note.saved_at = value.parse().unwrap_or(0.0),
+            "checked_at" => note.checked_at = value.parse().unwrap_or(0.0),
             "keywords" => {
-                n.keywords = v
+                note.keywords = value
                     .split(',')
-                    .map(|k| k.trim().to_string())
-                    .filter(|k| !k.is_empty())
+                    .map(|x| x.trim().to_string())
+                    .filter(|x| !x.is_empty())
                     .collect()
             }
             _ => {}
         }
     }
-    (!n.id.is_empty()).then_some(n)
+    (!note.id.is_empty()).then_some(note)
 }
 
 pub fn load(paths: &Paths, id: &str) -> Option<Note> {
@@ -95,40 +98,42 @@ pub fn all(paths: &Paths) -> Vec<Note> {
         return Vec::new();
     };
     let mut out: Vec<Note> = entries
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().extension().is_some_and(|x| x == "md"))
-        .filter_map(|e| read_text(&e.path()).and_then(|t| parse(&t.replace("\r\n", "\n"))))
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| entry.path().extension().is_some_and(|x| x == "md"))
+        .filter_map(|entry| read_text(&entry.path()).and_then(|text| parse(&text.replace("\r\n", "\n"))))
         .collect();
     out.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
     out
 }
 
-pub fn save(paths: &Paths, n: &Note) -> Result<()> {
-    let mut n = n.clone();
-    n.id = safe(&n.id)?;
-    if n.title.trim().is_empty() || n.summary.trim().is_empty() {
+pub fn save(paths: &Paths, note: &Note) -> Result<()> {
+    let mut note = note.clone();
+    note.id = safe(&note.id)?;
+    if note.title.trim().is_empty() || note.summary.trim().is_empty() {
         return Err(AppError::msg("Notatka potrzebuje tytulu i streszczenia."));
     }
-    let t = now();
-    n.saved_at = t;
-    n.checked_at = t;
-    write_text(&file(paths, &n.id)?, &render(&n))
+    let at = now();
+    note.saved_at = at;
+    note.checked_at = at;
+    write_text(&file(paths, &note.id)?, &render(&note))
 }
 
 /// The page is still at `version`: the note is confirmed; Some(false) when it changed.
 pub fn confirm(paths: &Paths, id: &str, version: &str) -> Result<Option<bool>> {
-    let Some(mut n) = load(paths, id) else { return Ok(None) };
-    if n.version.trim() != version.trim() {
+    let Some(mut note) = load(paths, id) else {
+        return Ok(None);
+    };
+    if note.version.trim() != version.trim() {
         return Ok(Some(false));
     }
-    n.checked_at = now();
-    write_text(&file(paths, id)?, &render(&n))?;
+    note.checked_at = now();
+    write_text(&file(paths, id)?, &render(&note))?;
     Ok(Some(true))
 }
 
 pub fn remove(paths: &Paths, id: &str) -> Result<bool> {
-    let f = file(paths, id)?;
-    Ok(f.exists() && std::fs::remove_file(f).is_ok())
+    let path = file(paths, id)?;
+    Ok(path.exists() && std::fs::remove_file(path).is_ok())
 }
 
 #[cfg(test)]
@@ -138,8 +143,8 @@ mod tests {
     #[test]
     fn round_trip_confirm_and_remove() {
         let dir = tempfile::tempdir().unwrap();
-        let p = Paths::at(dir.path(), dir.path());
-        let n = Note {
+        let paths = Paths::at(dir.path(), dir.path());
+        let note = Note {
             id: "12345".into(),
             title: "Wdrożenia na produkcję".into(),
             space: "DEV".into(),
@@ -148,29 +153,29 @@ mod tests {
             summary: "Wdrożenia w piątki do 14:00.\nZgoda leada.".into(),
             ..Note::default()
         };
-        save(&p, &n).unwrap();
-        let back = load(&p, "12345").unwrap();
+        save(&paths, &note).unwrap();
+        let back = load(&paths, "12345").unwrap();
         assert_eq!(
             (back.title.as_str(), back.version.as_str(), back.keywords.len()),
             ("Wdrożenia na produkcję", "7", 2)
         );
         assert!(back.summary.contains("Zgoda leada."));
-        assert_eq!(confirm(&p, "12345", "7").unwrap(), Some(true));
-        assert_eq!(confirm(&p, "12345", "8").unwrap(), Some(false));
-        assert_eq!(confirm(&p, "999", "1").unwrap(), None);
+        assert_eq!(confirm(&paths, "12345", "7").unwrap(), Some(true));
+        assert_eq!(confirm(&paths, "12345", "8").unwrap(), Some(false));
+        assert_eq!(confirm(&paths, "999", "1").unwrap(), None);
         assert!(
             save(
-                &p,
+                &paths,
                 &Note {
                     id: "../x".into(),
-                    ..n.clone()
+                    ..note.clone()
                 }
             )
             .is_ok(),
             "the id is cleaned, not a path"
         );
         assert!(dir.path().join("knowledge").join("x.md").exists());
-        assert!(remove(&p, "12345").unwrap());
-        assert_eq!(all(&p).len(), 1);
+        assert!(remove(&paths, "12345").unwrap());
+        assert_eq!(all(&paths).len(), 1);
     }
 }

@@ -14,36 +14,39 @@ import { SetSection } from './SetSection.tsx';
 
 const MODES: PhoneMode[] = ['both', 'push', 'voice'];
 type Phone = SettingsForm['ha']['phone'];
+// Minutes before an event when its reminder goes out, unless the user sets another number.
+const DEFAULT_REMINDER_MIN = 15;
 
 export function PhoneSection({ data }: { data: Integrations | null }) {
   const t = useT();
-  const svc = useService(SettingsService);
-  const { form } = useStore(svc.store);
+  const service = useService(SettingsService);
+  const { form } = useStore(service.store);
   if (!form) return null;
-  const p = form.ha.phone;
+  const phone = form.ha.phone;
   const set = (patch: Partial<Phone>) =>
-    svc.update((f) => ({ ...f, ha: { ...f.ha, phone: { ...f.ha.phone, ...patch } } }));
+    service.update((settings) => ({ ...settings, ha: { ...settings.ha, phone: { ...settings.ha.phone, ...patch } } }));
   const calendar = connected(data, 'calendar');
-  const ready = form.ha.enabled && !!p.notify_service;
+  const ready = form.ha.enabled && !!phone.notify_service;
+  const minutes = phone.calendar_minutes || DEFAULT_REMINDER_MIN;
   return (
     <SetSection
       title={t('not.phone')}
       aside={
         <Toggle
           label={t('set.ph_on')}
-          checked={p.enabled && ready}
+          checked={phone.enabled && ready}
           disabled={!ready}
           onChange={(enabled) => set({ enabled })}
         />
       }
     >
       {!ready ? <div className="set-empty">{t('not.phone_need')}</div> : null}
-      {ready && p.enabled ? (
+      {ready && phone.enabled ? (
         <>
           <SetRow label={t('set.ph_mode')}>
             <select
               className="input select"
-              value={phoneMode(p)}
+              value={phoneMode(phone)}
               aria-label={t('set.ph_mode')}
               onChange={(e) => set(setPhoneMode(e.target.value as PhoneMode))}
             >
@@ -57,34 +60,36 @@ export function PhoneSection({ data }: { data: Integrations | null }) {
           <SetRow label={t('not.phone_loud')} hint={t('not.phone_loud_hint')}>
             <Toggle
               label={t('not.phone_loud')}
-              checked={p.silent_override}
+              checked={phone.silent_override}
               onChange={(silent_override) => set({ silent_override })}
             />
           </SetRow>
           <SetRow label={t('not.phone_mail')}>
             <div className="set-inline wrap">
-              <Check label="Gmail" checked={p.gmail} onChange={(gmail) => set({ gmail })} />
-              <Check label={t('not.phone_boxes')} checked={p.imap} onChange={(imap) => set({ imap })} />
+              <Check label="Gmail" checked={phone.gmail} onChange={(gmail) => set({ gmail })} />
+              <Check label={t('not.phone_boxes')} checked={phone.imap} onChange={(imap) => set({ imap })} />
             </div>
           </SetRow>
           <SetRow
             label={t('set.ph_calendar')}
-            hint={calendar ? t('not.calendar_hint', { min: p.calendar_minutes || 15 }) : t('not.calendar_need')}
+            hint={calendar ? t('not.calendar_hint', { min: minutes }) : t('not.calendar_need')}
             disabled={!calendar}
           >
             <div className="set-inline">
               <input
                 className="input time"
-                value={String(p.calendar_minutes || 15)}
+                value={String(minutes)}
                 disabled={!calendar}
                 aria-label={t('set.ph_cal_minutes')}
-                onChange={(e) => set({ calendar_minutes: Number(e.target.value.replace(/\D/g, '')) || 15 })}
+                onChange={(e) =>
+                  set({ calendar_minutes: Number(e.target.value.replace(/\D/g, '')) || DEFAULT_REMINDER_MIN })
+                }
               />
               <Toggle
                 label={t('set.ph_calendar')}
-                checked={p.calendar && calendar}
+                checked={phone.calendar && calendar}
                 disabled={!calendar}
-                onChange={(v) => set({ calendar: v })}
+                onChange={(on) => set({ calendar: on })}
               />
             </div>
           </SetRow>

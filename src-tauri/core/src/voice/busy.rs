@@ -32,10 +32,10 @@ pub fn set(paths: &Paths, on: bool) {
 /// The call detector's view (calls.rs): on while another program records, off again after it -
 /// but never over the user's own choice. Returns Some(new state) when it changed.
 pub fn follow_call(paths: &Paths, call: Option<&str>) -> Option<bool> {
-    let st: serde_json::Value = read_json(&paths.state_file(FILE), json!({}));
+    let saved: serde_json::Value = read_json(&paths.state_file(FILE), json!({}));
     let (on, auto) = (
-        st["on"].as_bool().unwrap_or(false),
-        st["auto"].as_bool().unwrap_or(false),
+        saved["on"].as_bool().unwrap_or(false),
+        saved["auto"].as_bool().unwrap_or(false),
     );
     match call {
         Some(app) if !on => {
@@ -58,18 +58,19 @@ pub fn follow_call(paths: &Paths, call: Option<&str>) -> Option<bool> {
 
 /// (busy, set by the call detector, the program in the call).
 pub fn status(paths: &Paths) -> (bool, bool, String) {
-    let st: serde_json::Value = read_json(&paths.state_file(FILE), json!({}));
+    let saved: serde_json::Value = read_json(&paths.state_file(FILE), json!({}));
     (
-        st["on"].as_bool().unwrap_or(false),
-        st["auto"].as_bool().unwrap_or(false),
-        st["app"].as_str().unwrap_or("").to_string(),
+        saved["on"].as_bool().unwrap_or(false),
+        saved["auto"].as_bool().unwrap_or(false),
+        saved["app"].as_str().unwrap_or("").to_string(),
     )
 }
 
 /// The current turn was started by the user, so its answer may be spoken.
 pub fn user_turn(paths: &Paths) -> bool {
-    let v: serde_json::Value = read_json(&paths.state_file(USER_TURN), json!({}));
-    v["user"].as_bool().unwrap_or(false) && now() - v["at"].as_f64().unwrap_or(0.0) < TURN_TTL
+    let turn: serde_json::Value = read_json(&paths.state_file(USER_TURN), json!({}));
+    let fresh = now() - turn["at"].as_f64().unwrap_or(0.0) < TURN_TTL;
+    turn["user"].as_bool().unwrap_or(false) && fresh
 }
 
 pub fn mark_turn(paths: &Paths, user: bool) {
@@ -91,23 +92,23 @@ mod tests {
     #[test]
     fn busy_and_user_turns() {
         let dir = tempfile::tempdir().unwrap();
-        let p = Paths::at(dir.path(), dir.path());
-        assert!(!is_busy(&p));
-        set(&p, true);
-        assert!(is_busy(&p));
-        assert!(!user_turn(&p));
-        mark_turn(&p, true);
-        assert!(user_turn(&p));
-        mark_turn(&p, false);
-        assert!(!user_turn(&p));
+        let paths = Paths::at(dir.path(), dir.path());
+        assert!(!is_busy(&paths));
+        set(&paths, true);
+        assert!(is_busy(&paths));
+        assert!(!user_turn(&paths));
+        mark_turn(&paths, true);
+        assert!(user_turn(&paths));
+        mark_turn(&paths, false);
+        assert!(!user_turn(&paths));
         // a call never ends the user's own "busy"
-        assert_eq!(follow_call(&p, None), None);
-        assert!(is_busy(&p));
-        set(&p, false);
-        assert_eq!(follow_call(&p, Some("zoom.exe")), Some(true));
-        assert_eq!(status(&p), (true, true, "zoom.exe".to_string()));
-        assert_eq!(follow_call(&p, Some("zoom.exe")), None);
-        assert_eq!(follow_call(&p, None), Some(false));
-        assert!(!is_busy(&p));
+        assert_eq!(follow_call(&paths, None), None);
+        assert!(is_busy(&paths));
+        set(&paths, false);
+        assert_eq!(follow_call(&paths, Some("zoom.exe")), Some(true));
+        assert_eq!(status(&paths), (true, true, "zoom.exe".to_string()));
+        assert_eq!(follow_call(&paths, Some("zoom.exe")), None);
+        assert_eq!(follow_call(&paths, None), Some(false));
+        assert!(!is_busy(&paths));
     }
 }

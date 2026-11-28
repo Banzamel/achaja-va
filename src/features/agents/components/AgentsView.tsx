@@ -8,17 +8,21 @@ import { useT } from '../../../shared/i18n/useT.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { TextPanel } from '../../../shared/ui/TextPanel.tsx';
 
+const POLL_MS = 1000;
+
 export function AgentsView({ onNote }: { onNote: (text: string) => void }) {
   const t = useT();
   const [rows, setRows] = useState<AgentRow[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [log, setLog] = useState('');
   const name = selected ?? rows[0]?.name ?? null;
-  const row = rows.find((r) => r.name === name);
+  const row = rows.find((agent) => agent.name === name);
+
   usePoll(() => {
     void commands.agentsList().then(setRows);
     if (name) void commands.agentLog(name).then(([text]) => setLog(text));
-  }, 1000);
+  }, POLL_MS);
+
   const action = async () => {
     if (!row) return;
     if (row.working) {
@@ -29,29 +33,35 @@ export function AgentsView({ onNote }: { onNote: (text: string) => void }) {
       setSelected(null);
     }
   };
+
+  const listLabel = (agent: AgentRow) =>
+    agent.working
+      ? `●  ${agent.name}  · ${t('agents.working', { min: agent.minutes })}`
+      : `✓  ${agent.name}  · ${t('agents.finished', { when: shortDate(agent.finished_at) })}`;
+
+  let status = '';
+  if (row?.working) status = `● ${t('agents.working', { min: row.minutes })}`;
+  else if (row) status = t('agents.done');
+
   return (
     <div className="tab-page">
       <div className="card list-card">
         {rows.length === 0 ? <div className="muted pad">{t('agents.none')}</div> : null}
-        {rows.map((r) => (
+        {rows.map((agent) => (
           <button
             type="button"
-            key={r.name}
-            className={`list-row ${r.name === name ? 'selected' : ''} ${r.working ? 'working' : ''}`}
-            onClick={() => setSelected(r.name)}
+            key={agent.name}
+            className={`list-row ${agent.name === name ? 'selected' : ''} ${agent.working ? 'working' : ''}`}
+            onClick={() => setSelected(agent.name)}
           >
-            {r.working
-              ? `●  ${r.name}  · ${t('agents.working', { min: r.minutes })}`
-              : `✓  ${r.name}  · ${t('agents.finished', { when: shortDate(r.finished_at) })}`}
+            {listLabel(agent)}
           </button>
         ))}
       </div>
       <div className="card grow-card column">
         <div className="card-head">
           <span className="card-title">{name ?? t('agents.pick')}</span>
-          <span className={row?.working ? 'green' : 'muted'}>
-            {row ? (row.working ? `● ${t('agents.working', { min: row.minutes })}` : t('agents.done')) : ''}
-          </span>
+          <span className={row?.working ? 'green' : 'muted'}>{status}</span>
           <span className="grow" />
           <Button variant="key" disabled={!row} onClick={() => void action()}>
             {row?.working ? t('agents.stop') : t('agents.remove')}

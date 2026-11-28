@@ -12,9 +12,9 @@ pub fn chromium_major() -> &'static str {
 }
 
 pub fn user_agent() -> String {
-    let m = chromium_major();
+    let major = chromium_major();
     format!(
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{m}.0.0.0 Safari/537.36 Edg/{m}.0.0.0"
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{major}.0.0.0 Safari/537.36 Edg/{major}.0.0.0"
     )
 }
 
@@ -73,9 +73,9 @@ pub fn split(text: &str, limit: usize) -> Vec<String> {
                 cut = space;
             }
         }
-        if let Some(amp) = rest[..cut].rfind('&') {
-            if !rest[amp..cut].contains(';') {
-                cut = amp.max(1);
+        if let Some(entity) = rest[..cut].rfind('&') {
+            if !rest[entity..cut].contains(';') {
+                cut = entity.max(1);
             }
         }
         parts.push(rest[..cut].trim().to_string());
@@ -84,14 +84,14 @@ pub fn split(text: &str, limit: usize) -> Vec<String> {
     if !rest.is_empty() {
         parts.push(rest.to_string());
     }
-    parts.retain(|p| !p.is_empty());
+    parts.retain(|part| !part.is_empty());
     parts
 }
 
 /// A text frame's "Path:" header.
 pub fn text_path(message: &str) -> Option<&str> {
     let head = message.split("\r\n\r\n").next()?;
-    head.lines().find_map(|l| l.strip_prefix("Path:"))
+    head.lines().find_map(|line| line.strip_prefix("Path:"))
 }
 
 /// Audio bytes of a binary frame (2-byte big-endian header length, headers, data); None for

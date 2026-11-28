@@ -21,6 +21,8 @@ export class Translator {
 
   t = (key: string, params: Params = {}): string => {
     const text = this.dict[key] ?? (en as Dictionary)[key] ?? key;
-    return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name] ?? '') : m));
+    return text.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+      name in params ? String(params[name] ?? '') : placeholder,
+    );
   };
 }

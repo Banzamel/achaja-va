@@ -106,105 +106,134 @@ pub struct SettingsForm {
     pub editing: bool,
 }
 
-fn first_output(cfg: &Config, kind: &str) -> Option<(String, Value)> {
-    cfg.get("voice.outputs")?
+const IMAP_PORT: u64 = 993;
+
+fn first_output(config: &Config, kind: &str) -> Option<(String, Value)> {
+    config
+        .get("voice.outputs")?
         .as_object()?
         .iter()
-        .find(|(_, v)| v["type"] == kind)
-        .map(|(n, v)| (n.clone(), v.clone()))
+        .find(|(_, output)| output["type"] == kind)
+        .map(|(name, output)| (name.clone(), output.clone()))
 }
 
-fn joined(cfg: &Config, path: &str) -> String {
-    cfg.strs(path).join(", ")
+fn joined(config: &Config, path: &str) -> String {
+    config.strs(path).join(", ")
 }
 
-pub fn load(paths: &Paths, raw: &Value, editing: bool) -> SettingsForm {
-    let cfg = Config::new(raw.clone());
-    let s = |v: &Value, k: &str| v[k].as_str().unwrap_or("").to_string();
-    let local = first_output(&cfg, "local");
-    let cast = first_output(&cfg, "cast");
-    let flag = |k: &str| cfg.bool_or(&format!("app.{k}"), true);
-    let token = crate::json::read_text(&paths.ha_token()).unwrap_or_default();
-    let accounts = cfg
+fn text(value: &Value, key: &str) -> String {
+    value[key].as_str().unwrap_or("").to_string()
+}
+
+/// The mail accounts without their passwords (the example account of the template is left out).
+fn accounts(config: &Config) -> Vec<AccountForm> {
+    config
         .get("mail.accounts")
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default()
         .iter()
-        .filter(|a| !s(a, "host").ends_with("example.com"))
-        .map(|a| AccountForm {
-            key: format!("{}@{}", s(a, "user"), s(a, "host")),
-            name: s(a, "name"),
-            user: s(a, "user"),
-            host: s(a, "host"),
-            port: a["port"].as_u64().unwrap_or(993) as u16,
-            security: Some(s(a, "security"))
+        .filter(|account| !text(account, "host").ends_with("example.com"))
+        .map(|account| AccountForm {
+            key: format!("{}@{}", text(account, "user"), text(account, "host")),
+            name: text(account, "name"),
+            user: text(account, "user"),
+            host: text(account, "host"),
+            port: account["port"].as_u64().unwrap_or(IMAP_PORT) as u16,
+            security: Some(text(account, "security"))
                 .filter(|x| !x.is_empty())
                 .unwrap_or_else(|| "ssl".into()),
-            display_name: s(a, "display_name"),
-            signature: s(a, "signature"),
+            display_name: text(account, "display_name"),
+            signature: text(account, "signature"),
             password: String::new(),
-            has_password: !s(a, "password").is_empty(),
+            has_password: !text(account, "password").is_empty(),
         })
-        .collect::<Vec<_>>();
-    let announce = cfg
+        .collect()
+}
+
+fn voice_form(config: &Config) -> VoiceForm {
+    let local = first_output(config, "local");
+    let cast = first_output(config, "cast");
+    let cast_field = |key: &str| cast.as_ref().map(|(_, output)| text(output, key)).unwrap_or_default();
+    VoiceForm {
+        microphone: config.str_or("wake.microphone", ""),
+        local_device: local
+            .as_ref()
+            .map(|(_, output)| text(output, "device"))
+            .unwrap_or_default(),
+        rate: config.str_or("voice.rate", "+15%"),
+        cast_enabled: cast.is_some(),
+        cast_name: cast_field("name"),
+        cast_host: cast_field("host"),
+        default_cast: cast
+            .as_ref()
+            .is_some_and(|(name, _)| config.str_or("voice.default_output", "") == *name),
+    }
+}
+
+fn phone_form(config: &Config) -> PhoneForm {
+    PhoneForm {
+        enabled: config.bool_or("phone_alerts.enabled", false),
+        notify_service: config.str_or("phone_alerts.notify_service", ""),
+        push: config.bool_or("phone_alerts.push", true),
+        voice: config.bool_or("phone_alerts.voice", true),
+        silent_override: !config
+            .str_or("phone_alerts.media_stream", "alarm_stream_max")
+            .is_empty(),
+        voice_hours: config.str_or("phone_alerts.voice_hours", "08:00-22:00"),
+        gmail: config.bool_or("phone_alerts.gmail", true),
+        imap: config.bool_or("phone_alerts.imap", true),
+        calendar: config.bool_or("phone_alerts.calendar", false),
+        calendar_minutes: config.f64_or("phone_alerts.calendar_minutes", 15.0),
+    }
+}
+
+fn mail_form(config: &Config) -> MailForm {
+    let accounts = accounts(config);
+    let announce = config
         .get("mail.announce")
-        .map(|_| cfg.strs("mail.announce"))
+        .map(|_| config.strs("mail.announce"))
         .unwrap_or_else(|| vec!["important".into(), "threat".into()]);
+    MailForm {
+        enabled: config.bool_or("mail.enabled", false) || accounts.is_empty(),
+        important_hint: config.str_or("mail.important_hint", ""),
+        quiet_hours: config.str_or("mail.quiet_hours", ""),
+        delete_after_days: config.f64_or("mail.delete_after_days", 7.0) as u32,
+        important_senders: joined(config, "mail.important_senders"),
+        ignored_senders: joined(config, "mail.ignored_senders"),
+        digest_at: joined(config, "mail.digest_at"),
+        announce,
+        accounts,
+    }
+}
+
+pub fn load(paths: &Paths, raw: &Value, editing: bool) -> SettingsForm {
+    let config = Config::new(raw.clone());
+    let flag = |key: &str| config.bool_or(&format!("app.{key}"), true);
+    let token = crate::json::read_text(&paths.ha_token()).unwrap_or_default();
     SettingsForm {
-        language: cfg.language(),
-        model: cfg.str_or("achaja.model", "sonnet"),
-        effort: cfg.str_or("achaja.effort", "low"),
-        theme: cfg.str_or("app.theme", "auto"),
+        language: config.language(),
+        model: config.str_or("achaja.model", "sonnet"),
+        effort: config.str_or("achaja.effort", "low"),
+        theme: config.str_or("app.theme", "auto"),
         app: AppFlags {
             update_check: flag("update_check"),
             update_install_on_quit: flag("update_install_on_quit"),
             close_to_tray: flag("close_to_tray"),
             show_console_on_prompt: flag("show_console_on_prompt"),
         },
-        voice: VoiceForm {
-            microphone: cfg.str_or("wake.microphone", ""),
-            local_device: local.as_ref().map(|(_, v)| s(v, "device")).unwrap_or_default(),
-            rate: cfg.str_or("voice.rate", "+15%"),
-            cast_enabled: cast.is_some(),
-            cast_name: cast.as_ref().map(|(_, v)| s(v, "name")).unwrap_or_default(),
-            cast_host: cast.as_ref().map(|(_, v)| s(v, "host")).unwrap_or_default(),
-            default_cast: cast
-                .as_ref()
-                .is_some_and(|(n, _)| cfg.str_or("voice.default_output", "") == *n),
-        },
-        project_roots: cfg.strs("agents.project_roots"),
+        voice: voice_form(&config),
+        project_roots: config.strs("agents.project_roots"),
         ha: HaForm {
             enabled: paths.mcp().exists(),
-            url: cfg.str_or("home_assistant.url", ""),
+            url: config.str_or("home_assistant.url", ""),
             token: String::new(),
             has_token: !token.trim().is_empty(),
-            phone: PhoneForm {
-                enabled: cfg.bool_or("phone_alerts.enabled", false),
-                notify_service: cfg.str_or("phone_alerts.notify_service", ""),
-                push: cfg.bool_or("phone_alerts.push", true),
-                voice: cfg.bool_or("phone_alerts.voice", true),
-                silent_override: !cfg.str_or("phone_alerts.media_stream", "alarm_stream_max").is_empty(),
-                voice_hours: cfg.str_or("phone_alerts.voice_hours", "08:00-22:00"),
-                gmail: cfg.bool_or("phone_alerts.gmail", true),
-                imap: cfg.bool_or("phone_alerts.imap", true),
-                calendar: cfg.bool_or("phone_alerts.calendar", false),
-                calendar_minutes: cfg.f64_or("phone_alerts.calendar_minutes", 15.0),
-            },
+            phone: phone_form(&config),
         },
-        mail: MailForm {
-            enabled: cfg.bool_or("mail.enabled", false) || accounts.is_empty(),
-            important_hint: cfg.str_or("mail.important_hint", ""),
-            quiet_hours: cfg.str_or("mail.quiet_hours", ""),
-            delete_after_days: cfg.f64_or("mail.delete_after_days", 7.0) as u32,
-            important_senders: joined(&cfg, "mail.important_senders"),
-            ignored_senders: joined(&cfg, "mail.ignored_senders"),
-            digest_at: joined(&cfg, "mail.digest_at"),
-            announce,
-            accounts,
-        },
-        news: super::news_form::load(&cfg),
-        look: super::look_form::load(&cfg),
+        mail: mail_form(&config),
+        news: super::news_form::load(&config),
+        look: super::look_form::load(&config),
         editing,
         autostart: false,
     }

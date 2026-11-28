@@ -43,26 +43,26 @@ pub enum ClaudeCmd {
 
 fn date(ts: f64) -> String {
     chrono::DateTime::from_timestamp(ts as i64, 0)
-        .map(|d| d.with_timezone(&chrono::Local).format("%d.%m.%Y %H:%M").to_string())
+        .map(|time| time.with_timezone(&chrono::Local).format("%d.%m.%Y %H:%M").to_string())
         .unwrap_or_default()
 }
 
 /// A few sentences to speak: account, usage, space.
 pub fn summary(paths: &Paths) -> String {
-    let a = account();
+    let account = account();
     let mut parts = Vec::new();
-    if !a.email.is_empty() {
-        let plan = if a.plan.is_empty() {
+    if !account.email.is_empty() {
+        let plan = if account.plan.is_empty() {
             String::new()
         } else {
-            format!(", plan {}", a.plan)
+            format!(", plan {}", account.plan)
         };
-        parts.push(format!("Konto {}{plan}.", a.email));
+        parts.push(format!("Konto {}{plan}.", account.email));
     }
     match crate::runtime::block_on(usage(paths, false)) {
         Ok(windows) => {
-            for w in windows {
-                let reset = reset_text(w.resets_at.as_deref(), "pl", chrono::Local::now());
+            for window in windows {
+                let reset = reset_text(window.resets_at.as_deref(), "pl", chrono::Local::now());
                 let reset = if reset.is_empty() {
                     String::new()
                 } else {
@@ -70,8 +70,8 @@ pub fn summary(paths: &Paths) -> String {
                 };
                 parts.push(format!(
                     "Limit {}: wykorzystane {} procent{reset}.",
-                    window_label(&w.key, "pl"),
-                    w.percent.round()
+                    window_label(&window.key, "pl"),
+                    window.percent.round()
                 ));
             }
         }
@@ -85,105 +85,126 @@ pub fn summary(paths: &Paths) -> String {
     parts.join(" ")
 }
 
+fn print_account() {
+    let account = account();
+    let or_dash = |text: &str| {
+        if text.is_empty() {
+            "-".to_string()
+        } else {
+            text.to_string()
+        }
+    };
+    println!(
+        "E-mail: {}
+Nazwa: {}
+Organizacja: {}
+Plan: {}",
+        or_dash(&account.email),
+        or_dash(&account.name),
+        or_dash(&account.org),
+        or_dash(&account.plan)
+    );
+    println!("Zalogowane: {}", if account.logged_in { "tak" } else { "nie" });
+}
+
+fn print_usage(paths: &Paths) -> Result<()> {
+    for window in crate::runtime::block_on(usage(paths, true))? {
+        let reset = reset_text(window.resets_at.as_deref(), "pl", chrono::Local::now());
+        println!("{}: {:.0}%  {reset}", window_label(&window.key, "pl"), window.percent);
+    }
+    Ok(())
+}
+
+fn print_stats(paths: &Paths, details: bool) {
+    let stats = crate::tokens::stats::load(paths);
+    let text = if details {
+        crate::tokens::spoken::details(&stats)
+    } else {
+        crate::tokens::spoken::summary(&stats)
+    };
+    println!("{text}");
+}
+
+fn print_projects() {
+    for project in projects() {
+        println!(
+            "{:>9}  {:>4} sesji  {}  {}   [{}]",
+            human(project.size),
+            project.sessions,
+            date(project.last),
+            project.path,
+            project.id
+        );
+    }
+}
+
+fn print_sessions(paths: &Paths, project: &str) -> Result<()> {
+    let project = find_project(project)?;
+    for session in sessions(paths, &project.id) {
+        let flag = if session.current {
+            "BIEZACA ACHAI".to_string()
+        } else if session.active {
+            "AKTYWNA".into()
+        } else if !session.agent.is_empty() {
+            format!("agent {}", session.agent)
+        } else {
+            String::new()
+        };
+        println!(
+            "{}  {}  {:>9}  {:>4} wiad.  {flag:13}  {}",
+            session.id,
+            date(session.mtime),
+            human(session.size),
+            session.messages,
+            session.title
+        );
+    }
+    Ok(())
+}
+
+fn print_clean(paths: &Paths, days: u64, apply: bool) {
+    let (session_count, file_count, bytes) = clean(paths, days, apply);
+    let verb = if apply {
+        "Usunieto"
+    } else {
+        "Do usuniecia (dodaj --apply)"
+    };
+    println!(
+        "{verb}: {session_count} sesji starszych niz {days} dni i {file_count} innych plikow - {}.",
+        human(bytes)
+    );
+}
+
 pub fn run(paths: &Paths, cmd: ClaudeCmd) -> Result<i32> {
     match cmd {
-        ClaudeCmd::Account => {
-            let a = account();
-            let or = |s: &str| if s.is_empty() { "-".to_string() } else { s.to_string() };
-            println!(
-                "E-mail: {}\nNazwa: {}\nOrganizacja: {}\nPlan: {}",
-                or(&a.email),
-                or(&a.name),
-                or(&a.org),
-                or(&a.plan)
-            );
-            println!("Zalogowane: {}", if a.logged_in { "tak" } else { "nie" });
-        }
-        ClaudeCmd::Usage => {
-            for w in crate::runtime::block_on(usage(paths, true))? {
-                let reset = reset_text(w.resets_at.as_deref(), "pl", chrono::Local::now());
-                println!("{}: {:.0}%  {reset}", window_label(&w.key, "pl"), w.percent);
-            }
-        }
+        ClaudeCmd::Account => print_account(),
+        ClaudeCmd::Usage => print_usage(paths)?,
         ClaudeCmd::Summary => println!("{}", summary(paths)),
-        ClaudeCmd::Stats { details } => {
-            let s = crate::tokens::stats::load(paths);
-            println!(
-                "{}",
-                if details {
-                    crate::tokens::spoken::details(&s)
-                } else {
-                    crate::tokens::spoken::summary(&s)
-                }
-            );
-        }
-        ClaudeCmd::Projects => {
-            for p in projects() {
-                println!(
-                    "{:>9}  {:>4} sesji  {}  {}   [{}]",
-                    human(p.size),
-                    p.sessions,
-                    date(p.last),
-                    p.path,
-                    p.id
-                );
-            }
-        }
-        ClaudeCmd::Sessions { project } => {
-            let p = find_project(&project)?;
-            for s in sessions(paths, &p.id) {
-                let flag = if s.current {
-                    "BIEZACA ACHAI".to_string()
-                } else if s.active {
-                    "AKTYWNA".into()
-                } else if !s.agent.is_empty() {
-                    format!("agent {}", s.agent)
-                } else {
-                    String::new()
-                };
-                println!(
-                    "{}  {}  {:>9}  {:>4} wiad.  {flag:13}  {}",
-                    s.id,
-                    date(s.mtime),
-                    human(s.size),
-                    s.messages,
-                    s.title
-                );
-            }
-        }
+        ClaudeCmd::Stats { details } => print_stats(paths, details),
+        ClaudeCmd::Projects => print_projects(),
+        ClaudeCmd::Sessions { project } => print_sessions(paths, &project)?,
         ClaudeCmd::Storage => {
             for (name, size) in storage() {
                 println!("{:>9}  {name}", human(size));
             }
         }
         ClaudeCmd::DeleteSession { project, session } => {
-            let p = find_project(&project)?;
+            let project = find_project(&project)?;
             println!(
                 "Usunieto sesje {session} ({}).",
-                human(delete_session(paths, &p.id, &session)?)
+                human(delete_session(paths, &project.id, &session)?)
             );
         }
         ClaudeCmd::DeleteProject { project } => {
-            let p = find_project(&project)?;
-            let freed = delete_project(paths, &p.id)?;
+            let project = find_project(&project)?;
+            let freed = delete_project(paths, &project.id)?;
             println!(
                 "Usunieto sesje projektu {} ({}). Pliki projektu zostaly.",
-                p.path,
+                project.path,
                 human(freed)
             );
         }
-        ClaudeCmd::Clean { days, apply } => {
-            let (n, f, b) = clean(paths, days, apply);
-            let verb = if apply {
-                "Usunieto"
-            } else {
-                "Do usuniecia (dodaj --apply)"
-            };
-            println!(
-                "{verb}: {n} sesji starszych niz {days} dni i {f} innych plikow - {}.",
-                human(b)
-            );
-        }
+        ClaudeCmd::Clean { days, apply } => print_clean(paths, days, apply),
     }
     Ok(0)
 }

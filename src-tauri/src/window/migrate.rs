@@ -18,8 +18,8 @@ const DIRS: &[&str] = &["state", "models"];
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     if from.is_dir() {
         std::fs::create_dir_all(to)?;
-        for e in std::fs::read_dir(from)?.flatten() {
-            copy_tree(&e.path(), &to.join(e.file_name()))?;
+        for entry in std::fs::read_dir(from)?.flatten() {
+            copy_tree(&entry.path(), &to.join(entry.file_name()))?;
         }
     } else if !to.exists() {
         if let Some(parent) = to.parent() {
@@ -30,21 +30,21 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-pub fn from_python(p: &Paths) {
-    let old = &p.install;
+pub fn from_python(paths: &Paths) {
+    let old = &paths.install;
     // only in an installed copy whose data folder has no settings yet
-    if old == &p.data || !old.join("config.json").is_file() || p.config().exists() || old.join("unins000.exe").exists()
-    {
+    let python_data = old != &paths.data && old.join("config.json").is_file();
+    if !python_data || paths.config().exists() || old.join("unins000.exe").exists() {
         return;
     }
     let mut ok = true;
     for rel in FILES.iter().chain(DIRS) {
-        let src = old.join(rel);
-        if src.exists() && copy_tree(&src, &p.data.join(rel)).is_err() {
+        let source = old.join(rel);
+        if source.exists() && copy_tree(&source, &paths.data.join(rel)).is_err() {
             ok = false;
         }
     }
-    if !ok || !p.config().is_file() {
+    if !ok || !paths.config().is_file() {
         return; // the originals stay; nothing is lost
     }
     for rel in FILES {

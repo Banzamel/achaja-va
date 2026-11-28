@@ -8,6 +8,11 @@ use serde_json::{json, Map, Value};
 use crate::config::Config;
 use crate::error::{AppError, Result};
 
+const IMAPS_PORT: u16 = 993;
+const IMAP_PORT: u16 = 143;
+/// How often an account without IDLE is polled, unless poll_seconds says otherwise.
+pub const DEFAULT_POLL_SECS: f64 = 120.0;
+
 pub const CATEGORIES: &[&str] = &["important", "normal", "ad", "spam", "threat"];
 
 fn defaults() -> Value {
@@ -23,8 +28,8 @@ fn defaults() -> Value {
 }
 
 /// "pl" for Polish, "en" for anything else (the mail texts exist in these two).
-pub fn lang(cfg: &Config) -> &'static str {
-    if cfg.language() == "pl" {
+pub fn lang(config: &Config) -> &'static str {
+    if config.language() == "pl" {
         "pl"
     } else {
         "en"
@@ -59,20 +64,21 @@ pub struct Account {
 }
 
 impl Account {
-    pub fn s(&self, key: &str) -> String {
+    /// A setting as text (numbers too, so a port typed as a number still reads).
+    pub fn text(&self, key: &str) -> String {
         match self.raw.get(key) {
             Some(Value::String(s)) => s.clone(),
             Some(Value::Number(n)) => n.to_string(),
             _ => String::new(),
         }
     }
-    pub fn n(&self, key: &str, default: f64) -> f64 {
+    pub fn number(&self, key: &str, default: f64) -> f64 {
         self.raw
             .get(key)
             .and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.parse().ok())))
             .unwrap_or(default)
     }
-    pub fn b(&self, key: &str, default: bool) -> bool {
+    pub fn flag(&self, key: &str, default: bool) -> bool {
         self.raw.get(key).and_then(Value::as_bool).unwrap_or(default)
     }
     pub fn list(&self, key: &str) -> Vec<String> {
@@ -83,39 +89,39 @@ impl Account {
             .unwrap_or_default()
     }
     pub fn host(&self) -> String {
-        self.s("host")
+        self.text("host")
     }
     pub fn user(&self) -> String {
-        self.s("user")
+        self.text("user")
     }
     pub fn folder(&self) -> String {
-        let f = self.s("folder");
-        if f.is_empty() {
+        let folder = self.text("folder");
+        if folder.is_empty() {
             "INBOX".into()
         } else {
-            f
+            folder
         }
     }
     pub fn security(&self) -> String {
-        let s = self.s("security");
-        if s.is_empty() {
+        let security = self.text("security");
+        if security.is_empty() {
             "ssl".into()
         } else {
-            s
+            security
         }
     }
     pub fn port(&self) -> u16 {
-        let p = self.n("port", 0.0) as u16;
-        if p > 0 {
-            p
+        let port = self.number("port", 0.0) as u16;
+        if port > 0 {
+            port
         } else if self.security() == "ssl" {
-            993
+            IMAPS_PORT
         } else {
-            143
+            IMAP_PORT
         }
     }
     pub fn enabled(&self) -> bool {
-        self.b("enabled", true)
+        self.flag("enabled", true)
     }
     /// A file-name safe form of the name (the account's state file).
     pub fn safe_name(&self) -> String {
@@ -126,66 +132,85 @@ impl Account {
     }
 }
 
-pub fn accounts(cfg: &Config, include_disabled: bool) -> Vec<Account> {
-    let mail = cfg.section("mail");
+/// The shared "mail" settings over the defaults; keys starting with '_' are comments.
+fn shared_settings(mail: &Value) -> Map<String, Value> {
     let mut base = defaults().as_object().cloned().unwrap_or_default();
-    if let Some(m) = mail.as_object() {
-        for (k, v) in m {
-            if k != "accounts" && k != "enabled" && !k.starts_with('_') {
-                base.insert(k.clone(), v.clone());
+    if let Some(section) = mail.as_object() {
+        for (key, value) in section {
+            if key != "accounts" && key != "enabled" && !key.starts_with('_') {
+                base.insert(key.clone(), value.clone());
             }
         }
     }
-    let lang = lang(cfg);
-    let mut out = Vec::new();
-    for raw in mail["accounts"].as_array().cloned().unwrap_or_default() {
-        let Some(obj) = raw.as_object() else { continue };
-        let mut acct = base.clone();
-        for (k, v) in obj {
-            if !k.starts_with('_') {
-                acct.insert(k.clone(), v.clone());
-            }
-        }
-        let mut handling = default_handling(lang);
-        for source in [&base.get("handling").cloned().unwrap_or(Value::Null), &raw["handling"]] {
-            if let Some(h) = source.as_object() {
-                for (k, v) in h {
-                    if let Some(v) = v.as_str() {
-                        handling.insert(k.clone(), v.to_string());
-                    }
-                }
-            }
-        }
-        let a = Account {
-            raw: acct,
-            name: String::new(),
-            address: String::new(),
-            handling,
-        };
-        let user = a.user();
-        let name = if a.s("name").is_empty() {
-            user.clone()
-        } else {
-            a.s("name")
-        };
-        let address = if a.s("address").is_empty() {
-            user.clone()
-        } else {
-            a.s("address")
-        };
-        if a.host().is_empty() || user.is_empty() {
-            continue;
-        }
-        let a = Account { name, address, ..a };
-        if a.enabled() || include_disabled {
-            out.push(a);
-        }
-    }
-    out
+    base
 }
 
-pub fn find_account(cfg: &Config, name: &str) -> Result<Account> {
-    accounts(cfg, true)
+/// Default handling, then the shared overrides, then the account's own.
+fn handling_of(base: &Map<String, Value>, raw: &Value, lang: &str) -> BTreeMap<String, String> {
+    let mut handling = default_handling(lang);
+    for source in [&base.get("handling").cloned().unwrap_or(Value::Null), &raw["handling"]] {
+        let Some(overrides) = source.as_object() else { continue };
+        for (category, target) in overrides {
+            if let Some(target) = target.as_str() {
+                handling.insert(category.clone(), target.to_string());
+            }
+        }
+    }
+    handling
+}
+
+/// One account entry merged over the shared settings; None without a host or a user.
+fn account_from(base: &Map<String, Value>, raw: &Value, lang: &str) -> Option<Account> {
+    let own = raw.as_object()?;
+    let mut merged = base.clone();
+    for (key, value) in own {
+        if !key.starts_with('_') {
+            merged.insert(key.clone(), value.clone());
+        }
+    }
+    let account = Account {
+        raw: merged,
+        name: String::new(),
+        address: String::new(),
+        handling: handling_of(base, raw, lang),
+    };
+
+    let user = account.user();
+    if account.host().is_empty() || user.is_empty() {
+        return None;
+    }
+    let or_user = |key: &str| {
+        let value = account.text(key);
+        if value.is_empty() {
+            user.clone()
+        } else {
+            value
+        }
+    };
+    let (name, address) = (or_user("name"), or_user("address"));
+    Some(Account {
+        name,
+        address,
+        ..account
+    })
+}
+
+pub fn accounts(config: &Config, include_disabled: bool) -> Vec<Account> {
+    let mail = config.section("mail");
+    let base = shared_settings(&mail);
+    let lang = lang(config);
+    mail["accounts"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|raw| account_from(&base, raw, lang))
+        .filter(|account| account.enabled() || include_disabled)
+        .collect()
+}
+
+pub fn find_account(config: &Config, name: &str) -> Result<Account> {
+    accounts(config, true)
         .into_iter()
         .find(|a| a.name.eq_ignore_ascii_case(name) || a.address.eq_ignore_ascii_case(name))
         .ok_or_else(|| AppError::msg(format!("Nie ma konta '{name}' w config.json (mail.accounts).")))
@@ -197,17 +222,17 @@ mod tests {
 
     #[test]
     fn merges_shared_settings_and_overrides() {
-        let cfg = Config::new(
+        let config = Config::new(
             json!({"language": "pl", "mail": {"enabled": true, "delete_after_days": 3, "handling": {"spam": "delete"},
             "accounts": [{"host": "h", "user": "a@b.pl", "delete_after_days": 1}, {"host": "", "user": "x"}, {"host": "h2", "user": "c@d", "enabled": false}]}}),
         );
-        let list = accounts(&cfg, false);
+        let list = accounts(&config, false);
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].name, "a@b.pl");
-        assert_eq!(list[0].n("delete_after_days", 0.0), 1.0);
+        assert_eq!(list[0].number("delete_after_days", 0.0), 1.0);
         assert_eq!(list[0].handling["spam"], "delete");
         assert_eq!(list[0].handling["ad"], "Achaja/Reklamy");
         assert_eq!(list[0].port(), 993);
-        assert_eq!(accounts(&cfg, true).len(), 2);
+        assert_eq!(accounts(&config, true).len(), 2);
     }
 }

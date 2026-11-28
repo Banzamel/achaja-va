@@ -24,31 +24,31 @@ describe('SettingsService (the Settings view of the one window)', () => {
   });
 
   it('reloads the form and starts on the first page every time the view opens', async () => {
-    const svc = new SettingsService();
-    await svc.load();
-    svc.go(3);
-    await svc.load();
-    expect(svc.store.get().index).toBe(0);
+    const service = new SettingsService();
+    await service.load();
+    service.go(3);
+    await service.load();
+    expect(service.store.get().index).toBe(0);
     expect(calls.load).toHaveBeenCalledTimes(2);
     expect(onEvent).toHaveBeenCalledTimes(1);
   });
 
   it('lets the window apply the saved language and theme', async () => {
     const onSaved = vi.fn(() => Promise.resolve());
-    const svc = new SettingsService(onSaved);
-    await svc.load();
+    const service = new SettingsService(onSaved);
+    await service.load();
     calls.save.mockResolvedValue(undefined);
-    expect(await svc.save()).toBe(true);
+    expect(await service.save()).toBe(true);
     expect(onSaved).toHaveBeenCalledOnce();
   });
 
   it('reports a missing speech model instead of saving', async () => {
     const onSaved = vi.fn(() => Promise.resolve());
-    const svc = new SettingsService(onSaved);
-    await svc.load();
+    const service = new SettingsService(onSaved);
+    await service.load();
     calls.save.mockRejectedValue('model:vosk-model-small-pl-0.22');
-    expect(await svc.save()).toBe(false);
-    expect(svc.store.get().missingModel).toBe('vosk-model-small-pl-0.22');
+    expect(await service.save()).toBe(false);
+    expect(service.store.get().missingModel).toBe('vosk-model-small-pl-0.22');
     expect(onSaved).not.toHaveBeenCalled();
   });
 });

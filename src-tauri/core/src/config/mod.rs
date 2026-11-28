@@ -49,8 +49,8 @@ pub fn peek(paths: &Paths) -> Config {
     Config::new(merge_language(peek_raw(paths)))
 }
 
-pub fn save_raw(paths: &Paths, cfg: &Value) -> Result<()> {
-    write_text(&paths.config(), &(serde_json::to_string_pretty(cfg)? + "\n"))
+pub fn save_raw(paths: &Paths, config: &Value) -> Result<()> {
+    write_text(&paths.config(), &(serde_json::to_string_pretty(config)? + "\n"))
 }
 
 /// The configuration with the language block merged in.
@@ -67,20 +67,24 @@ pub fn load_or_default(paths: &Paths) -> Config {
     })
 }
 
-pub fn merge_language(mut cfg: Value) -> Value {
-    if !cfg.is_object() {
-        cfg = Value::Object(Map::new());
+pub fn merge_language(mut config: Value) -> Value {
+    if !config.is_object() {
+        config = Value::Object(Map::new());
     }
-    let lang = cfg.get("language").and_then(Value::as_str).unwrap_or("pl").to_string();
-    let block = cfg
+    let lang = config
+        .get("language")
+        .and_then(Value::as_str)
+        .unwrap_or("pl")
+        .to_string();
+    let block = config
         .get("languages")
-        .and_then(|l| l.get(&lang))
+        .and_then(|languages| languages.get(&lang))
         .cloned()
         .unwrap_or(Value::Null);
     for (section, keys) in [("wake", WAKE_KEYS), ("voice", VOICE_KEYS)] {
-        let target = cfg
+        let target = config
             .as_object_mut()
-            .map(|o| o.entry(section).or_insert_with(|| Value::Object(Map::new())));
+            .map(|object| object.entry(section).or_insert_with(|| Value::Object(Map::new())));
         let Some(Value::Object(target)) = target else { continue };
         for key in keys {
             if let Some(value) = block.get(*key) {
@@ -88,12 +92,12 @@ pub fn merge_language(mut cfg: Value) -> Value {
             }
         }
     }
-    cfg
+    config
 }
 
 /// The Vosk model folder: a name inside models\ or a full path (wake.model).
-pub fn model_dir(paths: &Paths, cfg: &Config) -> std::path::PathBuf {
-    let name = cfg.str_or("wake.model", DEFAULT_MODEL);
+pub fn model_dir(paths: &Paths, config: &Config) -> std::path::PathBuf {
+    let name = config.str_or("wake.model", DEFAULT_MODEL);
     let path = std::path::PathBuf::from(&name);
     if path.is_absolute() {
         path
@@ -108,13 +112,13 @@ mod tests {
 
     #[test]
     fn language_block_fills_missing_words() {
-        let cfg = merge_language(serde_json::json!({
+        let merged = merge_language(serde_json::json!({
             "language": "en", "wake": {"end": ["go"]},
             "languages": {"en": {"end": ["execute"], "cancel": ["cancel"], "tts_voice": "en-US-JennyNeural"}}
         }));
-        let c = Config::new(cfg);
-        assert_eq!(c.strs("wake.end"), vec!["go"]);
-        assert_eq!(c.strs("wake.cancel"), vec!["cancel"]);
-        assert_eq!(c.str_or("voice.tts_voice", ""), "en-US-JennyNeural");
+        let config = Config::new(merged);
+        assert_eq!(config.strs("wake.end"), vec!["go"]);
+        assert_eq!(config.strs("wake.cancel"), vec!["cancel"]);
+        assert_eq!(config.str_or("voice.tts_voice", ""), "en-US-JennyNeural");
     }
 }

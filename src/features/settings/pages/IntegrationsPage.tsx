@@ -2,7 +2,7 @@
 // Assistant and the user's own MCP servers; the details of the last three open in their own small
 // window. Connector and server changes need a new session - the button appears when they do.
 import { useCallback, useState } from 'react';
-import { localRows } from '../../../core/integrations/groups.ts';
+import { localRows, type State } from '../../../core/integrations/groups.ts';
 import { commands } from '../../../platform/index.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
@@ -29,7 +29,12 @@ export function IntegrationsPage() {
   if (!form) return null;
   const accounts = form.mail.accounts.length;
   const ha = form.ha.enabled && !!form.ha.url;
+  // Turned on without an address yet: it still needs setting up, like a server waiting for a login.
+  let haState: State = 'absent';
+  if (ha) haState = 'ok';
+  else if (form.ha.enabled) haState = 'auth';
   const own = data ? localRows(data) : [];
+  const hint = busy ? t('int.loading') : t('int.claude_ai_hint');
   const restart = () => {
     void commands.sessionRestart();
     setStatus(t('int.restarted'));
@@ -37,7 +42,7 @@ export function IntegrationsPage() {
   return (
     <div className="set-page wide">
       <div className="int-bar">
-        <span className="grow muted">{status || error || (busy ? t('int.loading') : t('int.claude_ai_hint'))}</span>
+        <span className="grow muted">{status || error || hint}</span>
         {status === t('int.restart_needed') ? (
           <Button variant="accent" onClick={restart}>
             {t('int.restart')}
@@ -60,12 +65,7 @@ export function IntegrationsPage() {
             {accounts ? t('int.manage') : t('set.add')}
           </Button>
         </IntegrationTile>
-        <IntegrationTile
-          icon="home"
-          name="Home Assistant"
-          hint={t('int.uses_ha')}
-          state={ha ? 'ok' : form.ha.enabled ? 'auth' : 'absent'}
-        >
+        <IntegrationTile icon="home" name="Home Assistant" hint={t('int.uses_ha')} state={haState}>
           <Button variant={ha ? 'key' : 'accent'} onClick={() => setDetail('ha')}>
             {ha ? t('int.manage') : t('int.connect')}
           </Button>

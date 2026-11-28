@@ -6,12 +6,12 @@
 
 use crate::config::Config;
 
-pub fn reach_args(cfg: &Config, name: &str) -> Vec<String> {
+pub fn reach_args(config: &Config, name: &str) -> Vec<String> {
     let mut args = Vec::new();
-    if cfg.bool_or("agents.chrome", true) {
+    if config.bool_or("agents.chrome", true) {
         args.push("--chrome".to_string());
     }
-    if cfg.bool_or("agents.remote_control", true) {
+    if config.bool_or("agents.remote_control", true) {
         // named after the project, so it can be told apart from the main "Achaja" session
         args.extend(["--remote-control".to_string(), format!("Agent: {name}")]);
     }
@@ -34,7 +34,7 @@ mod tests {
 
     #[test]
     fn each_can_be_switched_off() {
-        let cfg = Config::new(json!({"agents": {"chrome": false, "remote_control": false}}));
-        assert!(reach_args(&cfg, "vector").is_empty());
+        let config = Config::new(json!({"agents": {"chrome": false, "remote_control": false}}));
+        assert!(reach_args(&config, "vector").is_empty());
     }
 }

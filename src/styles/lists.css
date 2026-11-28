@@ -1,0 +1,151 @@
+/* Lists in the sections' pages: list cards and rows, the log, usage bars and the file tree. */
+.list-card {
+  max-height: 34%;
+  overflow: auto;
+  padding: 4px;
+}
+.list-card.tall {
+  max-height: none;
+  flex: 1;
+  min-height: 160px;
+}
+.list-head {
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px;
+  color: var(--c-muted);
+  font-size: 12px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--c-border);
+}
+.list-row {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.list-row:hover {
+  background: var(--c-hover);
+}
+.list-row.selected {
+  background: var(--c-accent-soft);
+}
+.list-row.working {
+  color: var(--c-green);
+}
+.list-row .col,
+.list-head .col {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.when-col {
+  width: 120px;
+  flex: none;
+  color: var(--c-muted);
+}
+.log {
+  font:
+    12px 'Cascadia Mono',
+    Consolas,
+    monospace;
+  user-select: text;
+}
+.log-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.log-line.err {
+  color: var(--c-red);
+}
+.log-time {
+  color: var(--c-faint);
+}
+
+.usage {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.usage-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.usage-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+.usage-track {
+  height: 7px;
+  border-radius: 4px;
+  background: var(--c-surface2);
+  overflow: hidden;
+  margin-top: 3px;
+}
+.usage-fill {
+  height: 100%;
+}
+.usage-fill.green {
+  background: var(--c-accent);
+} /* below 70 %: the accent; orange and red warn */
+.usage-fill.orange {
+  background: var(--c-orange);
+}
+.usage-fill.red {
+  background: var(--c-red);
+}
+.tree {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font-size: 13px;
+}
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: default;
+}
+.tree-row:not(.head):hover {
+  background: var(--c-hover);
+}
+.tree-row.selected {
+  background: var(--c-select);
+}
+.tree-row.head {
+  color: var(--c-muted);
+  font-weight: 600;
+  font-size: 12px;
+  border-bottom: 1px solid var(--c-border);
+}
+.tree-toggle {
+  border: 0;
+  background: transparent;
+  color: var(--c-muted);
+  width: 16px;
+  padding: 0;
+  cursor: pointer;
+}
+.tree-size {
+  width: 70px;
+  text-align: right;
+  flex: none;
+}
+.tree-date {
+  width: 90px;
+  flex: none;
+  color: var(--c-muted);
+}

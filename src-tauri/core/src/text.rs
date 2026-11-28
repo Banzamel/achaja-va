@@ -20,21 +20,23 @@ fn matching_chars(a: &[char], b: &[char]) -> usize {
     }
     // Longest common substring; the earliest in a, then in b, wins ties (like difflib).
     let (mut best_i, mut best_j, mut best) = (0usize, 0usize, 0usize);
-    let mut prev = vec![0usize; b.len() + 1];
+    // run lengths of common blocks ending at the previous / current character of a
+    let mut previous = vec![0usize; b.len() + 1];
     for i in 0..a.len() {
-        let mut cur = vec![0usize; b.len() + 1];
+        let mut current = vec![0usize; b.len() + 1];
         for j in 0..b.len() {
-            if a[i] == b[j] {
-                cur[j + 1] = prev[j] + 1;
-                let k = cur[j + 1];
-                if k > best {
-                    best = k;
-                    best_i = i + 1 - k;
-                    best_j = j + 1 - k;
-                }
+            if a[i] != b[j] {
+                continue;
+            }
+            let run = previous[j] + 1;
+            current[j + 1] = run;
+            if run > best {
+                best = run;
+                best_i = i + 1 - run;
+                best_j = j + 1 - run;
             }
         }
-        prev = cur;
+        previous = current;
     }
     if best == 0 {
         return 0;
@@ -55,13 +57,13 @@ pub fn ratio(a: &str, b: &str) -> f64 {
 /// difflib.get_close_matches(word, candidates, n=1, cutoff): the best candidate or None.
 pub fn close_match<'a>(word: &str, candidates: impl IntoIterator<Item = &'a str>, cutoff: f64) -> Option<&'a str> {
     let mut best: Option<(f64, &str)> = None;
-    for cand in candidates {
-        let score = ratio(cand, word);
-        if score >= cutoff && best.map_or(true, |(s, _)| score > s) {
-            best = Some((score, cand));
+    for candidate in candidates {
+        let score = ratio(candidate, word);
+        if score >= cutoff && best.map_or(true, |(best_score, _)| score > best_score) {
+            best = Some((score, candidate));
         }
     }
-    best.map(|(_, c)| c)
+    best.map(|(_, candidate)| candidate)
 }
 
 /// Collapses whitespace runs into single spaces.

@@ -19,7 +19,7 @@ pub enum Mode {
 
 pub struct Ctl<'a> {
     pub paths: &'a Paths,
-    pub cfg: Config,
+    pub config: Config,
     pub bridge: &'a Bridge,
     pub pid: u32,
     pub markers: Markers,
@@ -32,17 +32,31 @@ pub struct Ctl<'a> {
     pub reset_free: bool,
 }
 
+// Beeps as (pitch Hz, length ms): a high one starts recording, a low long one is a problem.
+const BEEP_START: (u32, u32) = (880, 120);
+const BEEP_PROBLEM: (u32, u32) = (330, 300);
+const BEEP_SENT: (u32, u32) = (1175, 120);
+const BEEP_CANCELLED: (u32, u32) = (440, 300);
+const BEEP_CLEARED: (u32, u32) = (660, 120);
+/// Claude needs a moment to show REC after Space.
+const REC_WAIT: Duration = Duration::from_millis(2500);
+/// Lines of the screen quoted in the log when recording did not start.
+const TAIL_LINES: usize = 4;
+const TAIL_CHARS: usize = 300;
+/// Enough of the typed text to recognize it in Claude's input box.
+const HEAD_CHARS: usize = 20;
+
 fn sleep(ms: u64) {
     std::thread::sleep(Duration::from_millis(ms));
 }
 
 impl<'a> Ctl<'a> {
-    pub fn new(paths: &'a Paths, cfg: Config, bridge: &'a Bridge, pid: u32) -> Self {
-        let markers = markers(&cfg);
-        let screen_sync = cfg.bool_or("wake.screen_sync", true);
+    pub fn new(paths: &'a Paths, config: Config, bridge: &'a Bridge, pid: u32) -> Self {
+        let markers = markers(&config);
+        let screen_sync = config.bool_or("wake.screen_sync", true);
         Ctl {
             paths,
-            cfg,
+            config,
             bridge,
             pid,
             markers,
@@ -56,15 +70,15 @@ impl<'a> Ctl<'a> {
         }
     }
 
-    pub fn beep(&self, freq: u32, ms: u32) {
-        if self.cfg.bool_or("wake.beep", true) {
+    pub fn beep(&self, (freq, ms): (u32, u32)) {
+        if self.config.bool_or("wake.beep", true) {
             beep(freq, ms);
         }
     }
 
     pub fn press(&mut self, keys: &[&str]) -> bool {
         self.last_inject = Instant::now();
-        let keys: Vec<String> = keys.iter().map(|k| k.to_string()).collect();
+        let keys: Vec<String> = keys.iter().map(|key| key.to_string()).collect();
         match crate::console::write_keys(self.pid, &keys) {
             Ok(()) => true,
             Err(e) => {
@@ -85,17 +99,17 @@ impl<'a> Ctl<'a> {
 
     /// Claude records (from the "● REC" bar); None when the screen cannot be read.
     pub fn recording_now(&mut self) -> Option<bool> {
-        let rec = self.screen().map(|s| s.rec);
-        self.screen_ok = rec.is_some();
-        rec
+        let recording = self.screen().map(|screen| screen.rec);
+        self.screen_ok = recording.is_some();
+        recording
     }
 
     /// After Space Claude needs a moment to show REC; an unreadable screen counts as success.
     fn wait_for_recording(&mut self) -> bool {
-        let until = Instant::now() + Duration::from_millis(2500);
+        let until = Instant::now() + REC_WAIT;
         while Instant::now() < until {
             sleep(250);
-            match self.screen().map(|s| s.rec) {
+            match self.screen().map(|screen| screen.rec) {
                 None | Some(true) => return true,
                 _ => {}
             }
@@ -115,48 +129,60 @@ impl<'a> Ctl<'a> {
         self.reset_free = true;
         self.bridge.set_heard("");
         let screen = self.screen();
-        if screen.as_ref().is_some_and(|s| s.rec) {
-            self.beep(880, 120);
+        if screen.as_ref().is_some_and(|screen| screen.rec) {
+            self.beep(BEEP_START);
             return self.enter_recording(&format!("{reason} Claude juz nagrywa - nie naciskam spacji."));
         }
-        if screen.as_ref().is_some_and(|s| s.dialog) {
-            self.beep(330, 300);
+        if screen.as_ref().is_some_and(|screen| screen.dialog) {
+            self.beep(BEEP_PROBLEM);
             self.bridge.set_problem("dialog");
             return self.bridge.log(&format!(
                 "{reason} Claude czeka na decyzje w oknie wyboru - nie nagrywam (zakladka Terminal)."
             ));
         }
-        self.beep(880, 120);
+        self.beep(BEEP_START);
         // ctrl+u clears the box: tap starts recording only in an empty box
-        if self.press(&["ctrl+u", "space"]) {
-            if !self.wait_for_recording() {
-                self.beep(330, 300);
-                self.bridge.set_problem("rec_failed");
-                let lines: Vec<String> = self
-                    .screen()
-                    .map(|s| s.lines.into_iter().filter(|l| !l.trim().is_empty()).collect())
-                    .unwrap_or_default();
-                let tail = lines[lines.len().saturating_sub(4)..].join(" | ");
-                return self.bridge.log(&format!(
-                    "{reason} Claude nie wlaczyl nagrywania. Na ekranie: {}",
-                    crate::text::truncate_chars(&tail, 300)
-                ));
-            }
-            self.enter_recording(reason);
-            super::replies::assign_claude_microphone(
-                self.paths,
-                self.bridge,
-                self.pid,
-                &self.cfg.str_or("wake.microphone", ""),
-            );
+        if !self.press(&["ctrl+u", "space"]) {
+            return;
         }
+        if !self.wait_for_recording() {
+            return self.recording_failed(reason);
+        }
+        self.enter_recording(reason);
+        super::replies::assign_claude_microphone(
+            self.paths,
+            self.bridge,
+            self.pid,
+            &self.config.str_or("wake.microphone", ""),
+        );
     }
 
-    pub fn to_idle(&mut self, msg: &str) {
+    /// Tells the window (it shows the Terminal tab) and logs the end of the screen.
+    fn recording_failed(&mut self, reason: &str) {
+        self.beep(BEEP_PROBLEM);
+        self.bridge.set_problem("rec_failed");
+        let lines: Vec<String> = self
+            .screen()
+            .map(|screen| {
+                screen
+                    .lines
+                    .into_iter()
+                    .filter(|line| !line.trim().is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let tail = lines[lines.len().saturating_sub(TAIL_LINES)..].join(" | ");
+        self.bridge.log(&format!(
+            "{reason} Claude nie wlaczyl nagrywania. Na ekranie: {}",
+            crate::text::truncate_chars(&tail, TAIL_CHARS)
+        ));
+    }
+
+    pub fn to_idle(&mut self, reason: &str) {
         self.mode = Mode::Idle;
         self.bridge.set_heard("");
         state::clear(self.paths, RECORDING);
-        self.bridge.log(&format!("{msg} Stan: czekam na 'Achaja'"));
+        self.bridge.log(&format!("{reason} Stan: czekam na 'Achaja'"));
     }
 
     /// Recording: Space sends; Claude already stopped: the text waits in the box, Enter sends it.
@@ -167,7 +193,7 @@ impl<'a> Ctl<'a> {
             "space"
         };
         self.press(&[key]);
-        self.beep(1175, 120);
+        self.beep(BEEP_SENT);
         self.to_idle("Wyslano prompt.");
     }
 
@@ -177,19 +203,19 @@ impl<'a> Ctl<'a> {
             sleep(400);
         }
         self.press(&["ctrl+u"]);
-        self.beep(440, 300);
+        self.beep(BEEP_CANCELLED);
         self.to_idle("Anulowano.");
     }
 
     /// Types and sends. Claude Code sometimes skips the first Enter after typed text, so the
     /// screen is checked and Enter pressed again when needed.
     pub fn submit(&mut self, text: &str) {
-        let head: String = text.chars().take(20).collect();
+        let head: String = text.chars().take(HEAD_CHARS).collect();
         self.press(&["ctrl+u", &format!("text:{text}")]);
         let until = Instant::now() + Duration::from_secs(2);
         while Instant::now() < until {
             sleep(200);
-            if self.screen().map_or(true, |s| s.input.contains(&head)) {
+            if self.screen().map_or(true, |screen| screen.input.contains(&head)) {
                 break;
             }
         }
@@ -198,7 +224,7 @@ impl<'a> Ctl<'a> {
         for _ in 0..2 {
             sleep(1000);
             match self.screen() {
-                Some(s) if !s.input.is_empty() && s.input.contains(&head) => {
+                Some(screen) if !screen.input.is_empty() && screen.input.contains(&head) => {
                     self.bridge.log("Tekst nadal czeka w polu Claude - ponawiam Enter.");
                     self.press(&["enter"]);
                 }
@@ -213,8 +239,8 @@ impl<'a> Ctl<'a> {
             sleep(400);
         }
         self.submit("/clear");
-        self.beep(660, 120);
-        self.beep(880, 120);
+        self.beep(BEEP_CLEARED);
+        self.beep(BEEP_START);
         self.to_idle("Nowa rozmowa (/clear).");
     }
 }

@@ -75,11 +75,13 @@ pub fn key_of(server: &str) -> Option<&'static str> {
     if !name.starts_with("claude.ai ") {
         return None;
     }
-    ALL.iter().find(|k| name.contains(k.needle)).map(|k| k.key)
+    ALL.iter()
+        .find(|known| name.contains(known.needle))
+        .map(|known| known.key)
 }
 
 pub fn get(key: &str) -> Option<&'static Known> {
-    ALL.iter().find(|k| k.key == key)
+    ALL.iter().find(|known| known.key == key)
 }
 
 /// A tool that only reads: its name says so and the gate would not stop it.
@@ -91,7 +93,7 @@ pub fn reads_only(tool: &str) -> bool {
             .build()
             .ok()
     });
-    read.as_ref().is_some_and(|r| r.is_match(tool)) && !crate::hooks::gate::mcp_risky(tool)
+    read.as_ref().is_some_and(|pattern| pattern.is_match(tool)) && !crate::hooks::gate::mcp_risky(tool)
 }
 
 #[cfg(test)]

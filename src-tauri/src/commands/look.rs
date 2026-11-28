@@ -10,7 +10,7 @@ use tauri::State;
 
 use crate::host::AppState;
 
-type St<'a> = State<'a, Arc<AppState>>;
+type StateRef<'a> = State<'a, Arc<AppState>>;
 
 #[derive(Serialize)]
 pub struct Look {
@@ -23,11 +23,11 @@ pub struct Look {
 }
 
 #[tauri::command]
-pub fn look_info(st: St) -> Look {
-    let cfg = achaja_core::config::load_or_default(&st.paths);
-    let form = look_form::load(&cfg);
-    let stamp = achaja_core::wallpaper::current(&cfg)
-        .map(|p| achaja_core::wallpaper::stamp(&p))
+pub fn look_info(app_state: StateRef) -> Look {
+    let config = achaja_core::config::load_or_default(&app_state.paths);
+    let form = look_form::load(&config);
+    let stamp = achaja_core::wallpaper::current(&config)
+        .map(|path| achaja_core::wallpaper::stamp(&path))
         .unwrap_or_default();
     Look {
         background: form.background,
@@ -40,7 +40,7 @@ pub fn look_info(st: St) -> Look {
 
 /// The current picture as raw bytes (an ArrayBuffer in the window), empty when there is none.
 #[tauri::command]
-pub fn wallpaper_bytes(st: St) -> Response {
-    let cfg = achaja_core::config::load_or_default(&st.paths);
-    Response::new(achaja_core::wallpaper::bytes(&cfg).unwrap_or_default())
+pub fn wallpaper_bytes(app_state: StateRef) -> Response {
+    let config = achaja_core::config::load_or_default(&app_state.paths);
+    Response::new(achaja_core::wallpaper::bytes(&config).unwrap_or_default())
 }

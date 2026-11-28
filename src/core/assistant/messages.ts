@@ -14,8 +14,8 @@ export function splitVoice(text: string): { body: string; voice: string } {
 }
 
 export function clock(at: number): string {
-  const d = new Date(at * 1000);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const date = new Date(at * 1000);
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
 export function toMessage(line: ChatLine): Message {
@@ -27,13 +27,17 @@ export function toMessage(line: ChatLine): Message {
   return { kind: 'msg', role: 'ai', time, body, voice };
 }
 
-// The conversation keeps its last 200 messages once it passes 300.
+// The conversation keeps its last 200 messages once it passes 300 (trimmed in a batch, not on
+// every new message).
+const MAX_MESSAGES = 300;
+const KEEP_MESSAGES = 200;
+
 export function appendMessages(list: Message[], more: Message[]): Message[] {
-  const next = list.concat(more.filter((m) => m.kind === 'note' || m.body || m.voice));
-  return next.length > 300 ? next.slice(-200) : next;
+  const next = list.concat(more.filter((message) => message.kind === 'note' || message.body || message.voice));
+  return next.length > MAX_MESSAGES ? next.slice(-KEEP_MESSAGES) : next;
 }
 
 // The text copied by "Copy" under an answer.
-export function copyText(m: Message): string {
-  return [m.body, m.voice].filter(Boolean).join('\n\n');
+export function copyText(message: Message): string {
+  return [message.body, message.voice].filter(Boolean).join('\n\n');
 }

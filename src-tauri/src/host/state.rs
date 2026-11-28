@@ -11,6 +11,10 @@ use achaja_core::listener::Bridge;
 use achaja_core::paths::Paths;
 use serde::Serialize;
 
+/// The feed keeps at most FEED_MAX items, dropping FEED_DROP of the oldest at once.
+const FEED_MAX: usize = 3000;
+const FEED_DROP: usize = 1000;
+
 #[derive(Debug, Clone, Serialize)]
 pub struct FeedItem {
     pub seq: u64,
@@ -33,13 +37,13 @@ impl Feed {
             kind: kind.into(),
             text,
         });
-        if self.items.len() > 3000 {
-            self.items.drain(..1000);
+        if self.items.len() > FEED_MAX {
+            self.items.drain(..FEED_DROP);
         }
     }
 
     pub fn since(&self, seq: u64) -> Vec<FeedItem> {
-        self.items.iter().filter(|i| i.seq > seq).cloned().collect()
+        self.items.iter().filter(|item| item.seq > seq).cloned().collect()
     }
 }
 
@@ -55,7 +59,7 @@ pub struct UpdateView {
 
 pub struct AppState {
     pub paths: Paths,
-    pub cfg: RwLock<Config>,
+    pub config: RwLock<Config>,
     pub bridge: RwLock<Option<Arc<Bridge>>>,
     pub listener: Mutex<Option<std::thread::JoinHandle<()>>>,
     pub feed: Mutex<Feed>,
@@ -75,10 +79,10 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(paths: Paths, cfg: Config, open_settings: bool) -> Self {
+    pub fn new(paths: Paths, config: Config, open_settings: bool) -> Self {
         AppState {
             paths,
-            cfg: RwLock::new(cfg),
+            config: RwLock::new(config),
             bridge: RwLock::new(None),
             listener: Mutex::new(None),
             feed: Mutex::new(Feed::default()),
@@ -94,22 +98,22 @@ impl AppState {
         }
     }
 
-    pub fn cfg(&self) -> Config {
-        self.cfg
+    pub fn config(&self) -> Config {
+        self.config
             .read()
-            .map(|c| c.clone())
+            .map(|config| config.clone())
             .unwrap_or_else(|_| Config::new(serde_json::Value::Null))
     }
 
     pub fn bridge(&self) -> Option<Arc<Bridge>> {
-        self.bridge.read().ok().and_then(|b| b.clone())
+        self.bridge.read().ok().and_then(|bridge| bridge.clone())
     }
 
     /// Claude's PID when the session is alive.
     pub fn claude_pid(&self) -> Option<u32> {
         self.bridge()
-            .map(|b| b.pid())
-            .filter(|p| *p > 0 && achaja_core::process::pid_alive(*p))
+            .map(|bridge| bridge.pid())
+            .filter(|pid| *pid > 0 && achaja_core::process::pid_alive(*pid))
     }
 
     pub fn log(&self, text: &str) {
@@ -119,14 +123,14 @@ impl AppState {
     /// A timestamped line for the Log tab and data/logs/achaja.log.
     pub fn log_line(&self, line: String) {
         achaja_core::logfile::append(&self.paths.logs(), &line);
-        if let Ok(mut f) = self.feed.lock() {
-            f.push("log", line);
+        if let Ok(mut feed) = self.feed.lock() {
+            feed.push("log", line);
         }
     }
 
     pub fn note(&self, text: &str) {
-        if let Ok(mut f) = self.feed.lock() {
-            f.push("note", text.to_string());
+        if let Ok(mut feed) = self.feed.lock() {
+            feed.push("note", text.to_string());
         }
     }
 
@@ -135,6 +139,6 @@ impl AppState {
     }
 
     pub fn lang(&self) -> &'static str {
-        self.cfg().lang2()
+        self.config().lang2()
     }
 }

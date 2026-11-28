@@ -9,35 +9,45 @@ import { ThemeService } from '../../../shared/lib/ThemeService.ts';
 import { AssistantService, HintChip } from '../../assistant/index.ts';
 
 const ACTIVE: StateKey[] = ['rec', 'wake', 'speak'];
+const DIM: StateKey[] = ['paused', 'off', 'closed', 'error'];
+const BAR_COUNT = 7;
+const BARS = Array.from({ length: BAR_COUNT }, (_, i) => i);
 
 export function Hero() {
   const t = useT();
-  const svc = useService(AssistantService);
-  const { key, tick, info } = useStore(svc.store);
+  const service = useService(AssistantService);
+  const { key, tick, info } = useStore(service.store);
   const { palette } = useStore(useService(ThemeService).store);
   const color = palette[STATE_COLORS[key]];
   const time = tick && key === 'busy' ? busyFor(tick, Date.now() / 1000) : '';
   const status = key === 'busy' ? t('st.busy_for', { time }).trim() : t(`st.${key}`);
-  const dim = ['paused', 'off', 'closed', 'error'].includes(key);
-  const live = tick ? liveText(key, tick) : { kind: 'none', text: '' };
-  // the activity ("Pondering…") is already the state line; only dictation gets its own line
-  const liveLine =
-    live.kind === 'dictation'
-      ? live.text
-        ? `„${live.text}”`
-        : t('live.rec', { end: info?.hint_words.end ?? '' })
-      : '';
+  const orbClass = [
+    'hero-orb',
+    ACTIVE.includes(key) ? 'rec' : '',
+    key === 'busy' ? 'work' : '',
+    DIM.includes(key) ? 'dim' : '',
+  ].join(' ');
+
+  // The activity ("Pondering…") is already the state line; only dictation gets its own line.
+  const liveLine = (): string => {
+    const live = tick ? liveText(key, tick) : { kind: 'none', text: '' };
+    if (live.kind !== 'dictation') return '';
+    if (live.text) return `„${live.text}”`;
+    return t('live.rec', { end: info?.hint_words.end ?? '' });
+  };
+  const live = liveLine();
+
   return (
     <div className="hero">
       <button
         type="button"
-        className={`hero-orb ${ACTIVE.includes(key) ? 'rec' : ''} ${key === 'busy' ? 'work' : ''} ${dim ? 'dim' : ''}`}
+        className={orbClass}
         style={{ ['--orb-ring' as string]: color }}
-        onClick={() => svc.talk()}
+        onClick={() => service.talk()}
         aria-label={key === 'rec' ? t('btn.send_rec') : t('btn.talk')}
       >
         <span className="hero-bars" aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          {BARS.map((i) => (
             <i key={i} />
           ))}
         </span>
@@ -49,7 +59,7 @@ export function Hero() {
       </div>
       {key === 'rec' ? <HintChip /> : null}
       {tick?.busy?.[0] ? <div className="hero-busy">🔇 {t(tick.busy[1] ? 'busy.on_call' : 'busy.on')}</div> : null}
-      {liveLine ? <div className="hero-live glass">{liveLine}</div> : null}
+      {live ? <div className="hero-live glass">{live}</div> : null}
     </div>
   );
 }

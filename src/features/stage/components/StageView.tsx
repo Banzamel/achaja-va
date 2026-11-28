@@ -12,8 +12,8 @@ import { StageInput } from './StageInput.tsx';
 import { StatusTiles } from './StatusTiles.tsx';
 
 export function StageView() {
-  const svc = useService(AssistantService);
-  const { messages } = useStore(svc.store);
+  const service = useService(AssistantService);
+  const { messages } = useStore(service.store);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   return (
@@ -30,7 +30,7 @@ export function StageView() {
       <ConversationDrawer
         open={open}
         messages={messages}
-        onSend={(text) => svc.request(`type:${text}`)}
+        onSend={(text) => service.request(`type:${text}`)}
         onClose={close}
       />
     </div>

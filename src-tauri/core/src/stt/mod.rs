@@ -10,6 +10,8 @@ use crate::error::{AppError, Result};
 use crate::paths::Paths;
 
 const MODELS_URL: &str = "https://alphacephei.com/vosk/models";
+/// A model is tens of MB; a slow line may need a long time.
+const DOWNLOAD_TIMEOUT_SECONDS: u64 = 1800;
 
 /// libvosk.dll shipped with the program.
 pub fn library(paths: &Paths) -> PathBuf {
@@ -30,15 +32,15 @@ pub async fn download_model(paths: &Paths, name: &str, progress: &(dyn Fn(f64) +
     let dir = paths.models();
     std::fs::create_dir_all(&dir)?;
     let zip_path = dir.join(format!("{name}.zip.part"));
-    let resp = crate::runtime::http(1800)?
+    let response = crate::runtime::http(DOWNLOAD_TIMEOUT_SECONDS)?
         .get(format!("{MODELS_URL}/{name}.zip"))
         .send()
         .await?
         .error_for_status()?;
-    let total = resp.content_length().unwrap_or(0);
+    let total = response.content_length().unwrap_or(0);
     let mut file = tokio::fs::File::create(&zip_path).await?;
     let mut done = 0u64;
-    let mut stream = resp.bytes_stream();
+    let mut stream = response.bytes_stream();
     while let Some(chunk) = stream.next().await {
         let chunk = chunk?;
         tokio::io::AsyncWriteExt::write_all(&mut file, &chunk).await?;

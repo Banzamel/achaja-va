@@ -29,16 +29,16 @@ fn string_field(out: &mut Vec<u8>, field: u64, value: &str) {
 }
 
 /// The framed bytes to write to the socket.
-pub fn encode(msg: &CastMessage) -> Vec<u8> {
+pub fn encode(message: &CastMessage) -> Vec<u8> {
     let mut body = Vec::new();
     varint(&mut body, 1 << 3); // protocol_version
     varint(&mut body, 0); // CASTV2_1_0
-    string_field(&mut body, 2, &msg.source);
-    string_field(&mut body, 3, &msg.destination);
-    string_field(&mut body, 4, &msg.namespace);
+    string_field(&mut body, 2, &message.source);
+    string_field(&mut body, 3, &message.destination);
+    string_field(&mut body, 4, &message.namespace);
     varint(&mut body, 5 << 3); // payload_type
     varint(&mut body, 0); // STRING
-    string_field(&mut body, 6, &msg.payload);
+    string_field(&mut body, 6, &message.payload);
     let mut out = (body.len() as u32).to_be_bytes().to_vec();
     out.extend(body);
     out
@@ -59,7 +59,7 @@ fn read_varint(data: &[u8], pos: &mut usize) -> Option<u64> {
 
 /// Decodes one message body (without the length prefix).
 pub fn decode(body: &[u8]) -> Option<CastMessage> {
-    let mut msg = CastMessage {
+    let mut message = CastMessage {
         source: String::new(),
         destination: String::new(),
         namespace: String::new(),
@@ -78,17 +78,17 @@ pub fn decode(body: &[u8]) -> Option<CastMessage> {
                 pos += len;
                 let text = String::from_utf8_lossy(bytes).into_owned();
                 match key >> 3 {
-                    2 => msg.source = text,
-                    3 => msg.destination = text,
-                    4 => msg.namespace = text,
-                    6 => msg.payload = text,
+                    2 => message.source = text,
+                    3 => message.destination = text,
+                    4 => message.namespace = text,
+                    6 => message.payload = text,
                     _ => {}
                 }
             }
             _ => return None,
         }
     }
-    Some(msg)
+    Some(message)
 }
 
 #[cfg(test)]
@@ -97,15 +97,15 @@ mod tests {
 
     #[test]
     fn round_trip() {
-        let msg = CastMessage {
+        let message = CastMessage {
             source: "sender-0".into(),
             destination: "receiver-0".into(),
             namespace: "urn:x-cast:com.google.cast.tp.connection".into(),
             payload: "{\"type\":\"CONNECT\"}".into(),
         };
-        let framed = encode(&msg);
+        let framed = encode(&message);
         let len = u32::from_be_bytes([framed[0], framed[1], framed[2], framed[3]]) as usize;
         assert_eq!(len, framed.len() - 4);
-        assert_eq!(decode(&framed[4..]), Some(msg));
+        assert_eq!(decode(&framed[4..]), Some(message));
     }
 }

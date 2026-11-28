@@ -15,21 +15,26 @@ import { SetSection } from './SetSection.tsx';
 
 export function MailAccounts() {
   const t = useT();
-  const svc = useService(SettingsService);
-  const { form } = useStore(svc.store);
+  const service = useService(SettingsService);
+  const { form } = useStore(service.store);
   const [editing, setEditing] = useState<{ index: number | null; account: AccountForm } | null>(null);
   const [status, setStatus] = useState<Record<number, string>>({});
   if (!form) return null;
   const accounts = form.mail.accounts;
-  const setAccounts = (list: AccountForm[]) => svc.update((f) => ({ ...f, mail: { ...f.mail, accounts: list } }));
-  const save = (a: AccountForm) => {
-    setAccounts(editing?.index == null ? [...accounts, a] : accounts.map((x, i) => (i === editing.index ? a : x)));
+  const setAccounts = (list: AccountForm[]) =>
+    service.update((settings) => ({ ...settings, mail: { ...settings.mail, accounts: list } }));
+  const save = (account: AccountForm) => {
+    const index = editing?.index ?? null;
+    const added = index === null;
+    setAccounts(added ? [...accounts, account] : accounts.map((x, i) => (i === index ? account : x)));
     setEditing(null);
   };
   const test = async (i: number) => {
-    setStatus((s) => ({ ...s, [i]: t('set.testing') }));
-    const r = await commands.mailTest(accounts[i]).catch((e) => [[false, errorMessage(e)]] as [boolean, string][]);
-    setStatus((s) => ({ ...s, [i]: resultsText(r).replace(/\n/g, ' · ') }));
+    setStatus((previous) => ({ ...previous, [i]: t('set.testing') }));
+    const results = await commands
+      .mailTest(accounts[i])
+      .catch((e) => [[false, errorMessage(e)]] as [boolean, string][]);
+    setStatus((previous) => ({ ...previous, [i]: resultsText(results).replace(/\n/g, ' · ') }));
   };
   const add = (
     <Button variant="key" onClick={() => setEditing({ index: null, account: newAccount() })}>
@@ -43,17 +48,21 @@ export function MailAccounts() {
           label={t('con.mail_sort')}
           checked={form.mail.enabled && accounts.length > 0}
           disabled={!accounts.length}
-          onChange={(enabled) => svc.update((f) => ({ ...f, mail: { ...f.mail, enabled } }))}
+          onChange={(enabled) => service.update((settings) => ({ ...settings, mail: { ...settings.mail, enabled } }))}
         />
       </SetRow>
       {accounts.length ? null : <div className="set-empty">{t('con.mail_none')}</div>}
-      {accounts.map((a, i) => (
-        <SetRow key={`${a.key}${i}`} label={a.name || a.user} hint={status[i] || `${a.user} · ${a.host}`}>
+      {accounts.map((account, i) => (
+        <SetRow
+          key={`${account.key}${i}`}
+          label={account.name || account.user}
+          hint={status[i] || `${account.user} · ${account.host}`}
+        >
           <div className="set-inline">
             <Button variant="key" onClick={() => void test(i)}>
               {t('set.test')}
             </Button>
-            <Button variant="key" onClick={() => setEditing({ index: i, account: { ...a, password: '' } })}>
+            <Button variant="key" onClick={() => setEditing({ index: i, account: { ...account, password: '' } })}>
               {t('set.edit')}
             </Button>
             <Button

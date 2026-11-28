@@ -36,19 +36,20 @@ pub fn write_text(path: &Path, text: &str) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let tmp = path.with_extension(format!(
+    // written beside and renamed over, so a reader never sees half a file
+    let partial = path.with_extension(format!(
         "{}.tmp",
-        path.extension().and_then(|e| e.to_str()).unwrap_or("")
+        path.extension().and_then(|ext| ext.to_str()).unwrap_or("")
     ));
-    std::fs::write(&tmp, text)?;
-    std::fs::rename(&tmp, path)?;
+    std::fs::write(&partial, text)?;
+    std::fs::rename(&partial, path)?;
     Ok(())
 }
 
 pub fn read_text(path: &Path) -> Option<String> {
     std::fs::read(path)
         .ok()
-        .map(|b| String::from_utf8_lossy(strip_bom(&b)).into_owned())
+        .map(|bytes| String::from_utf8_lossy(strip_bom(&bytes)).into_owned())
 }
 
 pub fn append_line(path: &Path, line: &str) -> Result<()> {
@@ -68,16 +69,16 @@ pub fn remove(path: &Path) {
 pub fn now() -> f64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
+        .map(|since| since.as_secs_f64())
         .unwrap_or(0.0)
 }
 
 pub fn mtime(path: &Path) -> f64 {
     std::fs::metadata(path)
-        .and_then(|m| m.modified())
+        .and_then(|meta| meta.modified())
         .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_secs_f64())
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|since| since.as_secs_f64())
         .unwrap_or(0.0)
 }
 

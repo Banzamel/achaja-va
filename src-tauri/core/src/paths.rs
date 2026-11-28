@@ -84,7 +84,7 @@ impl Paths {
     /// LOAD_WITH_ALTERED_SEARCH_PATH fails on a "/" in the path).
     pub fn bundled(&self, rel: &str) -> PathBuf {
         rel.split(['/', '\\'])
-            .filter(|p| !p.is_empty())
+            .filter(|part| !part.is_empty())
             .fold(self.resources.clone(), |acc, part| acc.join(part))
     }
 }
@@ -95,13 +95,13 @@ pub fn paths() -> &'static Paths {
 }
 
 /// Used by tests and by the app to fix the folders before anything reads them.
-pub fn set_paths(p: Paths) {
-    let _ = PATHS.set(p);
+pub fn set_paths(paths: Paths) {
+    let _ = PATHS.set(paths);
 }
 
 /// Creates the data folders; the error names the folder that cannot be written.
-pub fn ensure_dirs(p: &Paths) -> std::io::Result<()> {
-    for dir in [p.data.clone(), p.state(), p.agents(), p.models()] {
+pub fn ensure_dirs(paths: &Paths) -> std::io::Result<()> {
+    for dir in [paths.data.clone(), paths.state(), paths.agents(), paths.models()] {
         std::fs::create_dir_all(&dir).map_err(|e| std::io::Error::new(e.kind(), format!("{}: {e}", dir.display())))?;
     }
     Ok(())
@@ -113,10 +113,10 @@ mod tests {
 
     #[test]
     fn bundled_paths_have_no_forward_slash() {
-        let p = Paths::at(Path::new("/data"), Path::new("/res"));
-        let sep = std::path::MAIN_SEPARATOR;
-        let want = format!("/res{sep}vosk{sep}libvosk.dll");
-        assert_eq!(p.bundled("vosk/libvosk.dll").to_string_lossy(), want);
-        assert_eq!(p.bundled("vosk\\libvosk.dll").to_string_lossy(), want);
+        let paths = Paths::at(Path::new("/data"), Path::new("/res"));
+        let separator = std::path::MAIN_SEPARATOR;
+        let want = format!("/res{separator}vosk{separator}libvosk.dll");
+        assert_eq!(paths.bundled("vosk/libvosk.dll").to_string_lossy(), want);
+        assert_eq!(paths.bundled("vosk\\libvosk.dll").to_string_lossy(), want);
     }
 }

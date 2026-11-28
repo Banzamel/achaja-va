@@ -33,13 +33,13 @@ fn sums_today_week_trend_and_top() {
         .with_ymd_and_hms(2026, 11, 14, 12, 0, 0)
         .single()
         .expect("valid date");
-    let t = now.timestamp() as f64;
+    let at = now.timestamp() as f64;
     let day = 86400.0;
     let list = vec![
-        entry(t - 60.0, "session", "", "claude-sonnet-5-5", 1_000_000, 2000, true),
-        entry(t - 120.0, "session", "", "claude-sonnet-5-5", 1_000_000, 4000, false),
+        entry(at - 60.0, "session", "", "claude-sonnet-5-5", 1_000_000, 2000, true),
+        entry(at - 120.0, "session", "", "claude-sonnet-5-5", 1_000_000, 4000, false),
         entry(
-            t - 2.0 * day,
+            at - 2.0 * day,
             "job",
             "poczta",
             "claude-opus-5-5",
@@ -47,22 +47,22 @@ fn sums_today_week_trend_and_top() {
             10_000,
             true,
         ),
-        entry(t - 10.0 * day, "agent", "shop", "claude-opus-5-5", 1_000_000, 0, true),
+        entry(at - 10.0 * day, "agent", "shop", "claude-opus-5-5", 1_000_000, 0, true),
     ];
-    let s = build(&list, &Prices::defaults(), now);
-    assert_eq!((s.today.count, s.today.errors), (2, 1));
-    assert!((s.today.cost - 20.0).abs() < 1e-9);
-    assert_eq!((s.today.avg_ms, s.today.p90_ms), (3000, 4000));
-    assert_eq!(s.week.count, 3);
-    assert_eq!(s.days.len(), TREND_DAYS as usize);
-    assert_eq!(s.days.last().map(|d| d.count), Some(2));
-    assert_eq!(s.days.iter().map(|d| d.count).sum::<u64>(), 4);
-    assert_eq!(s.kinds[0].key, "job");
+    let stats = build(&list, &Prices::defaults(), now);
+    assert_eq!((stats.today.count, stats.today.errors), (2, 1));
+    assert!((stats.today.cost - 20.0).abs() < 1e-9);
+    assert_eq!((stats.today.avg_ms, stats.today.p90_ms), (3000, 4000));
+    assert_eq!(stats.week.count, 3);
+    assert_eq!(stats.days.len(), TREND_DAYS as usize);
+    assert_eq!(stats.days.last().map(|d| d.count), Some(2));
+    assert_eq!(stats.days.iter().map(|d| d.count).sum::<u64>(), 4);
+    assert_eq!(stats.kinds[0].key, "job");
     assert_eq!(
-        s.models.iter().map(|r| r.key.as_str()).collect::<Vec<_>>(),
+        stats.models.iter().map(|r| r.key.as_str()).collect::<Vec<_>>(),
         ["claude-opus-5-5", "claude-sonnet-5-5 · low"]
     );
-    assert_eq!(s.top.len(), 2);
-    assert_eq!((s.top[0].kind.as_str(), s.top[0].count), ("job", 1));
-    assert_eq!(s.top[1].count, 2);
+    assert_eq!(stats.top.len(), 2);
+    assert_eq!((stats.top[0].kind.as_str(), stats.top[0].count), ("job", 1));
+    assert_eq!(stats.top[1].count, 2);
 }

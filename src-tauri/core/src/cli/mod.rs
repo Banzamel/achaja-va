@@ -38,7 +38,7 @@ pub const COMMANDS: &[&str] = &[
 #[command(name = "achaja", version = crate::VERSION, about = "Achaja - narzedzia asystentki glosowej (bez polecenia: okno Achai)")]
 struct Cli {
     #[command(subcommand)]
-    cmd: Cmd,
+    command: Cmd,
 }
 
 #[derive(Debug, Subcommand)]
@@ -46,37 +46,37 @@ enum Cmd {
     /// Przypomnienia, polecenia o czasie i zadania w tle
     Plan {
         #[command(subcommand)]
-        cmd: small::PlanCmd,
+        command: small::PlanCmd,
     },
     /// Wyniki zadan w tle
     Jobs {
         #[command(subcommand)]
-        cmd: small::JobsCmd,
+        command: small::JobsCmd,
     },
     /// Poczta: raport, odczyt, odpowiedzi, przywracanie
     Mail {
         #[command(subcommand)]
-        cmd: crate::mail::MailCmd,
+        command: crate::mail::MailCmd,
     },
     /// Porzadki w Gmailu (konektor Claude)
     Gmail {
         #[command(subcommand)]
-        cmd: crate::gmail::GmailCmd,
+        command: crate::gmail::GmailCmd,
     },
     /// Wazna poczta na telefon
     Phone {
         #[command(subcommand)]
-        cmd: crate::phone::PhoneCmd,
+        command: crate::phone::PhoneCmd,
     },
     /// Notatki z bazy wiedzy (Confluence), zeby nie szukac dwa razy
     Knowledge {
         #[command(subcommand)]
-        cmd: crate::knowledge::KnowledgeCmd,
+        command: crate::knowledge::KnowledgeCmd,
     },
     /// Nowosci z pracy: Jira i Slack
     News {
         #[command(subcommand)]
-        cmd: crate::news::NewsCmd,
+        command: crate::news::NewsCmd,
     },
     /// Home Assistant: stan, klimatyzacja, uslugi, obszary
     Ha {
@@ -85,32 +85,32 @@ enum Cmd {
         #[arg(long)]
         confirmed: bool,
         #[command(subcommand)]
-        cmd: crate::homeassistant::HaCmd,
+        command: crate::homeassistant::HaCmd,
     },
     /// Agenci projektow
     Agent {
         #[command(subcommand)]
-        cmd: crate::agents::AgentCmd,
+        command: crate::agents::AgentCmd,
     },
     /// Konto, limity planu i sesje Claude Code
     Claude {
         #[command(subcommand)]
-        cmd: crate::claude::cli::ClaudeCmd,
+        command: crate::claude::cli::ClaudeCmd,
     },
     /// Kopie zapasowe
     Backup {
         #[command(subcommand)]
-        cmd: crate::backup::BackupCmd,
+        command: crate::backup::BackupCmd,
     },
     /// Aktualizacje
     Update {
         #[command(subcommand)]
-        cmd: crate::update::UpdateCmd,
+        command: crate::update::UpdateCmd,
     },
     /// Wyjscie glosu (sluchawki, glosnik)
     Output {
         #[command(subcommand)]
-        cmd: Option<small::OutputCmd>,
+        command: Option<small::OutputCmd>,
     },
     /// Przeczytaj tekst na glos
     Speak {
@@ -139,43 +139,43 @@ pub fn try_run(args: &[String]) -> Option<i32> {
     }
     console::attach();
     let cli = match Cli::try_parse_from(args) {
-        Ok(c) => c,
-        Err(e) => {
-            let _ = e.print();
-            return Some(if e.use_stderr() { 2 } else { 0 });
+        Ok(cli) => cli,
+        Err(error) => {
+            let _ = error.print();
+            return Some(if error.use_stderr() { 2 } else { 0 });
         }
     };
-    let p = paths();
-    let _ = crate::paths::ensure_dirs(p);
-    let result = match cli.cmd {
-        Cmd::Plan { cmd } => small::plan(p, cmd),
-        Cmd::Jobs { cmd } => small::jobs(p, cmd),
-        Cmd::Mail { cmd } => crate::mail::commands::run(p, cmd),
-        Cmd::Gmail { cmd } => crate::gmail::run(p, cmd),
-        Cmd::Phone { cmd } => crate::phone::cli(p, cmd),
-        Cmd::News { cmd } => crate::news::cli(p, cmd),
-        Cmd::Knowledge { cmd } => crate::knowledge::cli(p, cmd),
+    let paths = paths();
+    let _ = crate::paths::ensure_dirs(paths);
+    let result = match cli.command {
+        Cmd::Plan { command } => small::plan(paths, command),
+        Cmd::Jobs { command } => small::jobs(paths, command),
+        Cmd::Mail { command } => crate::mail::commands::run(paths, command),
+        Cmd::Gmail { command } => crate::gmail::run(paths, command),
+        Cmd::Phone { command } => crate::phone::cli(paths, command),
+        Cmd::News { command } => crate::news::cli(paths, command),
+        Cmd::Knowledge { command } => crate::knowledge::cli(paths, command),
         Cmd::Ha {
             dry_run,
             confirmed,
-            cmd,
-        } => crate::homeassistant::run(p, cmd, dry_run, confirmed),
-        Cmd::Agent { cmd } => crate::agents::cli(p, cmd),
-        Cmd::Claude { cmd } => crate::claude::cli::run(p, cmd),
-        Cmd::Backup { cmd } => crate::backup::run(p, cmd),
-        Cmd::Update { cmd } => crate::update::run(p, cmd),
-        Cmd::Output { cmd } => small::output(p, cmd),
-        Cmd::Speak { file, text } => small::speak(p, file, text),
-        Cmd::Hook { name } => Ok(crate::hooks::run(p, &name)),
-        Cmd::Busy { state } => small::busy(p, state.as_deref()),
+            command,
+        } => crate::homeassistant::run(paths, command, dry_run, confirmed),
+        Cmd::Agent { command } => crate::agents::cli(paths, command),
+        Cmd::Claude { command } => crate::claude::cli::run(paths, command),
+        Cmd::Backup { command } => crate::backup::run(paths, command),
+        Cmd::Update { command } => crate::update::run(paths, command),
+        Cmd::Output { command } => small::output(paths, command),
+        Cmd::Speak { file, text } => small::speak(paths, file, text),
+        Cmd::Hook { name } => Ok(crate::hooks::run(paths, &name)),
+        Cmd::Busy { state } => small::busy(paths, state.as_deref()),
         Cmd::Open { target } => open::run(&target),
         Cmd::Devices => small::devices(),
         Cmd::Audio { args } => small::audio(&args),
     };
     Some(match result {
         Ok(code) => code,
-        Err(e) => {
-            eprintln!("BLAD: {e}");
+        Err(error) => {
+            eprintln!("BLAD: {error}");
             1
         }
     })

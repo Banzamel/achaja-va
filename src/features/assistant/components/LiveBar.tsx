@@ -11,7 +11,11 @@ export function LiveBar() {
   if (!tick) return null;
   const live = liveText(key, tick);
   let text = live.text;
-  if (live.kind === 'dictation') text = text ? `„${text}”` : t('live.rec', { end: info?.hint_words.end ?? '' });
+  if (live.kind === 'dictation') {
+    // Nothing heard yet: tell how to finish the recording instead of showing empty quotes.
+    const waiting = t('live.rec', { end: info?.hint_words.end ?? '' });
+    text = text ? `„${text}”` : waiting;
+  }
   if (!text) return null;
   return <div className="banner live">{text}</div>;
 }

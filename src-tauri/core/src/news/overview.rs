@@ -8,6 +8,9 @@ use serde_json::Value;
 use crate::config::Config;
 use crate::paths::Paths;
 
+const RECENT_SHOWN: usize = 5;
+const OPEN_SHOWN: usize = 6;
+
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Recent {
     pub source: String,
@@ -41,58 +44,58 @@ pub struct Issue {
 }
 
 /// The start of the one quiet-hours range: mail.quiet_hours, or the end of news.voice_hours.
-pub fn quiet_from(cfg: &Config) -> String {
-    let quiet = cfg.str_or("mail.quiet_hours", "");
+pub fn quiet_from(config: &Config) -> String {
+    let quiet = config.str_or("mail.quiet_hours", "");
     if let Some((from, _)) = quiet
         .split_once('-')
-        .filter(|(a, b)| !a.trim().is_empty() && !b.trim().is_empty())
+        .filter(|(start, end)| !start.trim().is_empty() && !end.trim().is_empty())
     {
         return from.trim().to_string();
     }
-    let speak = cfg.str_or("news.voice_hours", "");
+    let speak = config.str_or("news.voice_hours", "");
     speak
         .split_once('-')
         .map(|(_, to)| to.trim().to_string())
         .unwrap_or_default()
 }
 
-pub fn from(cfg: &Config, st: &Value) -> Overview {
-    let f = crate::settings::news_form::load(cfg);
-    let s = |v: &Value| v.as_str().unwrap_or("").to_string();
-    let recent = st["recent"]
+pub fn from(config: &Config, state: &Value) -> Overview {
+    let form = crate::settings::news_form::load(config);
+    let string = |value: &Value| value.as_str().unwrap_or("").to_string();
+    let recent = state["recent"]
         .as_array()
         .cloned()
         .unwrap_or_default()
         .iter()
-        .take(5)
-        .map(|a| Recent {
-            source: s(&a["source"]),
-            title: s(&a["title"]),
-            text: s(&a["text"]),
-            at: a["at"].as_f64().unwrap_or(0.0),
+        .take(RECENT_SHOWN)
+        .map(|alert| Recent {
+            source: string(&alert["source"]),
+            title: string(&alert["title"]),
+            text: string(&alert["text"]),
+            at: alert["at"].as_f64().unwrap_or(0.0),
         })
         .collect();
     Overview {
-        enabled: f.enabled,
-        jira: f.jira,
-        jira_status: s(&st["jira"]["status"]),
-        slack: f.slack,
-        slack_status: s(&st["slack"]["status"]),
-        morning: f.morning,
-        morning_at: f.morning_at,
-        last_check: st["last_check"].as_f64().unwrap_or(0.0),
+        enabled: form.enabled,
+        jira: form.jira,
+        jira_status: string(&state["jira"]["status"]),
+        slack: form.slack,
+        slack_status: string(&state["slack"]["status"]),
+        morning: form.morning,
+        morning_at: form.morning_at,
+        last_check: state["last_check"].as_f64().unwrap_or(0.0),
         recent,
-        quiet_from: quiet_from(cfg),
-        open_issues: st["jira_open"]
+        quiet_from: quiet_from(config),
+        open_issues: state["jira_open"]
             .as_array()
             .cloned()
             .unwrap_or_default()
             .iter()
-            .take(6)
-            .map(|i| Issue {
-                key: s(&i["key"]),
-                title: s(&i["title"]),
-                due: s(&i["due"]),
+            .take(OPEN_SHOWN)
+            .map(|issue| Issue {
+                key: string(&issue["key"]),
+                title: string(&issue["title"]),
+                due: string(&issue["due"]),
             })
             .collect(),
     }
@@ -109,13 +112,16 @@ mod tests {
 
     #[test]
     fn reads_settings_and_state() {
-        let cfg = Config::new(json!({"news": {"enabled": true, "morning": true}}));
-        let o = from(
-            &cfg,
+        let config = Config::new(json!({"news": {"enabled": true, "morning": true}}));
+        let overview = from(
+            &config,
             &json!({"jira": {"status": "connected"}, "recent": [{"source": "slack", "title": "Slack: Marek", "text": "x", "at": 5.0}]}),
         );
-        assert!(o.enabled && o.jira && o.slack && o.morning);
-        assert_eq!((o.jira_status.as_str(), o.slack_status.as_str()), ("connected", ""));
-        assert_eq!(o.recent[0].title, "Slack: Marek");
+        assert!(overview.enabled && overview.jira && overview.slack && overview.morning);
+        assert_eq!(
+            (overview.jira_status.as_str(), overview.slack_status.as_str()),
+            ("connected", "")
+        );
+        assert_eq!(overview.recent[0].title, "Slack: Marek");
     }
 }

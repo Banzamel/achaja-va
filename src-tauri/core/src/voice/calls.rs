@@ -16,8 +16,8 @@ pub fn recording(entries: &[(String, u64, u64)]) -> Option<String> {
     entries
         .iter()
         .filter(|(_, start, stop)| *start > 0 && *stop == 0)
-        .map(|(k, _, _)| app_name(k))
-        .find(|n| !OWN.contains(&n.as_str()))
+        .map(|(key, _, _)| app_name(key))
+        .find(|name| !OWN.contains(&name.as_str()))
 }
 
 #[cfg(windows)]
@@ -28,19 +28,23 @@ pub fn in_use() -> Option<String> {
     let root = RegKey::predef(HKEY_CURRENT_USER).open_subkey(ROOT).ok()?;
     let mut entries = Vec::new();
     let mut read = |key: &RegKey, name: &str| {
-        if let Ok(k) = key.open_subkey(name) {
-            let start: u64 = k.get_value("LastUsedTimeStart").unwrap_or(0);
-            let stop: u64 = k.get_value("LastUsedTimeStop").unwrap_or(0);
+        if let Ok(app) = key.open_subkey(name) {
+            let start: u64 = app.get_value("LastUsedTimeStart").unwrap_or(0);
+            let stop: u64 = app.get_value("LastUsedTimeStop").unwrap_or(0);
             entries.push((name.to_string(), start, stop));
         }
     };
     // Store apps (the new Teams) sit directly under the key, desktop programs under NonPackaged
-    for name in root.enum_keys().filter_map(Result::ok).filter(|n| n != "NonPackaged") {
+    for name in root
+        .enum_keys()
+        .filter_map(Result::ok)
+        .filter(|name| name != "NonPackaged")
+    {
         read(&root, &name);
     }
-    if let Ok(np) = root.open_subkey("NonPackaged") {
-        for name in np.enum_keys().filter_map(Result::ok) {
-            read(&np, &name);
+    if let Ok(desktop) = root.open_subkey("NonPackaged") {
+        for name in desktop.enum_keys().filter_map(Result::ok) {
+            read(&desktop, &name);
         }
     }
     recording(&entries)
@@ -62,17 +66,17 @@ mod tests {
 
     #[test]
     fn only_other_apps_recording_now() {
-        let e = |k: &str, a: u64, b: u64| (k.to_string(), a, b);
+        let entry = |key: &str, start: u64, stop: u64| (key.to_string(), start, stop);
         assert_eq!(
-            recording(&[e("P:#Achaja#Achaja.exe", 5, 0), e("C:#x#ms-teams.exe", 9, 10)]),
+            recording(&[entry("P:#Achaja#Achaja.exe", 5, 0), entry("C:#x#ms-teams.exe", 9, 10)]),
             None
         );
         assert_eq!(
-            recording(&[e("C:#Program Files#Zoom#bin#Zoom.exe", 7, 0)]),
+            recording(&[entry("C:#Program Files#Zoom#bin#Zoom.exe", 7, 0)]),
             Some("zoom.exe".to_string())
         );
         assert_eq!(
-            recording(&[e("MSTeams_8wekyb3d8bbwe", 3, 0)]),
+            recording(&[entry("MSTeams_8wekyb3d8bbwe", 3, 0)]),
             Some("msteams_8wekyb3d8bbwe".to_string())
         );
     }

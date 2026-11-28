@@ -9,22 +9,24 @@ import { AssistantService } from '../AssistantService.ts';
 export function UpdateBanner() {
   const t = useT();
   const { tick, info } = useStore(useService(AssistantService).store);
-  const u = tick?.update;
-  if (!u || !u.phase) return null;
-  const params = { version: u.version || info?.version || '', pct: u.pct, error: u.error };
+  const update = tick?.update;
+  if (!update || !update.phase) return null;
+
+  const params = { version: update.version || info?.version || '', pct: update.pct, error: update.error };
   const text: Record<string, string> = {
-    checking: u.manual ? t('upd.checking') : '',
+    checking: update.manual ? t('upd.checking') : '',
     downloading: t('upd.downloading', params),
     ready: t('upd.ready', params),
     available: t('upd.available', params),
     latest: t('upd.none', { version: info?.version ?? '' }),
     error: t('upd.error', params),
   };
-  if (!text[u.phase]) return null;
+  if (!text[update.phase]) return null;
+
   return (
     <div className="banner update">
-      <span className="grow">{text[u.phase]}</span>
-      {u.phase === 'ready' ? (
+      <span className="grow">{text[update.phase]}</span>
+      {update.phase === 'ready' ? (
         <Button variant="accent" onClick={() => void commands.updateInstall()}>
           {t('upd.install')}
         </Button>

@@ -20,8 +20,8 @@ pub fn session_env(paths: &Paths, hidden: bool) -> Vec<(String, String)> {
         env.push(("ACHAJA_APP".into(), "1".into()));
     }
     if let Some(token) = read_text(&paths.ha_token())
-        .map(|t| t.trim().to_string())
-        .filter(|t| !t.is_empty())
+        .map(|token| token.trim().to_string())
+        .filter(|token| !token.is_empty())
     {
         env.push(("HA_TOKEN".into(), token)); // only this session gets it, for ${HA_TOKEN} in .mcp.json
     }
@@ -30,9 +30,9 @@ pub fn session_env(paths: &Paths, hidden: bool) -> Vec<(String, String)> {
 }
 
 /// Starts the session and returns claude's PID.
-pub fn launch(paths: &Paths, cfg: &Config, resume: bool, hidden: bool) -> Result<u32> {
+pub fn launch(paths: &Paths, config: &Config, resume: bool, hidden: bool) -> Result<u32> {
     let claude = find_claude().ok_or_else(|| AppError::msg("Nie znaleziono 'claude' w PATH."))?;
-    let (app, line) = command_line(&claude, &session_args(cfg, resume));
+    let (app, line) = command_line(&claude, &session_args(config, resume));
     spawn_console(app.as_deref(), &line, &paths.data, &session_env(paths, hidden), hidden)
 }
 
@@ -51,25 +51,25 @@ fn spawn_console(
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, SW_SHOWNORMAL};
 
-    let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let wide = |text: &str| text.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
     let app_w = app.map(wide);
     let mut line_w = wide(line);
     let cwd_w = wide(&cwd.to_string_lossy());
     let mut block: Vec<u16> = Vec::new();
-    for (k, v) in env {
-        block.extend(format!("{k}={v}").encode_utf16());
+    for (key, value) in env {
+        block.extend(format!("{key}={value}").encode_utf16());
         block.push(0);
     }
     block.push(0);
     // SAFETY: zeroed plain structs; every buffer outlives the call; handles are closed.
     unsafe {
-        let mut si: STARTUPINFOW = std::mem::zeroed();
-        si.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
-        si.dwFlags = STARTF_USESHOWWINDOW;
-        si.wShowWindow = (if hidden { SW_HIDE } else { SW_SHOWNORMAL }) as u16;
-        let mut pi: PROCESS_INFORMATION = std::mem::zeroed();
+        let mut startup: STARTUPINFOW = std::mem::zeroed();
+        startup.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
+        startup.dwFlags = STARTF_USESHOWWINDOW;
+        startup.wShowWindow = (if hidden { SW_HIDE } else { SW_SHOWNORMAL }) as u16;
+        let mut process: PROCESS_INFORMATION = std::mem::zeroed();
         let ok = CreateProcessW(
-            app_w.as_ref().map_or(std::ptr::null(), |a| a.as_ptr()),
+            app_w.as_ref().map_or(std::ptr::null(), |app| app.as_ptr()),
             line_w.as_mut_ptr(),
             std::ptr::null(),
             std::ptr::null(),
@@ -77,8 +77,8 @@ fn spawn_console(
             CREATE_NEW_CONSOLE | CREATE_UNICODE_ENVIRONMENT,
             block.as_ptr() as *const std::ffi::c_void,
             cwd_w.as_ptr(),
-            &si,
-            &mut pi,
+            &startup,
+            &mut process,
         );
         if ok == 0 {
             return Err(AppError::Console(format!(
@@ -86,9 +86,9 @@ fn spawn_console(
                 std::io::Error::last_os_error()
             )));
         }
-        CloseHandle(pi.hThread);
-        CloseHandle(pi.hProcess);
-        Ok(pi.dwProcessId)
+        CloseHandle(process.hThread);
+        CloseHandle(process.hProcess);
+        Ok(process.dwProcessId)
     }
 }
 

@@ -11,15 +11,15 @@ pub fn attach() {
     };
     // SAFETY: plain Win32 calls; the opened console handle stays open for the process's life.
     unsafe {
-        let out = GetStdHandle(STD_OUTPUT_HANDLE);
-        if !out.is_null() && out != INVALID_HANDLE_VALUE {
+        let stdout = GetStdHandle(STD_OUTPUT_HANDLE);
+        if !stdout.is_null() && stdout != INVALID_HANDLE_VALUE {
             return;
         }
         if AttachConsole(ATTACH_PARENT_PROCESS) == 0 {
             return;
         }
         let name: Vec<u16> = "CONOUT$".encode_utf16().chain(std::iter::once(0)).collect();
-        let h = CreateFileW(
+        let console = CreateFileW(
             name.as_ptr(),
             GENERIC_READ | GENERIC_WRITE,
             FILE_SHARE_READ | FILE_SHARE_WRITE,
@@ -28,9 +28,9 @@ pub fn attach() {
             0,
             std::ptr::null_mut(),
         );
-        if h != INVALID_HANDLE_VALUE && !h.is_null() {
-            SetStdHandle(STD_OUTPUT_HANDLE, h);
-            SetStdHandle(STD_ERROR_HANDLE, h);
+        if console != INVALID_HANDLE_VALUE && !console.is_null() {
+            SetStdHandle(STD_OUTPUT_HANDLE, console);
+            SetStdHandle(STD_ERROR_HANDLE, console);
         }
     }
 }

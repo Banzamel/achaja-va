@@ -20,7 +20,7 @@ type Text = unsafe extern "C" fn(*mut c_void) -> *const c_char;
 type LogLevel = unsafe extern "C" fn(c_int);
 
 pub struct Vosk {
-    lib: Library,
+    library: Library,
 }
 
 fn err(e: impl std::fmt::Display) -> AppError {
@@ -32,7 +32,7 @@ impl Vosk {
         #[cfg(windows)]
         // SAFETY: loading libvosk runs its initializers; the flag makes Windows find the
         // dependent DLLs in the same folder.
-        let lib = unsafe {
+        let library = unsafe {
             libloading::os::windows::Library::load_with_flags(
                 dll,
                 libloading::os::windows::LOAD_WITH_ALTERED_SEARCH_PATH,
@@ -41,9 +41,9 @@ impl Vosk {
         };
         #[cfg(not(windows))]
         // SAFETY: as above, for the Linux library in tests.
-        let lib = unsafe { Library::new(dll) };
+        let library = unsafe { Library::new(dll) };
         let vosk = Vosk {
-            lib: lib.map_err(|e| err(format!("{}: {e}", dll.display())))?,
+            library: library.map_err(|e| err(format!("{}: {e}", dll.display())))?,
         };
         if let Ok(set) = vosk.sym::<LogLevel>(b"vosk_set_log_level\0") {
             // SAFETY: a plain C call with an int.
@@ -54,7 +54,7 @@ impl Vosk {
 
     fn sym<T>(&self, name: &[u8]) -> Result<Symbol<'_, T>> {
         // SAFETY: the types above follow vosk_api.h of Vosk 0.3.45.
-        unsafe { self.lib.get::<T>(name).map_err(err) }
+        unsafe { self.library.get::<T>(name).map_err(err) }
     }
 }
 
@@ -98,16 +98,16 @@ impl Recognizer {
     pub fn new(model: &Model, rate: f32, grammar: Option<&str>) -> Result<Recognizer> {
         let vosk = model.vosk.clone();
         let ptr = match grammar {
-            Some(g) => {
-                let g = CString::new(g).map_err(err)?;
-                let f = vosk.sym::<RecNewGrm>(b"vosk_recognizer_new_grm\0")?;
+            Some(grammar) => {
+                let grammar = CString::new(grammar).map_err(err)?;
+                let create = vosk.sym::<RecNewGrm>(b"vosk_recognizer_new_grm\0")?;
                 // SAFETY: valid model pointer and NUL-terminated grammar.
-                unsafe { f(model.ptr, rate, g.as_ptr()) }
+                unsafe { create(model.ptr, rate, grammar.as_ptr()) }
             }
             None => {
-                let f = vosk.sym::<RecNew>(b"vosk_recognizer_new\0")?;
+                let create = vosk.sym::<RecNew>(b"vosk_recognizer_new\0")?;
                 // SAFETY: valid model pointer.
-                unsafe { f(model.ptr, rate) }
+                unsafe { create(model.ptr, rate) }
             }
         };
         if ptr.is_null() {
@@ -117,9 +117,9 @@ impl Recognizer {
     }
 
     pub fn set_words(&self, on: bool) {
-        if let Ok(f) = self.vosk.sym::<SetWords>(b"vosk_recognizer_set_words\0") {
+        if let Ok(set) = self.vosk.sym::<SetWords>(b"vosk_recognizer_set_words\0") {
             // SAFETY: valid recognizer pointer.
-            unsafe { f(self.ptr, c_int::from(on)) };
+            unsafe { set(self.ptr, c_int::from(on)) };
         }
     }
 
@@ -127,23 +127,23 @@ impl Recognizer {
     pub fn accept(&self, samples: &[i16]) -> bool {
         match self.vosk.sym::<Accept>(b"vosk_recognizer_accept_waveform_s\0") {
             // SAFETY: the slice is valid for its length in samples.
-            Ok(f) => unsafe { f(self.ptr, samples.as_ptr(), samples.len() as c_int) == 1 },
+            Ok(accept) => unsafe { accept(self.ptr, samples.as_ptr(), samples.len() as c_int) == 1 },
             Err(_) => false,
         }
     }
 
     fn text(&self, name: &[u8]) -> String {
-        let Ok(f) = self.vosk.sym::<Text>(name) else {
+        let Ok(read) = self.vosk.sym::<Text>(name) else {
             return "{}".into();
         };
         // SAFETY: Vosk returns a NUL-terminated string owned by the recognizer, valid until the
         // next call on it; it is copied at once.
         unsafe {
-            let p = f(self.ptr);
-            if p.is_null() {
+            let text = read(self.ptr);
+            if text.is_null() {
                 "{}".into()
             } else {
-                CStr::from_ptr(p).to_string_lossy().into_owned()
+                CStr::from_ptr(text).to_string_lossy().into_owned()
             }
         }
     }
@@ -157,9 +157,9 @@ impl Recognizer {
     }
 
     pub fn reset(&self) {
-        if let Ok(f) = self.vosk.sym::<Free>(b"vosk_recognizer_reset\0") {
+        if let Ok(reset) = self.vosk.sym::<Free>(b"vosk_recognizer_reset\0") {
             // SAFETY: valid recognizer pointer (reset has the same signature as free).
-            unsafe { f(self.ptr) };
+            unsafe { reset(self.ptr) };
         }
     }
 }

@@ -23,45 +23,61 @@ pub fn deny_home(reason: &str) -> Value {
     ))
 }
 
-/// The entities the call may reach; None = cannot tell.
-async fn entities_for(ha: &mut Ha, args: &Value) -> Option<Vec<Value>> {
-    let domains: Vec<String> = as_list(&args["domain"]).iter().map(|d| d.to_lowercase()).collect();
-    let states = ha.states().await.ok()?;
+/// The pool so far narrowed to `ids` (every area and floor named must hold the entity).
+fn narrow(pool: Option<Vec<String>>, ids: Vec<String>) -> Option<Vec<String>> {
+    Some(match pool {
+        None => ids,
+        Some(pool) => pool.into_iter().filter(|id| ids.contains(id)).collect(),
+    })
+}
+
+/// The entity ids of the areas and floors named in the call; Err when one is unknown.
+async fn area_pool(ha: &mut Ha, args: &Value) -> Result<Option<Vec<String>>, ()> {
     let mut pool: Option<Vec<String>> = None;
     for area in as_list(&args["area"]) {
-        let ids = ha.area_entities(&area).await.ok()?;
+        let ids = ha.area_entities(&area).await.map_err(|_| ())?;
         if ids.is_empty() {
-            return None; // an area we do not know: no guessing
+            return Err(()); // an area we do not know: no guessing
         }
-        pool = Some(match pool {
-            None => ids,
-            Some(p) => p.into_iter().filter(|i| ids.contains(i)).collect(),
-        });
+        pool = narrow(pool, ids);
     }
     for floor in as_list(&args["floor"]) {
-        let q = serde_json::to_string(&floor).ok()?;
-        let tpl = format!("{{{{ ((floor_areas({q}) | map('area_entities') | sum(start=[])) + (floor_areas({q}) | map('area_devices') | sum(start=[]) | map('device_entities') | sum(start=[]))) | unique | list | tojson }}}}");
-        let ids = ha.template_ids(&tpl).await.ok()?;
+        let quoted = serde_json::to_string(&floor).map_err(|_| ())?;
+        let template = format!("{{{{ ((floor_areas({quoted}) | map('area_entities') | sum(start=[])) + (floor_areas({quoted}) | map('area_devices') | sum(start=[]) | map('device_entities') | sum(start=[]))) | unique | list | tojson }}}}");
+        let ids = ha.template_ids(&template).await.map_err(|_| ())?;
         if ids.is_empty() {
-            return None;
+            return Err(());
         }
-        pool = Some(match pool {
-            None => ids,
-            Some(p) => p.into_iter().filter(|i| ids.contains(i)).collect(),
-        });
+        pool = narrow(pool, ids);
     }
-    let in_domain = |id: &str| domains.is_empty() || domains.iter().any(|d| id.split('.').next() == Some(d.as_str()));
+    Ok(pool)
+}
+
+/// The entities the call may reach; None = cannot tell.
+async fn entities_for(ha: &mut Ha, args: &Value) -> Option<Vec<Value>> {
+    let domains: Vec<String> = as_list(&args["domain"])
+        .iter()
+        .map(|domain| domain.to_lowercase())
+        .collect();
+    let states = ha.states().await.ok()?;
+    let pool = area_pool(ha, args).await.ok()?;
+    let in_domain = |id: &str| {
+        domains.is_empty()
+            || domains
+                .iter()
+                .any(|domain| id.split('.').next() == Some(domain.as_str()))
+    };
+    let in_pool = |id: &str| pool.as_ref().map_or(true, |pool| pool.iter().any(|known| known == id));
     let mut candidates: Vec<Value> = states
         .into_iter()
-        .filter(|s| in_domain(&eid(s)) && pool.as_ref().map_or(true, |p| p.contains(&eid(s))))
+        .filter(|state| in_domain(&eid(state)) && in_pool(&eid(state)))
         .collect();
     let names = as_list(&args["name"]);
     if !names.is_empty() {
-        let wanted: Vec<String> = names.iter().map(|n| fold(n)).collect();
-        candidates.retain(|s| {
-            wanted
-                .iter()
-                .any(|w| fold(&friendly(s)).contains(w) || fold(&eid(s)).contains(w))
+        let wanted: Vec<String> = names.iter().map(|name| fold(name)).collect();
+        candidates.retain(|state| {
+            let (label, id) = (fold(&friendly(state)), fold(&eid(state)));
+            wanted.iter().any(|name| label.contains(name) || id.contains(name))
         });
         if candidates.is_empty() {
             return None; // a name outside the entity list (an alias): unknown what HA picks
@@ -76,17 +92,20 @@ async fn check(paths: &Paths, tool: &str, args: &Value) -> Option<String> {
             .concat()
             .join(" "),
     );
-    if GUARDED_WORDS.iter().any(|w| text.contains(w)) {
+    if GUARDED_WORDS.iter().any(|word| text.contains(word)) {
         return Some(format!("{tool} dla '{text}'"));
     }
     let domains = as_list(&args["domain"]);
-    if domains.iter().any(|d| GUARDED.contains(&d.to_lowercase().as_str())) {
+    if domains
+        .iter()
+        .any(|domain| GUARDED.contains(&domain.to_lowercase().as_str()))
+    {
         return Some(format!("{tool} dla domeny {}", domains.join(", ")));
     }
     let classes = as_list(&args["device_class"]);
     if classes
         .iter()
-        .any(|c| GUARDED_CLASSES.contains(&c.to_lowercase().as_str()))
+        .any(|class| GUARDED_CLASSES.contains(&class.to_lowercase().as_str()))
     {
         return Some(format!("{tool} dla urzadzen typu {}", classes.join(", ")));
     }
@@ -101,8 +120,8 @@ async fn check(paths: &Paths, tool: &str, args: &Value) -> Option<String> {
     };
     found
         .iter()
-        .find(|s| guarded(s))
-        .map(|s| format!("{tool} obejmuje {} ({})", eid(s), friendly(s)))
+        .find(|state| guarded(state))
+        .map(|state| format!("{tool} obejmuje {} ({})", eid(state), friendly(state)))
 }
 
 pub fn decide(paths: &Paths, data: &Value) -> Option<Value> {
@@ -118,20 +137,20 @@ pub fn decide(paths: &Paths, data: &Value) -> Option<Value> {
     } else {
         return None;
     };
-    if tool.is_empty() || READ_ONLY.iter().any(|p| tool.starts_with(p)) {
+    if tool.is_empty() || READ_ONLY.iter().any(|prefix| tool.starts_with(prefix)) {
         return None;
     }
-    if GUARDED_WORDS.iter().any(|w| fold(&tool).contains(w)) {
+    if GUARDED_WORDS.iter().any(|word| fold(&tool).contains(word)) {
         return Some(deny_home(&format!("skrypt {tool}"))); // an HA script exposed as a tool
     }
-    if !(RISKY_PREFIXES.iter().any(|p| tool.starts_with(p))
-        || RISKY_WORDS.iter().any(|w| tool.to_lowercase().contains(w)))
-    {
+    let risky = RISKY_PREFIXES.iter().any(|prefix| tool.starts_with(prefix))
+        || RISKY_WORDS.iter().any(|word| tool.to_lowercase().contains(word));
+    if !risky {
         return None;
     }
     let reason = crate::runtime::block_on(async { Ok(check(paths, &tool, &args).await) })
         .unwrap_or_else(|e| Some(format!("blad sprawdzania ({e})")));
-    reason.map(|r| deny_home(&r))
+    reason.map(|reason| deny_home(&reason))
 }
 
 #[cfg(test)]
@@ -142,25 +161,25 @@ mod tests {
     #[test]
     fn refuses_gate_words_without_asking_ha() {
         let dir = tempfile::tempdir().unwrap();
-        let p = Paths::at(dir.path(), dir.path());
+        let paths = Paths::at(dir.path(), dir.path());
         let out = decide(
-            &p,
+            &paths,
             &json!({"tool_name": "mcp__home-assistant__HassTurnOn", "tool_input": {"name": "Brama"}}),
         );
         assert!(out.is_some());
         assert!(decide(
-            &p,
+            &paths,
             &json!({"tool_name": "mcp__home-assistant__GetLiveContext", "tool_input": {}})
         )
         .is_none());
         assert!(decide(
-            &p,
+            &paths,
             &json!({"tool_name": "mcp__home-assistant__HassLightSet", "tool_input": {"name": "x"}})
         )
         .is_none());
         // no address or token: cannot check, so it is refused
         assert!(decide(
-            &p,
+            &paths,
             &json!({"tool_name": "mcp__home-assistant__HassTurnOff", "tool_input": {"area": "salon"}})
         )
         .is_some());

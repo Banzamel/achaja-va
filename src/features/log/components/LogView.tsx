@@ -2,26 +2,32 @@
 import { useEffect, useRef } from 'react';
 import { logLine } from '../../../core/assistant/terminal.ts';
 
+// How close to the bottom still counts as "at the end", so the view keeps following new lines.
+const END_SLACK_PX = 8;
+
 export function LogView({ lines }: { lines: string[] }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
+
   useEffect(() => {
-    const el = ref.current;
-    if (el && atEnd.current) el.scrollTop = el.scrollHeight;
+    const list = box.current;
+    if (list && atEnd.current) list.scrollTop = list.scrollHeight;
   }, [lines]);
+
   const onScroll = () => {
-    const el = ref.current;
-    if (el) atEnd.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
+    const list = box.current;
+    if (list) atEnd.current = list.scrollTop + list.clientHeight >= list.scrollHeight - END_SLACK_PX;
   };
+
   return (
     <div className="tab-page">
-      <div className="card grow-card log" ref={ref} onScroll={onScroll}>
-        {lines.map((l, i) => {
-          const x = logLine(l);
+      <div className="card grow-card log" ref={box} onScroll={onScroll}>
+        {lines.map((line, i) => {
+          const entry = logLine(line);
           return (
-            <div key={i} className={x.error ? 'log-line err' : 'log-line'}>
-              <span className="log-time">{x.time} </span>
-              {x.text}
+            <div key={i} className={entry.error ? 'log-line err' : 'log-line'}>
+              <span className="log-time">{entry.time} </span>
+              {entry.text}
             </div>
           );
         })}

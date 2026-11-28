@@ -6,17 +6,17 @@ use std::future::Future;
 use crate::error::{AppError, Result};
 
 /// Runs a future that returns our Result to completion.
-pub fn block_on<T, F: Future<Output = Result<T>>>(fut: F) -> Result<T> {
+pub fn block_on<T, F: Future<Output = Result<T>>>(future: F) -> Result<T> {
     if let Ok(handle) = tokio::runtime::Handle::try_current() {
         if handle.runtime_flavor() == tokio::runtime::RuntimeFlavor::MultiThread {
-            return tokio::task::block_in_place(|| handle.block_on(fut));
+            return tokio::task::block_in_place(|| handle.block_on(future));
         }
     }
-    let rt = tokio::runtime::Builder::new_current_thread()
+    let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(AppError::Io)?;
-    rt.block_on(fut)
+    runtime.block_on(future)
 }
 
 /// The multi-threaded runtime of a long-running command (mail watcher, phone alerts).

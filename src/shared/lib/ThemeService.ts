@@ -5,23 +5,23 @@ import { Store } from './Store.ts';
 
 export class ThemeService {
   readonly store = new Store<{ mode: Mode; palette: Palette }>({ mode: 'dark', palette: PALETTES.dark });
-  private pref = 'auto';
+  private preference = 'auto';
   private readonly query = window.matchMedia('(prefers-color-scheme: dark)');
 
   constructor() {
     this.query.addEventListener('change', () => this.apply());
   }
 
-  setPreference(pref: string) {
-    this.pref = pref;
+  setPreference(preference: string) {
+    this.preference = preference;
     this.apply();
   }
 
   private apply() {
-    const mode = resolveMode(this.pref, this.query.matches);
+    const mode = resolveMode(this.preference, this.query.matches);
     const palette = PALETTES[mode];
     const root = document.documentElement;
-    for (const [k, v] of Object.entries(cssVariables(palette))) root.style.setProperty(k, v);
+    for (const [name, value] of Object.entries(cssVariables(palette))) root.style.setProperty(name, value);
     root.dataset.theme = mode;
     root.style.colorScheme = mode;
     this.store.set({ mode, palette });

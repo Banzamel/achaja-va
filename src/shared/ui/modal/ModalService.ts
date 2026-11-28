@@ -16,13 +16,13 @@ export interface ModalState {
 
 export class ModalService {
   readonly store = new Store<ModalState>({ open: false, text: '', buttons: [] });
-  private resolve: ((v: boolean) => void) | null = null;
+  private resolve: ((value: boolean) => void) | null = null;
 
   private show(text: string, buttons: ModalButton[]): Promise<boolean> {
     this.resolve?.(false);
     this.store.set({ open: true, text, buttons });
-    return new Promise((r) => {
-      this.resolve = r;
+    return new Promise((resolve) => {
+      this.resolve = resolve;
     });
   }
 
@@ -39,8 +39,8 @@ export class ModalService {
 
   answer(value: boolean) {
     this.store.set({ open: false });
-    const r = this.resolve;
+    const resolve = this.resolve;
     this.resolve = null;
-    r?.(value);
+    resolve?.(value);
   }
 }

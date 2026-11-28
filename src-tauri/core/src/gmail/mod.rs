@@ -54,98 +54,107 @@ pub enum GmailCmd {
     },
 }
 
+/// How many clean-up runs are kept, and how many unsubscriptions `gmail rules` lists.
+const KEPT_RUNS: usize = 200;
+const LISTED_UNSUBSCRIPTIONS: usize = 20;
+
 pub(crate) fn file(paths: &Paths, name: &str) -> std::path::PathBuf {
     paths.state().join("gmail").join(name)
 }
 
-pub fn norm(sender: &str) -> String {
-    let s = sender.trim().to_lowercase();
-    match (s.find('<'), s.find('>')) {
-        (Some(a), Some(b)) if b > a => s[a + 1..b].to_string(),
-        _ => s,
+/// "Shop <News@Shop.pl>" -> "news@shop.pl": the key of a sender in the rules and the log.
+pub fn sender_key(sender: &str) -> String {
+    let sender = sender.trim().to_lowercase();
+    match (sender.find('<'), sender.find('>')) {
+        (Some(open), Some(close)) if close > open => sender[open + 1..close].to_string(),
+        _ => sender,
     }
 }
 
-pub fn run(paths: &Paths, cmd: GmailCmd) -> Result<i32> {
+/// Keep / junk a sender, or forget its rule ("forget"); a sender has at most one rule.
+fn set_rule(paths: &Paths, kind: &str, sender: &str, note: String) -> Result<i32> {
     let rules_file = file(paths, "rules.json");
+    let mut rules: Value = read_json(&rules_file, json!({"keep": {}, "junk": {}}));
+    let key = sender_key(sender);
+    for list in ["keep", "junk"] {
+        if let Some(senders) = rules[list].as_object_mut() {
+            senders.remove(&key);
+        } else {
+            rules[list] = json!({});
+        }
+    }
+    if kind != "forget" {
+        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+        rules[kind][&key] = json!({"note": note, "at": today});
+    }
+    write_json(&rules_file, &rules)?;
+    let done = match kind {
+        "keep" => "Zachowuje",
+        "junk" => "Do kosza",
+        _ => "Usunieto zasade",
+    };
+    println!("{done}: {key}");
+    Ok(0)
+}
+
+fn print_rules(paths: &Paths) -> Result<i32> {
+    let rules: Value = read_json(&file(paths, "rules.json"), json!({}));
+    for (kind, title) in [("keep", "ZAWSZE ZACHOWAJ"), ("junk", "ZAWSZE DO KOSZA")] {
+        println!("{title}:");
+        for (sender, info) in rules[kind].as_object().cloned().unwrap_or_default() {
+            let note = info["note"]
+                .as_str()
+                .filter(|x| !x.is_empty())
+                .map(|x| format!("  - {x}"))
+                .unwrap_or_default();
+            println!("  {sender}{note}");
+        }
+    }
+    println!("WYPISANIA (ostatnie 20):");
+    let unsubscribed = read_json::<Vec<Value>>(&file(paths, "unsubscribed.json"), Vec::new());
+    for attempt in unsubscribed.iter().take(LISTED_UNSUBSCRIPTIONS) {
+        println!(
+            "  {}  {}  {}  {}",
+            attempt["at"].as_str().unwrap_or(""),
+            attempt["sender"].as_str().unwrap_or(""),
+            attempt["how"].as_str().unwrap_or(""),
+            if attempt["ok"] == json!(true) { "OK" } else { "czeka" }
+        );
+    }
+    if let Some(last) = read_json::<Vec<Value>>(&file(paths, "runs.json"), Vec::new()).first() {
+        println!("OSTATNI PRZEGLAD: {last}");
+    }
+    Ok(0)
+}
+
+fn log_run(paths: &Paths, trashed: u64, spam: u64, unsubscribed: u64, kept: u64) -> Result<i32> {
+    let mut runs: Vec<Value> = read_json(&file(paths, "runs.json"), Vec::new());
+    let at = chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
+    runs.insert(
+        0,
+        json!({"at": at, "trashed": trashed, "spam": spam, "unsubscribed": unsubscribed, "kept": kept}),
+    );
+    runs.truncate(KEPT_RUNS);
+    write_json(&file(paths, "runs.json"), &runs)?;
+    println!("Zapisano.");
+    Ok(0)
+}
+
+pub fn run(paths: &Paths, cmd: GmailCmd) -> Result<i32> {
     match cmd {
         GmailCmd::Unsubscribe { header, post, sender } => {
             crate::runtime::block_on(async { Ok(unsubscribe::unsubscribe(paths, &header, &post, &sender).await) })
         }
-        cmd @ (GmailCmd::Keep { .. } | GmailCmd::Junk { .. } | GmailCmd::Forget { .. }) => {
-            let (kind, sender, note) = match cmd {
-                GmailCmd::Keep { sender, note } => ("keep", sender, note),
-                GmailCmd::Junk { sender, note } => ("junk", sender, note),
-                GmailCmd::Forget { sender } => ("forget", sender, String::new()),
-                _ => return Ok(1),
-            };
-            let mut rules: Value = read_json(&rules_file, json!({"keep": {}, "junk": {}}));
-            let key = norm(&sender);
-            for k in ["keep", "junk"] {
-                if let Some(m) = rules[k].as_object_mut() {
-                    m.remove(&key);
-                } else {
-                    rules[k] = json!({});
-                }
-            }
-            if kind != "forget" {
-                rules[kind][&key] = json!({"note": note, "at": chrono::Local::now().format("%Y-%m-%d").to_string()});
-            }
-            write_json(&rules_file, &rules)?;
-            println!(
-                "{}: {key}",
-                match kind {
-                    "keep" => "Zachowuje",
-                    "junk" => "Do kosza",
-                    _ => "Usunieto zasade",
-                }
-            );
-            Ok(0)
-        }
-        GmailCmd::Rules => {
-            let rules: Value = read_json(&rules_file, json!({}));
-            for (kind, title) in [("keep", "ZAWSZE ZACHOWAJ"), ("junk", "ZAWSZE DO KOSZA")] {
-                println!("{title}:");
-                for (s, info) in rules[kind].as_object().cloned().unwrap_or_default() {
-                    let note = info["note"]
-                        .as_str()
-                        .filter(|n| !n.is_empty())
-                        .map(|n| format!("  - {n}"))
-                        .unwrap_or_default();
-                    println!("  {s}{note}");
-                }
-            }
-            println!("WYPISANIA (ostatnie 20):");
-            for u in read_json::<Vec<Value>>(&file(paths, "unsubscribed.json"), Vec::new())
-                .iter()
-                .take(20)
-            {
-                println!(
-                    "  {}  {}  {}  {}",
-                    u["at"].as_str().unwrap_or(""),
-                    u["sender"].as_str().unwrap_or(""),
-                    u["how"].as_str().unwrap_or(""),
-                    if u["ok"] == json!(true) { "OK" } else { "czeka" }
-                );
-            }
-            if let Some(r) = read_json::<Vec<Value>>(&file(paths, "runs.json"), Vec::new()).first() {
-                println!("OSTATNI PRZEGLAD: {r}");
-            }
-            Ok(0)
-        }
+        GmailCmd::Keep { sender, note } => set_rule(paths, "keep", &sender, note),
+        GmailCmd::Junk { sender, note } => set_rule(paths, "junk", &sender, note),
+        GmailCmd::Forget { sender } => set_rule(paths, "forget", &sender, String::new()),
+        GmailCmd::Rules => print_rules(paths),
         GmailCmd::Log {
             trashed,
             spam,
             unsubscribed,
             kept,
-        } => {
-            let mut runs: Vec<Value> = read_json(&file(paths, "runs.json"), Vec::new());
-            runs.insert(0, json!({"at": chrono::Local::now().format("%Y-%m-%d %H:%M").to_string(), "trashed": trashed, "spam": spam, "unsubscribed": unsubscribed, "kept": kept}));
-            runs.truncate(200);
-            write_json(&file(paths, "runs.json"), &runs)?;
-            println!("Zapisano.");
-            Ok(0)
-        }
+        } => log_run(paths, trashed, spam, unsubscribed, kept),
     }
 }
 
@@ -155,9 +164,9 @@ mod tests {
 
     #[test]
     fn parses_unsubscribe_header() {
-        let (h, m) = parse_header("<https://x.com/u?a=1>, <mailto:u@x.com?subject=stop>");
-        assert_eq!(h, ["https://x.com/u?a=1"]);
-        assert_eq!(m, ["mailto:u@x.com?subject=stop"]);
-        assert_eq!(norm("Shop <News@Shop.pl>"), "news@shop.pl");
+        let (https, mailto) = parse_header("<https://x.com/u?a=1>, <mailto:u@x.com?subject=stop>");
+        assert_eq!(https, ["https://x.com/u?a=1"]);
+        assert_eq!(mailto, ["mailto:u@x.com?subject=stop"]);
+        assert_eq!(sender_key("Shop <News@Shop.pl>"), "news@shop.pl");
     }
 }

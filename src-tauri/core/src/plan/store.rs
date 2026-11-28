@@ -10,7 +10,13 @@ use crate::json::{now, read_json, write_json};
 use crate::paths::Paths;
 
 pub const ALLOW: &[&str] = &["mail", "mcp", "delete", "push", "deploy", "home"];
+/// A repeat missed by more than this skips the run instead of starting late.
 const LATE_REPEAT: f64 = 3600.0;
+/// A one-off reminder later than this says it is late.
+const LATE_REMINDER: f64 = 300.0;
+/// A one-off command or job this late no longer starts by itself.
+const STALE_AFTER: f64 = 6.0 * 3600.0;
+const DAY: f64 = 86_400.0;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Item {
@@ -78,76 +84,84 @@ pub fn items(paths: &Paths) -> Vec<Item> {
 }
 
 pub fn find(paths: &Paths, id: &str) -> Option<Item> {
-    load(paths).items.into_iter().find(|i| i.id.to_string() == id)
+    load(paths).items.into_iter().find(|item| item.id.to_string() == id)
 }
 
 /// Removes one item or "all"; how many were removed.
 pub fn remove(paths: &Paths, target: &str) -> usize {
     let mut plan = load(paths);
     let before = plan.items.len();
-    plan.items.retain(|i| target != "all" && i.id.to_string() != target);
+    plan.items
+        .retain(|item| target != "all" && item.id.to_string() != target);
     save(paths, &plan);
     before - plan.items.len()
+}
+/// What a one-off that came due says: a stale command or job is only mentioned, a late reminder
+/// says it is late, anything else goes as planned.
+fn one_off(item: &Item, stale: bool, late: f64) -> (String, String) {
+    let when = from_ts(item.next);
+    if stale {
+        // an old command or job does not start by itself any more; it is only mentioned
+        let what = item.name.clone().unwrap_or_else(|| item.text.clone());
+        let text = format!(
+            "Przegapiłam zaplanowane {} z {}: {what}",
+            kind_name(&item.kind),
+            when.format("%d.%m %H:%M")
+        );
+        return ("say".to_string(), text);
+    }
+    if item.kind == "say" && late > LATE_REMINDER {
+        let text = format!("Spóźnione przypomnienie z {}: {}", when.format("%H:%M"), item.text);
+        return ("say".to_string(), text);
+    }
+    (item.kind.clone(), item.text.clone())
+}
+
+/// The next run of a repeat after `at` (a day later when the rule gives none).
+fn next_run(rule: &str, at: f64) -> f64 {
+    next_time(rule, from_ts(at)).map(to_ts).unwrap_or(at + DAY)
 }
 
 /// What is due now among the given kinds; moves repeats on and drops one-offs.
 pub fn take_due(paths: &Paths, kinds: &[&str], at: Option<f64>) -> Vec<Due> {
-    let t = at.unwrap_or_else(now);
+    let at = at.unwrap_or_else(now);
     let mut plan = load(paths);
     let (mut due, mut keep, mut changed) = (Vec::new(), Vec::new(), false);
     for mut item in std::mem::take(&mut plan.items) {
-        let stale =
-            (item.kind == "prompt" || item.kind == "job") && item.repeat.is_none() && t - item.next > 6.0 * 3600.0;
-        if item.next > t || (!kinds.contains(&item.kind.as_str()) && !(stale && kinds.contains(&"say"))) {
+        let runs_itself = item.kind == "prompt" || item.kind == "job";
+        let stale = runs_itself && item.repeat.is_none() && at - item.next > STALE_AFTER;
+        let wanted = kinds.contains(&item.kind.as_str()) || (stale && kinds.contains(&"say"));
+        if item.next > at || !wanted {
             keep.push(item);
             continue;
         }
         changed = true;
-        if item.paused_until.is_some_and(|u| u > 0.0 && u <= t) {
+        if item.paused_until.is_some_and(|until| until > 0.0 && until <= at) {
             item.paused_until = None; // the pause is over
         }
-        if super::pause::paused_at(&item, t) {
+        if super::pause::paused_at(&item, at) {
             // paused: a repeat skips this run, a one-off waits for the resume
             if let Some(rule) = item.repeat.clone() {
-                item.next = next_time(&rule, from_ts(t)).map(to_ts).unwrap_or(t + 86400.0);
+                item.next = next_run(&rule, at);
             }
             keep.push(item);
             continue;
         }
-        let late = t - item.next;
-        if let Some(rule) = item.repeat.clone() {
-            if late <= LATE_REPEAT {
-                due.push(Due {
-                    kind: item.kind.clone(),
-                    text: item.text.clone(),
-                    item: item.clone(),
-                });
-            }
-            item.next = next_time(&rule, from_ts(t)).map(to_ts).unwrap_or(t + 86400.0);
-            keep.push(item);
-        } else {
-            let when = from_ts(item.next);
-            let (kind, text) = if stale {
-                // an old command or job does not start by itself any more; it is only mentioned
-                let what = item.name.clone().unwrap_or_else(|| item.text.clone());
-                (
-                    "say".to_string(),
-                    format!(
-                        "Przegapiłam zaplanowane {} z {}: {what}",
-                        kind_name(&item.kind),
-                        when.format("%d.%m %H:%M")
-                    ),
-                )
-            } else if item.kind == "say" && late > 300.0 {
-                (
-                    "say".to_string(),
-                    format!("Spóźnione przypomnienie z {}: {}", when.format("%H:%M"), item.text),
-                )
-            } else {
-                (item.kind.clone(), item.text.clone())
-            };
+        let late = at - item.next;
+        let Some(rule) = item.repeat.clone() else {
+            let (kind, text) = one_off(&item, stale, late);
             due.push(Due { kind, text, item });
+            continue;
+        };
+        if late <= LATE_REPEAT {
+            due.push(Due {
+                kind: item.kind.clone(),
+                text: item.text.clone(),
+                item: item.clone(),
+            });
         }
+        item.next = next_run(&rule, at);
+        keep.push(item);
     }
     plan.items = keep;
     if changed {
@@ -177,40 +191,40 @@ mod tests {
     #[test]
     fn takes_due_items_by_kind() {
         let dir = tempfile::tempdir().unwrap();
-        let p = Paths::at(dir.path(), dir.path());
-        let t = 1_800_000_000.0;
+        let paths = Paths::at(dir.path(), dir.path());
+        let at = 1_800_000_000.0;
         save(
-            &p,
+            &paths,
             &Plan {
                 items: vec![
-                    item(1, "say", t - 10.0, None),
-                    item(2, "prompt", t - 10.0, None),
-                    item(3, "job", t - 10.0, Some("daily 08:00")),
-                    item(4, "say", t + 100.0, None),
+                    item(1, "say", at - 10.0, None),
+                    item(2, "prompt", at - 10.0, None),
+                    item(3, "job", at - 10.0, Some("daily 08:00")),
+                    item(4, "say", at + 100.0, None),
                 ],
                 next_id: 5,
             },
         );
-        let due = take_due(&p, &["say", "job"], Some(t));
-        assert_eq!(due.iter().map(|d| d.item.id).collect::<Vec<_>>(), [1, 3]);
-        let left: Vec<u64> = load(&p).items.iter().map(|i| i.id).collect();
+        let due = take_due(&paths, &["say", "job"], Some(at));
+        assert_eq!(due.iter().map(|due| due.item.id).collect::<Vec<_>>(), [1, 3]);
+        let left: Vec<u64> = load(&paths).items.iter().map(|item| item.id).collect();
         assert_eq!(left, [2, 3, 4]);
-        assert!(load(&p).items.iter().find(|i| i.id == 3).unwrap().next > t);
+        assert!(load(&paths).items.iter().find(|item| item.id == 3).unwrap().next > at);
     }
 
     #[test]
     fn stale_commands_are_only_mentioned() {
         let dir = tempfile::tempdir().unwrap();
-        let p = Paths::at(dir.path(), dir.path());
-        let t = 1_800_000_000.0;
+        let paths = Paths::at(dir.path(), dir.path());
+        let at = 1_800_000_000.0;
         save(
-            &p,
+            &paths,
             &Plan {
-                items: vec![item(1, "prompt", t - 8.0 * 3600.0, None)],
+                items: vec![item(1, "prompt", at - 8.0 * 3600.0, None)],
                 next_id: 2,
             },
         );
-        let due = take_due(&p, &["say"], Some(t));
+        let due = take_due(&paths, &["say"], Some(at));
         assert_eq!(due[0].kind, "say");
         assert!(due[0].text.starts_with("Przegapiłam zaplanowane polecenie"));
     }

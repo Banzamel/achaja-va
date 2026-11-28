@@ -15,27 +15,27 @@ pub fn stamped(log: &str, version: &str, date: &str) -> Result<String, String> {
         return Ok(log.to_string());
     }
     let unreleased = Regex::new(r"(?s)## \[Unreleased\][ \t]*\n(.*?)(\n## \[|\z)").map_err(|e| e.to_string())?;
-    let m = unreleased
+    let found = unreleased
         .captures(log)
         .ok_or("CHANGELOG.md has no \"## [Unreleased]\" section")?;
-    let notes = m.get(1).map_or("", |g| g.as_str()).trim();
+    let notes = found.get(1).map_or("", |group| group.as_str()).trim();
     if notes.is_empty() {
         return Err("CHANGELOG.md: add your changes under \"## [Unreleased]\" before bumping the version.".into());
     }
-    let whole = m.get(0).map_or(0..0, |g| g.range());
-    let tail = m.get(2).map_or("", |g| g.as_str());
+    let whole = found.get(0).map_or(0..0, |group| group.range());
+    let tail = found.get(2).map_or("", |group| group.as_str());
     let mut next = format!(
         "{}## [Unreleased]\n\n## [{version}] - {date}\n\n{notes}\n{tail}{}",
         &log[..whole.start],
         &log[whole.end..]
     );
-    let prev = Regex::new(r"(?m)^## \[(\d+\.\d+\.\d+[^\]]*)\]")
+    let previous = Regex::new(r"(?m)^## \[(\d+\.\d+\.\d+[^\]]*)\]")
         .map_err(|e| e.to_string())?
         .captures(log)
-        .and_then(|c| c.get(1))
-        .map(|g| g.as_str().to_string());
-    let link = prev.map_or(format!("{REPO}/releases/tag/v{version}"), |p| {
-        format!("{REPO}/compare/v{p}...v{version}")
+        .and_then(|captures| captures.get(1))
+        .map(|group| group.as_str().to_string());
+    let link = previous.map_or(format!("{REPO}/releases/tag/v{version}"), |previous| {
+        format!("{REPO}/compare/v{previous}...v{version}")
     });
     let links = Regex::new(r"(?m)^\[Unreleased\]: .*$").map_err(|e| e.to_string())?;
     next = links
@@ -73,10 +73,10 @@ pub fn check(tag: Option<&str>) -> Result<(), String> {
     let tag = tag
         .map(str::to_string)
         .or_else(|| std::env::var("GITHUB_REF_NAME").ok())
-        .filter(|t| !t.is_empty());
-    if let Some(t) = &tag {
-        if *t != format!("v{version}") {
-            return Err(format!("tag {t} does not match package.json version v{version}"));
+        .filter(|tag| !tag.is_empty());
+    if let Some(tag) = &tag {
+        if *tag != format!("v{version}") {
+            return Err(format!("tag {tag} does not match package.json version v{version}"));
         }
     }
     let log = std::fs::read_to_string(root().join("CHANGELOG.md")).map_err(|e| format!("CHANGELOG.md: {e}"))?;
@@ -85,21 +85,22 @@ pub fn check(tag: Option<&str>) -> Result<(), String> {
     }
     println!(
         "✔ version {version}{}",
-        tag.map(|t| format!(" matches tag {t}")).unwrap_or_default()
+        tag.map(|tag| format!(" matches tag {tag}")).unwrap_or_default()
     );
     Ok(())
 }
 
 /// The section of `version` (without its heading).
 pub fn section(log: &str, version: &str) -> Option<String> {
-    let re = Regex::new(&format!(
+    let heading = Regex::new(&format!(
         r"## \[{}\][^\n]*\n([\s\S]*?)(\n## \[|\n\[[^\]]+\]: |$)",
         regex::escape(version)
     ))
     .ok()?;
-    re.captures(log)
-        .and_then(|c| c.get(1))
-        .map(|g| g.as_str().trim().to_string())
+    heading
+        .captures(log)
+        .and_then(|captures| captures.get(1))
+        .map(|group| group.as_str().trim().to_string())
 }
 
 pub fn notes(out: &str) -> Result<(), String> {

@@ -12,24 +12,24 @@ export interface MenuItem {
   run: () => void;
 }
 
-export function useMenuActions(svc: AssistantService): (MenuItem | null)[] {
+export function useMenuActions(service: AssistantService): (MenuItem | null)[] {
   const t = useT();
   const modal = useService(ModalService);
-  const { info } = useStore(svc.store);
+  const { info } = useStore(service.store);
   const quit = useQuit();
   const backup = async () => {
     try {
       const [file, count] = await commands.backupNow();
-      svc.note(t('note.backup_done', { file, count }));
+      service.note(t('note.backup_done', { file, count }));
     } catch (e) {
-      svc.note(t('note.backup_err', { error: errorMessage(e) }));
+      service.note(t('note.backup_err', { error: errorMessage(e) }));
     }
   };
   return [
-    { icon: '＋', label: t('menu.new'), run: () => svc.request('clear') },
+    { icon: '＋', label: t('menu.new'), run: () => service.request('clear') },
     { icon: '↻', label: t('menu.repeat'), run: () => void commands.repeatLast() },
     null,
-    { icon: '⚙', label: t('menu.settings'), run: () => svc.setTab('settings') },
+    { icon: '⚙', label: t('menu.settings'), run: () => service.setTab('settings') },
     { icon: '✎', label: t('menu.edit_config'), run: () => void commands.editConfig() },
     null,
     { icon: '▣', label: t('menu.console'), run: () => void commands.toggleConsole() },

@@ -40,15 +40,15 @@ pub fn transient_status(code: u16) -> bool {
 }
 
 /// The wait after try `attempt` (1-based); `jitter` in 0..1 adds up to half of it.
-pub fn delay(p: &Policy, attempt: u32, jitter: f64) -> Duration {
-    let exp = p
+pub fn delay(policy: &Policy, attempt: u32, jitter: f64) -> Duration {
+    let wait = policy
         .base_ms
         .saturating_mul(1u64 << attempt.saturating_sub(1).min(16))
-        .min(p.max_ms);
-    Duration::from_millis(exp + (exp as f64 * 0.5 * jitter.clamp(0.0, 1.0)) as u64)
+        .min(policy.max_ms);
+    Duration::from_millis(wait + (wait as f64 * 0.5 * jitter.clamp(0.0, 1.0)) as u64)
 }
 
-pub async fn run<T, F, Fut>(p: &Policy, mut call: F) -> Result<T>
+pub async fn run<T, F, Fut>(policy: &Policy, mut call: F) -> Result<T>
 where
     F: FnMut() -> Fut,
     Fut: Future<Output = std::result::Result<T, Fail>>,
@@ -56,11 +56,11 @@ where
     let mut attempt = 1;
     loop {
         match call().await {
-            Ok(v) => return Ok(v),
+            Ok(value) => return Ok(value),
             Err(Fail::Fatal(e)) => return Err(e),
-            Err(Fail::Transient(e)) if attempt >= p.attempts => return Err(e),
+            Err(Fail::Transient(e)) if attempt >= policy.attempts => return Err(e),
             Err(Fail::Transient(_)) => {
-                tokio::time::sleep(delay(p, attempt, rand::random::<f64>())).await;
+                tokio::time::sleep(delay(policy, attempt, rand::random::<f64>())).await;
                 attempt += 1;
             }
         }
@@ -86,9 +86,9 @@ mod tests {
         let calls = Cell::new(0);
         let out = crate::runtime::block_on(run(&fast, || {
             calls.set(calls.get() + 1);
-            let n = calls.get();
+            let call = calls.get();
             async move {
-                if n < 3 {
+                if call < 3 {
                     Err(Fail::Transient(AppError::msg("x")))
                 } else {
                     Ok(7)

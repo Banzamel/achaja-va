@@ -24,6 +24,12 @@ pub const SETTINGS_FLAG: &str = "app_settings.json"; // ... or to open its setti
 pub const UPDATE_REQUEST: &str = "update_request.json"; // "achaja update install" from the session
 pub const SPEAK_ERROR: &str = "speak_error.txt";
 
+/// How long (seconds) a recording, an awaited answer or a busy session counts as the user still
+/// being there; a stamp older than that is a leftover of a crash.
+const RECORDING_GRACE: f64 = 150.0;
+const FOLLOWUP_GRACE: f64 = 300.0;
+const WORK_GRACE: f64 = 1200.0;
+
 pub fn read(paths: &Paths, name: &str) -> Value {
     read_json(&paths.state_file(name), Value::Null)
 }
@@ -54,16 +60,16 @@ pub fn set_work(paths: &Paths, state: &str, kind: Option<&str>) {
 }
 
 pub fn work(paths: &Paths) -> (String, f64, String) {
-    let v = read(paths, WORK);
-    let state = v.get("state").and_then(Value::as_str).unwrap_or("idle").to_string();
-    let kind = v.get("kind").and_then(Value::as_str).unwrap_or("").to_string();
-    (state, num(&v, "since"), kind)
+    let work = read(paths, WORK);
+    let state = work.get("state").and_then(Value::as_str).unwrap_or("idle").to_string();
+    let kind = work.get("kind").and_then(Value::as_str).unwrap_or("").to_string();
+    (state, num(&work, "since"), kind)
 }
 
 /// A speech process is playing (its PID is in tts.pid).
 pub fn speaking(paths: &Paths) -> bool {
     read_text(&paths.state_file(TTS_PID))
-        .and_then(|t| t.trim().parse::<u32>().ok())
+        .and_then(|text| text.trim().parse::<u32>().ok())
         .map(pid_alive)
         .unwrap_or(false)
 }
@@ -75,10 +81,12 @@ pub fn set_last_voice(paths: &Paths, text: &str) {
 /// The user is talking to Achaja (speech, recording, an answer awaited or work in progress):
 /// background reports wait.
 pub fn user_busy(paths: &Paths) -> bool {
-    let t = now();
-    if speaking(paths) || t - at(paths, RECORDING) < 150.0 || t - at(paths, FOLLOWUP) < 300.0 {
+    let now = now();
+    let recording = now - at(paths, RECORDING) < RECORDING_GRACE;
+    let awaiting_answer = now - at(paths, FOLLOWUP) < FOLLOWUP_GRACE;
+    if speaking(paths) || recording || awaiting_answer {
         return true;
     }
     let (state, since, _) = work(paths);
-    (state == "busy" || state == "waiting") && t - since < 1200.0
+    (state == "busy" || state == "waiting") && now - since < WORK_GRACE
 }

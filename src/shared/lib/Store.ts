@@ -14,13 +14,13 @@ export class Store<T extends object> {
   set(patch: Partial<T> | ((state: T) => Partial<T>)) {
     const next = typeof patch === 'function' ? patch(this.state) : patch;
     this.state = { ...this.state, ...next };
-    this.listeners.forEach((fn) => fn());
+    this.listeners.forEach((listener) => listener());
   }
 
-  subscribe = (fn: () => void): (() => void) => {
-    this.listeners.add(fn);
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
     return () => {
-      this.listeners.delete(fn);
+      this.listeners.delete(listener);
     };
   };
 }

@@ -14,9 +14,12 @@ use crate::paths::Paths;
 
 pub use client::synthesize;
 
+/// Longer texts are one-off answers, not worth keeping.
+const CACHE_MAX_CHARS: usize = 80;
+
 /// MP3 bytes for the text; phrases of up to 80 characters are cached.
 pub fn synth_cached(paths: &Paths, text: &str, voice: &str, rate: &str) -> Result<Vec<u8>> {
-    if text.chars().count() > 80 {
+    if text.chars().count() > CACHE_MAX_CHARS {
         return crate::runtime::block_on(synthesize(text, voice, rate));
     }
     let key = hex::encode(Sha1::digest(format!("{voice}|{rate}|{text}").as_bytes()));

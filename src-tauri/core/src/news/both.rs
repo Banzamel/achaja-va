@@ -36,13 +36,13 @@ pub fn system(lang: &str) -> String {
     )
 }
 
-pub fn prompt(s: &Settings, jira_since: f64, cloud_id: &str, slack_since: f64, seen: &[String]) -> String {
-    format!("JIRA: {}\n\nSLACK: {}\n\nReturn the JSON with both lists (an empty list when there is nothing); my open Jira issues go to \"jira_open\".", jira::task(jira_since, cloud_id), slack::task(s, slack_since, seen))
+pub fn prompt(settings: &Settings, jira_since: f64, cloud_id: &str, slack_since: f64, seen: &[String]) -> String {
+    format!("JIRA: {}\n\nSLACK: {}\n\nReturn the JSON with both lists (an empty list when there is nothing); my open Jira issues go to \"jira_open\".", jira::task(jira_since, cloud_id), slack::task(settings, slack_since, seen))
 }
 
 pub fn fetch(
     paths: &Paths,
-    s: &Settings,
+    settings: &Settings,
     lang: &str,
     jira_since: f64,
     cloud_id: &str,
@@ -50,23 +50,23 @@ pub fn fetch(
     seen: &[String],
 ) -> Option<Both> {
     let system = system(lang);
-    let prompt = prompt(s, jira_since, cloud_id, slack_since, seen);
+    let prompt = prompt(settings, jira_since, cloud_id, slack_since, seen);
     let schema = schema();
     let ask = Ask {
-        model: &s.model,
+        model: &settings.model,
         system: &system,
         prompt: &prompt,
         schema: &schema,
         parts: &[(ATLASSIAN, Some(jira::ONLY)), (SLACK, None)],
     };
-    let a = crate::connectors::ask(paths, &ask)?;
-    if a.result.is_object() {
-        ledger::append(paths, &Entry::from_result("news", "Jira + Slack", &a.result, ""));
+    let answer = crate::connectors::ask(paths, &ask)?;
+    if answer.result.is_object() {
+        ledger::append(paths, &Entry::from_result("news", "Jira + Slack", &answer.result, ""));
     }
-    let out = a.output.unwrap_or(Value::Null);
+    let out = answer.output.unwrap_or(Value::Null);
     let list = |k: &str| out[k].as_array().cloned();
     Some(Both {
-        statuses: a.inventory.statuses(),
+        statuses: answer.inventory.statuses(),
         cloud_id: out["cloud_id"].as_str().unwrap_or(cloud_id).to_string(),
         jira: list("jira"),
         jira_open: Some(out["jira_open"].clone()).filter(Value::is_array),
@@ -80,9 +80,9 @@ mod tests {
 
     #[test]
     fn one_prompt_with_both_tasks() {
-        let s = super::super::settings(&crate::config::Config::new(json!({})));
-        let p = prompt(&s, 0.0, "c-1", 0.0, &[]);
-        assert!(p.contains("JIRA: Use cloudId c-1.") && p.contains("SLACK: Find, newest first"));
+        let settings = super::super::settings(&crate::config::Config::new(json!({})));
+        let prompt = prompt(&settings, 0.0, "c-1", 0.0, &[]);
+        assert!(prompt.contains("JIRA: Use cloudId c-1.") && prompt.contains("SLACK: Find, newest first"));
         assert!(system("pl").contains("## Jira") && system("pl").contains("## Slack"));
         assert_eq!(schema()["required"].as_array().map(Vec::len), Some(4));
     }

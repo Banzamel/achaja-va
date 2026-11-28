@@ -1,12 +1,14 @@
 // General, in two columns on one screen: Achaja (language, model, answer speed) and the program
 // (start with Windows, update by itself) on the left; the voice (microphone, speaker, speech rate,
 // a Google Cast speaker found with one click) and the project folders on the right.
+import type { SettingsForm } from '../../../core/settings/types.ts';
 import { EFFORTS, LANGUAGES, MODELS } from '../../../core/settings/types.ts';
 import { pickFolder } from '../../../platform/index.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { Toggle } from '../../../shared/ui/Toggle.tsx';
+import { SelectBox } from '../components/SelectBox.tsx';
 import { SetRow } from '../components/SetRow.tsx';
 import { SetSection } from '../components/SetSection.tsx';
 import { VoiceSection } from '../components/VoiceSection.tsx';
@@ -14,77 +16,67 @@ import { SettingsService } from '../SettingsService.ts';
 
 export function GeneralPage() {
   const t = useT();
-  const svc = useService(SettingsService);
-  const { form } = useStore(svc.store);
+  const service = useService(SettingsService);
+  const { form } = useStore(service.store);
   if (!form) return null;
-  const select = (
-    label: string,
-    value: string,
-    options: { value: string; label: string }[],
-    onChange: (v: string) => void,
-  ) => (
-    <select className="input select" value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-  );
+  const set = (patch: Partial<SettingsForm>) => service.update((settings) => ({ ...settings, ...patch }));
+
+  const languages = Object.entries(LANGUAGES).map(([value, label]) => ({ value, label }));
+  const models = MODELS.map((model) => ({ value: model, label: model }));
+  const efforts = EFFORTS.map((effort) => ({ value: effort, label: t(`adv.effort_${effort}`) }));
+
+  // A new language may need its speech model downloaded first.
+  const setLanguage = (language: string) => {
+    set({ language });
+    void service.checkModel(language);
+  };
+
+  // One switch for both: check for updates and install them on quit.
   const updates = form.app.update_check && form.app.update_install_on_quit;
+  const setUpdates = (on: boolean) =>
+    service.update((settings) => ({
+      ...settings,
+      app: { ...settings.app, update_check: on, update_install_on_quit: on },
+    }));
+
   const addFolder = async () => {
     const path = await pickFolder();
     if (path && !form.project_roots.includes(path))
-      svc.update((f) => ({ ...f, project_roots: [...f.project_roots, path] }));
+      service.update((settings) => ({ ...settings, project_roots: [...settings.project_roots, path] }));
   };
+  const removeFolder = (root: string) =>
+    service.update((settings) => ({ ...settings, project_roots: settings.project_roots.filter((x) => x !== root) }));
+
   return (
     <div className="set-columns">
       <div className="set-column">
         <SetSection title={t('gen.basics')}>
           <SetRow label={t('set.language')}>
-            {select(
-              t('set.language'),
-              form.language,
-              Object.entries(LANGUAGES).map(([value, label]) => ({ value, label })),
-              (language) => {
-                svc.update((f) => ({ ...f, language }));
-                void svc.checkModel(language);
-              },
-            )}
+            <SelectBox label={t('set.language')} value={form.language} options={languages} onChange={setLanguage} />
           </SetRow>
           <SetRow label={t('set.model')}>
-            {select(
-              t('set.model'),
-              form.model,
-              MODELS.map((m) => ({ value: m, label: m })),
-              (model) => svc.update((f) => ({ ...f, model })),
-            )}
+            <SelectBox
+              label={t('set.model')}
+              value={form.model}
+              options={models}
+              onChange={(model) => set({ model })}
+            />
           </SetRow>
           <SetRow label={t('gen.speed')}>
-            {select(
-              t('gen.speed'),
-              form.effort,
-              EFFORTS.map((e) => ({ value: e, label: t(`adv.effort_${e}`) })),
-              (effort) => svc.update((f) => ({ ...f, effort })),
-            )}
+            <SelectBox
+              label={t('gen.speed')}
+              value={form.effort}
+              options={efforts}
+              onChange={(effort) => set({ effort })}
+            />
           </SetRow>
         </SetSection>
         <SetSection title={t('adv.program')}>
           <SetRow label={t('set.autostart')}>
-            <Toggle
-              label={t('set.autostart')}
-              checked={form.autostart}
-              onChange={(autostart) => svc.update((f) => ({ ...f, autostart }))}
-            />
+            <Toggle label={t('set.autostart')} checked={form.autostart} onChange={(autostart) => set({ autostart })} />
           </SetRow>
           <SetRow label={t('gen.updates')}>
-            <Toggle
-              label={t('gen.updates')}
-              checked={updates}
-              onChange={(on) =>
-                svc.update((f) => ({ ...f, app: { ...f.app, update_check: on, update_install_on_quit: on } }))
-              }
-            />
+            <Toggle label={t('gen.updates')} checked={updates} onChange={setUpdates} />
           </SetRow>
         </SetSection>
       </div>
@@ -99,13 +91,9 @@ export function GeneralPage() {
           }
         >
           {form.project_roots.length ? null : <div className="set-empty">{t('gen.projects_none')}</div>}
-          {form.project_roots.map((r) => (
-            <SetRow key={r} label={r}>
-              <Button
-                variant="key"
-                onClick={() => svc.update((f) => ({ ...f, project_roots: f.project_roots.filter((x) => x !== r) }))}
-                aria-label={t('set.remove')}
-              >
+          {form.project_roots.map((root) => (
+            <SetRow key={root} label={root}>
+              <Button variant="key" onClick={() => removeFolder(root)} aria-label={t('set.remove')}>
                 ✕
               </Button>
             </SetRow>

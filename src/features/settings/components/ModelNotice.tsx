@@ -7,14 +7,14 @@ import { SettingsService } from '../SettingsService.ts';
 
 export function ModelNotice() {
   const t = useT();
-  const svc = useService(SettingsService);
-  const { missingModel, downloadPct } = useStore(svc.store);
+  const service = useService(SettingsService);
+  const { missingModel, downloadPct } = useStore(service.store);
   if (!missingModel) return <div />;
   return (
     <div className="notice">
       <span className="muted">{t('set.lang_missing', { model: missingModel })}</span>
       {downloadPct === null ? (
-        <Button onClick={() => void svc.downloadModel()}>{t('set.download')}</Button>
+        <Button onClick={() => void service.downloadModel()}>{t('set.download')}</Button>
       ) : (
         <span className="muted">{t('set.downloading', { pct: downloadPct })}</span>
       )}

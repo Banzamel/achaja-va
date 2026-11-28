@@ -17,6 +17,11 @@ mod imp {
     const MMDEV: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio";
     const PKEY_NAME: &str = "{a45c254e-df1c-4efd-8020-67d146a850e0},2";
     const PKEY_IFACE: &str = "{b3f8fa53-0004-438e-9003-51a46e139bfc},6";
+    /// The Windows build that changed IAudioPolicyConfigFactory's interface id.
+    const NEW_FACTORY_BUILD: u32 = 21390;
+    /// SetPersistedDefaultAudioEndpoint's slot in the factory's vtable.
+    const SET_ENDPOINT_SLOT: usize = 25;
+    const ACTIVE: u32 = 1;
 
     #[repr(C)]
     struct Guid(u32, u16, u16, [u8; 8]);
@@ -41,28 +46,28 @@ mod imp {
         };
         root.enum_keys()
             .flatten()
-            .filter_map(|sub| {
-                let key = root.open_subkey(&sub).ok()?;
-                (key.get_value::<u32, _>("DeviceState").ok()? == 1).then_some(())?;
-                let props = key.open_subkey("Properties").ok()?;
-                let name: String = props.get_value(PKEY_NAME).ok()?;
-                let iface: String = props.get_value(PKEY_IFACE).ok()?;
-                Some((format!("{prefix}{sub}"), format!("{name} ({iface})")))
+            .filter_map(|endpoint| {
+                let key = root.open_subkey(&endpoint).ok()?;
+                (key.get_value::<u32, _>("DeviceState").ok()? == ACTIVE).then_some(())?;
+                let properties = key.open_subkey("Properties").ok()?;
+                let name: String = properties.get_value(PKEY_NAME).ok()?;
+                let interface: String = properties.get_value(PKEY_IFACE).ok()?;
+                Some((format!("{prefix}{endpoint}"), format!("{name} ({interface})")))
             })
             .collect()
     }
 
-    fn hstring(s: &str) -> *mut c_void {
-        let wide: Vec<u16> = s.encode_utf16().collect();
-        let mut h = std::ptr::null_mut();
+    fn hstring(text: &str) -> *mut c_void {
+        let wide: Vec<u16> = text.encode_utf16().collect();
+        let mut handle = std::ptr::null_mut();
         // SAFETY: the buffer is copied into the HSTRING.
-        unsafe { WindowsCreateString(wide.as_ptr(), wide.len() as u32, &mut h) };
-        h
+        unsafe { WindowsCreateString(wide.as_ptr(), wide.len() as u32, &mut handle) };
+        handle
     }
 
-    pub fn set(pid: u32, kind: &str, device_id: Option<&str>) -> Result<()> {
-        let build = windows_version::OsVersion::current().build;
-        let iid = if build >= 21390 {
+    /// The factory's interface id on this Windows build.
+    fn factory_iid() -> Guid {
+        if windows_version::OsVersion::current().build >= NEW_FACTORY_BUILD {
             Guid(
                 0xab3d4648,
                 0xe242,
@@ -76,8 +81,12 @@ mod imp {
                 0x45e0,
                 [0xa7, 0x4f, 0x70, 0x7e, 0x3f, 0xef, 0x92, 0x58],
             )
-        };
-        let iface = if kind == "input" {
+        }
+    }
+
+    pub fn set(pid: u32, kind: &str, device_id: Option<&str>) -> Result<()> {
+        let iid = factory_iid();
+        let interface = if kind == "input" {
             "#{2eef81be-33fa-4800-9670-1cd474972c3f}"
         } else {
             "#{e6327cad-dcec-4949-ae8a-991e976a79d2}"
@@ -94,12 +103,12 @@ mod imp {
             }
             let vtable = *(factory as *const *const *const c_void);
             type SetFn = unsafe extern "system" fn(*mut c_void, u32, i32, i32, *mut c_void) -> i32;
-            let set: SetFn = std::mem::transmute(*vtable.add(25));
-            let h = device_id
-                .map(|d| hstring(&format!(r"\\?\SWD#MMDEVAPI#{d}{iface}")))
+            let set: SetFn = std::mem::transmute(*vtable.add(SET_ENDPOINT_SLOT));
+            let device = device_id
+                .map(|id| hstring(&format!(r"\\?\SWD#MMDEVAPI#{id}{interface}")))
                 .unwrap_or(std::ptr::null_mut());
             for role in [0, 1] {
-                let hr = set(factory, pid, flow, role, h);
+                let hr = set(factory, pid, flow, role, device);
                 if hr != 0 {
                     return Err(AppError::Audio(format!(
                         "SetPersistedDefaultAudioEndpoint: 0x{:08x}",
@@ -120,13 +129,13 @@ pub fn assign(pid: u32, kind: &str, wanted: &str) -> Result<String> {
             imp::set(pid, kind, None)?;
             return Ok("Przywrocono urzadzenie domyslne.".into());
         }
-        let w = wanted.to_lowercase();
-        let (id, desc) = imp::devices(kind)
+        let needle = wanted.to_lowercase();
+        let (id, description) = imp::devices(kind)
             .into_iter()
-            .find(|(_, d)| d.to_lowercase().contains(&w))
+            .find(|(_, description)| description.to_lowercase().contains(&needle))
             .ok_or_else(|| AppError::msg(format!("Nie znaleziono urzadzenia '{wanted}'.")))?;
         imp::set(pid, kind, Some(&id))?;
-        Ok(format!("Ustawiono: {desc}"))
+        Ok(format!("Ustawiono: {description}"))
     }
     #[cfg(not(windows))]
     {
@@ -141,12 +150,12 @@ pub fn list() -> String {
     {
         ["input", "output"]
             .iter()
-            .map(|k| {
+            .map(|kind| {
                 format!(
-                    "[{k}]\n{}",
-                    imp::devices(k)
+                    "[{kind}]\n{}",
+                    imp::devices(kind)
                         .iter()
-                        .map(|(_, d)| format!("  {d}"))
+                        .map(|(_, description)| format!("  {description}"))
                         .collect::<Vec<_>>()
                         .join("\n")
                 )

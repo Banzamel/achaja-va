@@ -16,6 +16,9 @@ use tauri::App;
 use crate::host::{self, AppState};
 use crate::window::{fatal, main_window};
 
+/// Chat lines kept in chat.jsonl across starts.
+const CHAT_KEEP: usize = 400;
+
 pub struct Start {
     pub state: Arc<AppState>,
     minimized: bool,
@@ -28,21 +31,21 @@ fn running_app() -> bool {
 }
 
 pub fn prepare(args: &[String]) -> Option<Start> {
-    let has = |f: &str| args.iter().any(|a| a == f);
-    let p = paths().clone();
-    if let Err(e) = ensure_dirs(&p) {
+    let has = |flag: &str| args.iter().any(|arg| arg == flag);
+    let paths = paths().clone();
+    if let Err(error) = ensure_dirs(&paths) {
         fatal::show(&format!(
-            "Achaja keeps its data next to the program, but cannot write there:\n{e}\n\nReinstall it into a folder you can write to, e.g. C:\\Banzamel\\Achaja."
+            "Achaja keeps its data next to the program, but cannot write there:\n{error}\n\nReinstall it into a folder you can write to, e.g. C:\\Banzamel\\Achaja."
         ));
         return None;
     }
     achaja_core::runtime::install_tls();
-    crate::window::migrate::from_python(&p);
+    crate::window::migrate::from_python(&paths);
     let settings = has("--settings");
     if running_app() {
         // the running window shows itself (or its settings): no second listener
         state::write(
-            &p,
+            &paths,
             if settings { SETTINGS_FLAG } else { SHOW_FLAG },
             &json!({ "at": now() }),
         );
@@ -52,12 +55,12 @@ pub fn prepare(args: &[String]) -> Option<Start> {
         fatal::show("Achaja już działa. / Achaja is already running.");
         return None;
     }
-    state::write(&p, APP, &json!({ "pid": std::process::id() }));
+    state::write(&paths, APP, &json!({ "pid": std::process::id() }));
     // a settings window of an earlier test build had its own WebView2 profile
-    let _ = std::fs::remove_dir_all(p.data.join("webview-settings"));
-    let cfg = achaja_core::config::peek(&p);
+    let _ = std::fs::remove_dir_all(paths.data.join("webview-settings"));
+    let config = achaja_core::config::peek(&paths);
     Some(Start {
-        state: Arc::new(AppState::new(p, cfg, settings)),
+        state: Arc::new(AppState::new(paths, config, settings)),
         minimized: has("--minimized") && !settings,
         resume: has("--continue"),
     })
@@ -65,25 +68,29 @@ pub fn prepare(args: &[String]) -> Option<Start> {
 
 pub fn setup(app: &mut App, start: &Start) -> tauri::Result<()> {
     let handle = app.handle().clone();
-    let st = start.state.clone();
-    if st.cfg().bool_or("app.tray", true) {
+    let app_state = start.state.clone();
+    if app_state.config().bool_or("app.tray", true) {
         crate::tray::create(&handle)?;
     }
     // the first start (no config.json yet) shows the wizard even when started --minimized
-    main_window::create(&handle, &st, !start.minimized || !st.paths.config().exists())?;
-    achaja_core::chat::trim(&st.paths, 400);
-    if st.paths.config().exists() {
+    main_window::create(
+        &handle,
+        &app_state,
+        !start.minimized || !app_state.paths.config().exists(),
+    )?;
+    achaja_core::chat::trim(&app_state.paths, CHAT_KEEP);
+    if app_state.paths.config().exists() {
         // Claude's workspace in data\.claude is complete even before the session starts
-        if let Err(e) = achaja_core::claude::workspace::write_files(&st.paths, &st.cfg()) {
-            st.log(&format!("BLAD przygotowania .claude: {e}"));
+        if let Err(error) = achaja_core::claude::workspace::write_files(&app_state.paths, &app_state.config()) {
+            app_state.log(&format!("BLAD przygotowania .claude: {error}"));
         }
-        host::listener::start(&st, start.resume);
+        host::listener::start(&app_state, start.resume);
     } else {
         // the first start after installing: the window opens on the settings wizard (the page
         // asks app_info); saving it writes config.json and the supervisor starts the listener
-        st.first_run.store(true, std::sync::atomic::Ordering::Relaxed);
+        app_state.first_run.store(true, std::sync::atomic::Ordering::Relaxed);
     }
-    host::screen::spawn(st.clone());
-    host::supervisor::spawn(handle, st);
+    host::screen::spawn(app_state.clone());
+    host::supervisor::spawn(handle, app_state);
     Ok(())
 }

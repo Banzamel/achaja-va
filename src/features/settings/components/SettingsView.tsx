@@ -10,24 +10,26 @@ import { SettingsService } from '../SettingsService.ts';
 import { ModelNotice } from './ModelNotice.tsx';
 import { PageBody } from './PageBody.tsx';
 
+const SAVED_SHOWN_MS = 4000;
+
 export function SettingsView({ onClose }: { onClose: (saved: boolean) => void }) {
   const t = useT();
-  const svc = useService(SettingsService);
+  const service = useService(SettingsService);
   const modal = useService(ModalService);
-  const { form, index, status } = useStore(svc.store);
+  const { form, index, status } = useStore(service.store);
   useEffect(() => {
-    void svc.load();
-  }, [svc]);
+    void service.load();
+  }, [service]);
   if (!form) return <div className="settings-loading" />;
-  const list = svc.pages();
-  const key = list[index] ?? 'general';
+  const pages = service.pages();
+  const page = pages[index] ?? 'general';
   const wizard = !form.editing;
-  const last = index === list.length - 1;
+  const last = index === pages.length - 1;
   const save = async () => {
-    if (!(await svc.save())) return;
+    if (!(await service.save())) return;
     if (!wizard) {
-      svc.setStatus(`✓ ${t('set.saved')}`);
-      window.setTimeout(() => svc.setStatus(''), 4000);
+      service.setStatus(`✓ ${t('set.saved')}`);
+      window.setTimeout(() => service.setStatus(''), SAVED_SHOWN_MS);
     } else {
       await modal.alert(t('set.saved'), t('btn.ok'));
       onClose(true);
@@ -36,23 +38,28 @@ export function SettingsView({ onClose }: { onClose: (saved: boolean) => void })
   return (
     <div className="settings">
       <nav className="set-tabs" aria-label={t('set.title')}>
-        {list.map((k, i) => (
-          <button type="button" key={k} className={`set-tab ${i === index ? 'on' : ''}`} onClick={() => svc.go(i)}>
+        {pages.map((name, i) => (
+          <button
+            type="button"
+            key={name}
+            className={`set-tab ${i === index ? 'on' : ''}`}
+            onClick={() => service.go(i)}
+          >
             {wizard ? `${i + 1}. ` : ''}
-            {t(`set.${k}`)}
+            {t(`set.${name}`)}
           </button>
         ))}
       </nav>
       <div className="settings-notice">
         <ModelNotice />
       </div>
-      <PageBody page={key} />
+      <PageBody page={page} />
       <div className="settings-nav">
         <span className="set-saved">{status}</span>
         <span className="grow" />
-        {wizard && index > 0 ? <Button onClick={() => svc.go(index - 1)}>{t('set.back')}</Button> : null}
+        {wizard && index > 0 ? <Button onClick={() => service.go(index - 1)}>{t('set.back')}</Button> : null}
         {wizard && !last ? (
-          <Button variant="primary" onClick={() => svc.go(index + 1)}>
+          <Button variant="primary" onClick={() => service.go(index + 1)}>
             {t('set.next')} ›
           </Button>
         ) : (

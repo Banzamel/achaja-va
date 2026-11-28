@@ -21,6 +21,10 @@ pub trait Stream: AsyncRead + AsyncWrite + Unpin + Send + std::fmt::Debug {}
 impl<T: AsyncRead + AsyncWrite + Unpin + Send + std::fmt::Debug> Stream for T {}
 pub type Session = async_imap::Session<Box<dyn Stream>>;
 
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+/// How often an IDLE wait looks at `wake()`.
+const IDLE_CHECK: Duration = Duration::from_secs(30);
+
 pub fn err(e: impl std::fmt::Display) -> AppError {
     AppError::Mail(e.to_string())
 }
@@ -51,28 +55,29 @@ async fn tls(host: &str, verify: bool, tcp: TcpStream) -> Result<tokio_rustls::c
 pub struct Imap {
     pub session: Session,
     pub caps: HashSet<String>,
-    ns: Option<(String, String)>,
+    /// (personal prefix, separator), asked for once per connection.
+    known_namespace: Option<(String, String)>,
 }
 
-pub async fn connect(a: &Account) -> Result<Imap> {
-    let (host, verify) = (a.host(), a.b("verify_tls", true));
+pub async fn connect(account: &Account) -> Result<Imap> {
+    let (host, verify) = (account.host(), account.flag("verify_tls", true));
     // connecting is tried again (a waking server, a dropped Wi-Fi); a refused login is not
-    let h = host.as_str();
+    let host_name = host.as_str();
     let tcp = crate::retry::run(&crate::retry::NETWORK, move || async move {
-        let connect = tokio::time::timeout(Duration::from_secs(30), TcpStream::connect((h, a.port()))).await;
+        let connect = tokio::time::timeout(CONNECT_TIMEOUT, TcpStream::connect((host_name, account.port()))).await;
         connect
-            .map_err(|_| Fail::Transient(err(format!("{h}: timeout"))))?
+            .map_err(|_| Fail::Transient(err(format!("{host_name}: timeout"))))?
             .map_err(|e| Fail::Transient(err(e)))
     })
     .await?;
-    let stream: Box<dyn Stream> = if a.security() == "ssl" {
+    let stream: Box<dyn Stream> = if account.security() == "ssl" {
         let mut client = async_imap::Client::new(tls(&host, verify, tcp).await?);
         client.read_response().await.map_err(err)?; // greeting
         Box::new(client.into_inner())
     } else {
         let mut client = async_imap::Client::new(tcp);
         client.read_response().await.map_err(err)?;
-        if a.security() == "starttls" {
+        if account.security() == "starttls" {
             client.run_command_and_check_ok("STARTTLS", None).await.map_err(err)?;
             Box::new(tls(&host, verify, client.into_inner()).await?)
         } else {
@@ -81,7 +86,7 @@ pub async fn connect(a: &Account) -> Result<Imap> {
     };
     let client = async_imap::Client::new(stream);
     let mut session = client
-        .login(a.user(), a.s("password"))
+        .login(account.user(), account.text("password"))
         .await
         .map_err(|(e, _)| err(format!("login: {e}")))?;
     let caps = session
@@ -89,52 +94,48 @@ pub async fn connect(a: &Account) -> Result<Imap> {
         .await
         .map_err(err)?
         .iter()
-        .map(|c| format!("{c:?}").to_uppercase())
+        .map(|capability| format!("{capability:?}").to_uppercase())
         .collect();
     Ok(Imap {
         session,
         caps,
-        ns: None,
+        known_namespace: None,
     })
 }
 
-pub fn quote(s: &str) -> String {
-    format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
+pub fn quote(text: &str) -> String {
+    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 impl Imap {
     pub fn has(&self, cap: &str) -> bool {
-        self.caps.iter().any(|c| c.contains(cap))
+        self.caps.iter().any(|x| x.contains(cap))
     }
 
     async fn namespace(&mut self) -> (String, String) {
-        if let Some(ns) = &self.ns {
-            return ns.clone();
+        if let Some(known) = &self.known_namespace {
+            return known.clone();
         }
         let mut found = (String::new(), "/".to_string());
         if let Ok(mut names) = self.session.list(Some(""), Some("\"\"")).await {
-            if let Ok(Some(n)) = names.try_next().await {
-                found.1 = n.delimiter().unwrap_or("/").to_string();
+            if let Ok(Some(root)) = names.try_next().await {
+                found.1 = root.delimiter().unwrap_or("/").to_string();
             }
         }
         if let Ok(id) = self.session.run_command("NAMESPACE").await {
-            while let Ok(Some(resp)) = self.session.read_response().await {
-                let raw = String::from_utf8_lossy(resp.borrow_owner()).to_string();
-                if let Some(c) = regex::Regex::new(r#"^\* NAMESPACE \(\("([^"]*)" (?:"([^"]*)"|NIL)\)"#)
-                    .ok()
-                    .and_then(|r| r.captures(&raw))
-                {
-                    found = (
-                        c[1].to_string(),
-                        c.get(2).map_or(found.1.clone(), |d| d.as_str().to_string()),
-                    );
+            let pattern = regex::Regex::new(r#"^\* NAMESPACE \(\("([^"]*)" (?:"([^"]*)"|NIL)\)"#).ok();
+            while let Ok(Some(response)) = self.session.read_response().await {
+                let raw = String::from_utf8_lossy(response.borrow_owner()).to_string();
+                if let Some(groups) = pattern.as_ref().and_then(|x| x.captures(&raw)) {
+                    let delimiter = groups.get(2).map_or(found.1.clone(), |x| x.as_str().to_string());
+                    found = (groups[1].to_string(), delimiter);
                 }
-                if resp.request_id() == Some(&id) {
+                if response.request_id() == Some(&id) {
                     break;
                 }
             }
         }
-        self.ns = Some(found.clone());
+        self.known_namespace = Some(found.clone());
         found
     }
 
@@ -163,15 +164,9 @@ impl Imap {
             .map_err(err)?;
         Ok(names
             .iter()
-            .map(|n| {
-                (
-                    n.name().to_string(),
-                    n.attributes()
-                        .iter()
-                        .map(|a| format!("{a:?}"))
-                        .collect::<Vec<_>>()
-                        .join(" "),
-                )
+            .map(|folder| {
+                let attributes: Vec<String> = folder.attributes().iter().map(|x| format!("{x:?}")).collect();
+                (folder.name().to_string(), attributes.join(" "))
             })
             .collect())
     }
@@ -181,7 +176,7 @@ impl Imap {
             Ok(stream) => stream
                 .try_collect::<Vec<_>>()
                 .await
-                .map(|v| !v.is_empty())
+                .map(|found| !found.is_empty())
                 .unwrap_or(false),
             Err(_) => false,
         }
@@ -222,13 +217,17 @@ impl Imap {
 
     /// IDLE until new mail, `renew` passes, or `wake()` asks to stop waiting (checked every 30 s).
     pub async fn idle(self, renew: Duration, wake: impl Fn() -> bool) -> Result<Imap> {
-        let Imap { session, caps, ns } = self;
+        let Imap {
+            session,
+            caps,
+            known_namespace,
+        } = self;
         let mut handle = session.idle();
         handle.init().await.map_err(err)?;
         let start = std::time::Instant::now();
         while start.elapsed() < renew {
-            let (fut, _stop) = handle.wait_with_timeout(Duration::from_secs(30));
-            if let async_imap::extensions::idle::IdleResponse::NewData(_) = fut.await.map_err(err)? {
+            let (wait, _stop) = handle.wait_with_timeout(IDLE_CHECK);
+            if let async_imap::extensions::idle::IdleResponse::NewData(_) = wait.await.map_err(err)? {
                 break;
             }
             if wake() {
@@ -236,7 +235,11 @@ impl Imap {
             }
         }
         let session = handle.done().await.map_err(err)?;
-        Ok(Imap { session, caps, ns })
+        Ok(Imap {
+            session,
+            caps,
+            known_namespace,
+        })
     }
 
     pub async fn logout(mut self) {
@@ -249,10 +252,10 @@ pub fn uid_set(uids: &[u32]) -> String {
 }
 
 /// IMAP date for SINCE / BEFORE ("06-Nov-2026").
-pub fn imap_date(d: chrono::NaiveDate) -> String {
-    d.format("%d-%b-%Y").to_string()
+pub fn imap_date(date: chrono::NaiveDate) -> String {
+    date.format("%d-%b-%Y").to_string()
 }
 
-pub fn flags_of(f: &Fetch) -> Vec<String> {
-    f.flags().map(|fl| format!("{fl:?}")).collect()
+pub fn flags_of(fetch: &Fetch) -> Vec<String> {
+    fetch.flags().map(|flag| format!("{flag:?}")).collect()
 }

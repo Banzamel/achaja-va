@@ -12,22 +12,23 @@ fn err(text: &str) -> AppError {
 }
 
 pub fn hhmm(text: &str) -> Result<(u32, u32)> {
-    let t = text.trim();
-    let (h, m) = t
+    let trimmed = text.trim();
+    let (hour, minute) = trimmed
         .split_once([':', '.'])
         .ok_or_else(|| err(&format!("Godzina w formacie GG:MM (jest: '{text}').")))?;
-    let (h, m): (u32, u32) = (
-        h.parse().map_err(|_| err("Godzina w formacie GG:MM."))?,
-        m.parse().map_err(|_| err("Godzina w formacie GG:MM."))?,
+    let two_digit_minutes = minute.len() == 2;
+    let (hour, minute): (u32, u32) = (
+        hour.parse().map_err(|_| err("Godzina w formacie GG:MM."))?,
+        minute.parse().map_err(|_| err("Godzina w formacie GG:MM."))?,
     );
-    if h > 23 || m > 59 || t.split_once([':', '.']).map_or(true, |(_, mm)| mm.len() != 2) {
+    if hour > 23 || minute > 59 || !two_digit_minutes {
         return Err(err(&format!("Godzina w formacie GG:MM (jest: '{text}').")));
     }
-    Ok((h, m))
+    Ok((hour, minute))
 }
 
-fn at(day: NaiveDateTime, h: u32, m: u32) -> NaiveDateTime {
-    day.date().and_hms_opt(h, m, 0).unwrap_or(day)
+fn at(day: NaiveDateTime, hour: u32, minute: u32) -> NaiveDateTime {
+    day.date().and_hms_opt(hour, minute, 0).unwrap_or(day)
 }
 
 /// The next time of a repeated item after `after`.
@@ -36,17 +37,22 @@ pub fn next_time(repeat: &str, after: NaiveDateTime) -> Result<NaiveDateTime> {
     if kind == "weekly" {
         let (day, clock) = spec.split_once(' ').unwrap_or((spec, ""));
         let day: i64 = day.parse().map_err(|_| err("Zly dzien tygodnia."))?;
-        let (h, m) = hhmm(clock)?;
+        let (hour, minute) = hhmm(clock)?;
         let shift = (day - i64::from(after.weekday().num_days_from_monday())).rem_euclid(7);
-        let cand = at(after, h, m) + Duration::days(shift);
-        return Ok(if cand > after { cand } else { cand + Duration::days(7) });
+        let candidate = at(after, hour, minute) + Duration::days(shift);
+        return Ok(if candidate > after {
+            candidate
+        } else {
+            candidate + Duration::days(7)
+        });
     }
-    let (h, m) = hhmm(spec)?;
-    let mut cand = at(after, h, m);
-    while cand <= after || (kind == "weekdays" && cand.weekday().num_days_from_monday() > 4) {
-        cand += Duration::days(1);
+    let (hour, minute) = hhmm(spec)?;
+    let mut candidate = at(after, hour, minute);
+    let weekend = |time: NaiveDateTime| time.weekday().num_days_from_monday() > 4;
+    while candidate <= after || (kind == "weekdays" && weekend(candidate)) {
+        candidate += Duration::days(1);
     }
-    Ok(cand)
+    Ok(candidate)
 }
 
 #[derive(Debug, Default, Clone)]
@@ -91,57 +97,76 @@ fn day_index(word: &str) -> Option<u32> {
         ("ndz", 6),
         ("sun", 6),
     ];
-    let find = |k: &str| table.iter().find(|(n, _)| *n == k).map(|(_, i)| *i);
+    let find = |prefix: &str| table.iter().find(|(name, _)| *name == prefix).map(|(_, index)| *index);
     find(key).or_else(|| find(&key.chars().take(2).collect::<String>()))
 }
 
-/// (first time, repeat rule or None).
-pub fn parse_when(w: &When, now: NaiveDateTime) -> Result<(NaiveDateTime, Option<String>)> {
-    if let Some(spec) = &w.in_ {
-        let s = spec.to_lowercase();
-        let re = regex::Regex::new(r"(\d+)\s*([dhm])")?;
-        let secs: i64 = re
-            .captures_iter(&s)
-            .map(|c| {
-                c[1].parse::<i64>().unwrap_or(0)
-                    * match &c[2] {
-                        "d" => 86400,
-                        "h" => 3600,
-                        _ => 60,
-                    }
-            })
-            .sum();
-        let rest = regex::Regex::new(r"[\d\sdhm]")?.replace_all(&s, "");
-        if secs == 0 || !rest.is_empty() {
-            return Err(err("--in w formacie 30m, 2h, 1d albo 1h30m."));
-        }
-        return Ok((now + Duration::seconds(secs), None));
+/// `--in 1h30m`: from now.
+fn in_time(spec: &str, now: NaiveDateTime) -> Result<NaiveDateTime> {
+    let spec = spec.to_lowercase();
+    let part = regex::Regex::new(r"(\d+)\s*([dhm])")?;
+    let secs: i64 = part
+        .captures_iter(&spec)
+        .map(|caps| {
+            let unit = match &caps[2] {
+                "d" => 86_400,
+                "h" => 3600,
+                _ => 60,
+            };
+            caps[1].parse::<i64>().unwrap_or(0) * unit
+        })
+        .sum();
+    let rest = regex::Regex::new(r"[\d\sdhm]")?.replace_all(&spec, "");
+    if secs == 0 || !rest.is_empty() {
+        return Err(err("--in w formacie 30m, 2h, 1d albo 1h30m."));
     }
-    if let Some(spec) = &w.at {
-        let t = spec.trim();
-        if regex::Regex::new(r"^\d{1,2}[:.]\d{2}$")?.is_match(t) {
-            let (h, m) = hhmm(t)?;
-            let cand = at(now, h, m);
-            return Ok((if cand > now { cand } else { cand + Duration::days(1) }, None));
-        }
-        let parsed = NaiveDateTime::parse_from_str(&t.replace('T', " "), "%Y-%m-%d %H:%M")
-            .map_err(|_| err("--at w formacie GG:MM albo 'RRRR-MM-DD GG:MM'."))?;
-        return Ok((parsed, None));
+    Ok(now + Duration::seconds(secs))
+}
+
+/// `--at 15:30` (today or tomorrow) or `--at "2026-11-20 09:00"`.
+fn at_time(spec: &str, now: NaiveDateTime) -> Result<NaiveDateTime> {
+    let spec = spec.trim();
+    if regex::Regex::new(r"^\d{1,2}[:.]\d{2}$")?.is_match(spec) {
+        let (hour, minute) = hhmm(spec)?;
+        let candidate = at(now, hour, minute);
+        return Ok(if candidate > now {
+            candidate
+        } else {
+            candidate + Duration::days(1)
+        });
     }
-    let repeat = if let Some(c) = &w.daily {
-        let (h, m) = hhmm(c)?;
-        format!("daily {h:02}:{m:02}")
-    } else if let Some(c) = &w.weekdays {
-        let (h, m) = hhmm(c)?;
-        format!("weekdays {h:02}:{m:02}")
-    } else if let Some(spec) = &w.weekly {
-        let (day, clock) = spec.trim().split_once(' ').unwrap_or((spec.trim(), ""));
-        let d = day_index(day).ok_or_else(|| err("--weekly 'pon 09:00' (pon wt sr czw pt sob nd)."))?;
-        let (h, m) = hhmm(clock)?;
-        format!("weekly {d} {h:02}:{m:02}")
-    } else {
+    NaiveDateTime::parse_from_str(&spec.replace('T', " "), "%Y-%m-%d %H:%M")
+        .map_err(|_| err("--at w formacie GG:MM albo 'RRRR-MM-DD GG:MM'."))
+}
+
+/// The repeat rule of --daily, --weekdays or --weekly.
+fn repeat_rule(when: &When) -> Result<String> {
+    if let Some(clock) = &when.daily {
+        let (hour, minute) = hhmm(clock)?;
+        return Ok(format!("daily {hour:02}:{minute:02}"));
+    }
+    if let Some(clock) = &when.weekdays {
+        let (hour, minute) = hhmm(clock)?;
+        return Ok(format!("weekdays {hour:02}:{minute:02}"));
+    }
+    let Some(spec) = &when.weekly else {
         return Err(err("Podaj kiedy: --in, --at, --daily, --weekdays albo --weekly."));
     };
+    let (day, clock) = spec.trim().split_once(' ').unwrap_or((spec.trim(), ""));
+    let day = day_index(day).ok_or_else(|| err("--weekly 'pon 09:00' (pon wt sr czw pt sob nd)."))?;
+    let (hour, minute) = hhmm(clock)?;
+    Ok(format!("weekly {day} {hour:02}:{minute:02}"))
+}
+
+/// (first time, repeat rule or None).
+pub fn parse_when(when: &When, now: NaiveDateTime) -> Result<(NaiveDateTime, Option<String>)> {
+    if let Some(spec) = &when.in_ {
+        return Ok((in_time(spec, now)?, None));
+    }
+    if let Some(spec) = &when.at {
+        return Ok((at_time(spec, now)?, None));
+    }
+    let repeat = repeat_rule(when)?;
     Ok((next_time(&repeat, now)?, Some(repeat)))
 }
 
@@ -153,7 +178,7 @@ pub fn describe_repeat(repeat: Option<&str>) -> String {
     match kind {
         "weekly" => {
             let (day, clock) = spec.split_once(' ').unwrap_or((spec, ""));
-            let name = day.parse::<usize>().ok().and_then(|d| DAY_NAMES.get(d)).unwrap_or(&"?");
+            let name = day.parse::<usize>().ok().and_then(|x| DAY_NAMES.get(x)).unwrap_or(&"?");
             format!("co tydzien ({name} {clock})")
         }
         "daily" => format!("codziennie o {spec}"),
@@ -161,11 +186,11 @@ pub fn describe_repeat(repeat: Option<&str>) -> String {
     }
 }
 
-pub fn to_ts(t: NaiveDateTime) -> f64 {
+pub fn to_ts(time: NaiveDateTime) -> f64 {
     Local
-        .from_local_datetime(&t)
+        .from_local_datetime(&time)
         .earliest()
-        .map(|d| d.timestamp() as f64)
+        .map(|local| local.timestamp() as f64)
         .unwrap_or(0.0)
 }
 
@@ -173,7 +198,7 @@ pub fn from_ts(ts: f64) -> NaiveDateTime {
     Local
         .timestamp_opt(ts as i64, 0)
         .earliest()
-        .map(|d| d.naive_local())
+        .map(|local| local.naive_local())
         .unwrap_or_default()
 }
 
@@ -181,47 +206,47 @@ pub fn from_ts(ts: f64) -> NaiveDateTime {
 mod tests {
     use super::*;
 
-    fn t(s: &str) -> NaiveDateTime {
-        NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M").unwrap()
+    fn time(text: &str) -> NaiveDateTime {
+        NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M").unwrap()
     }
 
     #[test]
     fn repeats() {
         // 2026-11-06 is a Friday
         assert_eq!(
-            next_time("daily 08:00", t("2026-11-06 09:00")).unwrap(),
-            t("2026-11-07 08:00")
+            next_time("daily 08:00", time("2026-11-06 09:00")).unwrap(),
+            time("2026-11-07 08:00")
         );
         assert_eq!(
-            next_time("weekdays 08:00", t("2026-11-06 09:00")).unwrap(),
-            t("2026-11-09 08:00")
+            next_time("weekdays 08:00", time("2026-11-06 09:00")).unwrap(),
+            time("2026-11-09 08:00")
         );
         assert_eq!(
-            next_time("weekly 4 16:00", t("2026-11-06 15:00")).unwrap(),
-            t("2026-11-06 16:00")
+            next_time("weekly 4 16:00", time("2026-11-06 15:00")).unwrap(),
+            time("2026-11-06 16:00")
         );
         assert_eq!(
-            next_time("weekly 4 16:00", t("2026-11-06 17:00")).unwrap(),
-            t("2026-11-13 16:00")
+            next_time("weekly 4 16:00", time("2026-11-06 17:00")).unwrap(),
+            time("2026-11-13 16:00")
         );
     }
 
     #[test]
     fn parses_when() {
-        let now = t("2026-11-06 15:00");
-        let w = |f: fn(&mut When)| {
-            let mut x = When::default();
-            f(&mut x);
-            parse_when(&x, now).unwrap()
+        let now = time("2026-11-06 15:00");
+        let parse = |fill: fn(&mut When)| {
+            let mut when = When::default();
+            fill(&mut when);
+            parse_when(&when, now).unwrap()
         };
-        assert_eq!(w(|x| x.in_ = Some("1h30m".into())).0, t("2026-11-06 16:30"));
-        assert_eq!(w(|x| x.at = Some("14:00".into())).0, t("2026-11-07 14:00"));
+        assert_eq!(parse(|x| x.in_ = Some("1h30m".into())).0, time("2026-11-06 16:30"));
+        assert_eq!(parse(|x| x.at = Some("14:00".into())).0, time("2026-11-07 14:00"));
         assert_eq!(
-            w(|x| x.weekly = Some("pt 16:00".into())).1.as_deref(),
+            parse(|x| x.weekly = Some("pt 16:00".into())).1.as_deref(),
             Some("weekly 4 16:00")
         );
         assert_eq!(
-            w(|x| x.weekly = Some("środa 9:30".into())).1.as_deref(),
+            parse(|x| x.weekly = Some("środa 9:30".into())).1.as_deref(),
             Some("weekly 2 09:30")
         );
         assert!(parse_when(

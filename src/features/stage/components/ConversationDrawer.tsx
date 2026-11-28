@@ -16,11 +16,11 @@ export function ConversationDrawer({ open, messages, onSend, onClose }: Props) {
   const t = useT();
   useEffect(() => {
     if (!open) return;
-    const key = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   return (
     <aside className={`drawer glass ${open ? 'open' : ''}`} aria-hidden={!open} aria-label={t('tab.chat')}>

@@ -32,32 +32,31 @@ pub fn guarded(entity: &Value) -> bool {
     let id = eid(entity);
     let attrs = &entity["attributes"];
     let domain = id.split('.').next().unwrap_or("");
-    if GUARDED.contains(&domain)
-        || attrs["device_class"]
-            .as_str()
-            .is_some_and(|c| GUARDED_CLASSES.contains(&c))
-    {
+    let guarded_class = attrs["device_class"]
+        .as_str()
+        .is_some_and(|class| GUARDED_CLASSES.contains(&class));
+    if GUARDED.contains(&domain) || guarded_class {
         return true;
     }
     let text = fold(&format!("{id} {}", attrs["friendly_name"].as_str().unwrap_or("")));
-    GUARDED_WORDS.iter().any(|w| text.contains(w))
+    GUARDED_WORDS.iter().any(|word| text.contains(word))
 }
 
 /// entity_id/area_id/... may be a string (also "a, b"), a list or missing.
 pub fn as_list(value: &Value) -> Vec<String> {
     let items: Vec<String> = match value {
         Value::Null => return Vec::new(),
-        Value::Array(a) => a
+        Value::Array(list) => list
             .iter()
-            .map(|v| v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()))
+            .map(|x| x.as_str().map(str::to_string).unwrap_or_else(|| x.to_string()))
             .collect(),
-        Value::String(s) => vec![s.clone()],
+        Value::String(text) => vec![text.clone()],
         other => vec![other.to_string()],
     };
     items
         .iter()
-        .flat_map(|v| v.split(',').map(|p| p.trim().to_string()))
-        .filter(|p| !p.is_empty())
+        .flat_map(|item| item.split(',').map(|x| x.trim().to_string()))
+        .filter(|x| !x.is_empty())
         .collect()
 }
 
@@ -66,37 +65,39 @@ pub fn call_targets(data: &Value) -> Vec<(String, Vec<String>)> {
     let mut keys = vec!["entity_id"];
     keys.extend_from_slice(TARGET_KEYS);
     keys.iter()
-        .map(|k| {
-            let mut vals = as_list(&data[*k]);
-            vals.extend(as_list(&data["target"][*k]));
-            (k.to_string(), vals)
+        .map(|key| {
+            let mut values = as_list(&data[*key]);
+            values.extend(as_list(&data["target"][*key]));
+            (key.to_string(), values)
         })
         .collect()
 }
 
-fn quote(s: &str) -> String {
-    serde_json::to_string(s).unwrap_or_else(|_| "''".into())
+fn quote(text: &str) -> String {
+    serde_json::to_string(text).unwrap_or_else(|_| "''".into())
+}
+
+/// The template expression of the entities one target reaches (`id` comes quoted).
+fn reach(key: &str, id: &str) -> Option<String> {
+    match key {
+        "area_id" => Some(format!("area_entities({id}) + (area_devices({id}) | map('device_entities') | sum(start=[]))")),
+        "device_id" => Some(format!("device_entities({id})")),
+        "floor_id" => Some(format!(
+            "(floor_areas({id}) | map('area_entities') | sum(start=[])) + (floor_areas({id}) | map('area_devices') | sum(start=[]) | map('device_entities') | sum(start=[]))"
+        )),
+        "label_id" => Some(format!(
+            "label_entities({id}) + (label_devices({id}) | map('device_entities') | sum(start=[])) + (label_areas({id}) | map('area_entities') | sum(start=[]))"
+        )),
+        _ => None,
+    }
 }
 
 /// The entities a call with area/device/floor/label targets reaches; None when unknown.
 async fn expand(ha: &Ha, targets: &[(String, Vec<String>)]) -> Option<Vec<String>> {
-    let mut pieces = Vec::new();
-    for (key, values) in targets {
-        for v in values {
-            let q = quote(v);
-            match key.as_str() {
-                "area_id" => pieces.push(format!("area_entities({q}) + (area_devices({q}) | map('device_entities') | sum(start=[]))")),
-                "device_id" => pieces.push(format!("device_entities({q})")),
-                "floor_id" => pieces.push(format!(
-                    "(floor_areas({q}) | map('area_entities') | sum(start=[])) + (floor_areas({q}) | map('area_devices') | sum(start=[]) | map('device_entities') | sum(start=[]))"
-                )),
-                "label_id" => pieces.push(format!(
-                    "label_entities({q}) + (label_devices({q}) | map('device_entities') | sum(start=[])) + (label_areas({q}) | map('area_entities') | sum(start=[]))"
-                )),
-                _ => {}
-            }
-        }
-    }
+    let pieces: Vec<String> = targets
+        .iter()
+        .flat_map(|(key, values)| values.iter().filter_map(move |value| reach(key, &quote(value))))
+        .collect();
     if pieces.is_empty() {
         return Some(Vec::new());
     }
@@ -113,10 +114,10 @@ pub async fn unconfirmed_risk(ha: &mut Ha, domain: &str, service: &str, data: &V
     let targets = call_targets(data);
     let mut ids: Vec<String> = targets
         .iter()
-        .find(|(k, _)| k == "entity_id")
-        .map(|(_, v)| v.clone())
+        .find(|(key, _)| key == "entity_id")
+        .map(|(_, values)| values.clone())
         .unwrap_or_default();
-    if ids.iter().any(|i| i.eq_ignore_ascii_case("all")) {
+    if ids.iter().any(|x| x.eq_ignore_ascii_case("all")) {
         return Some("entity_id 'all' (obejmuje wszystkie urzadzenia, takze bramy i zamki)".into());
     }
     if domain == "script" && !SCRIPT_SERVICES.contains(&service) {
@@ -124,7 +125,7 @@ pub async fn unconfirmed_risk(ha: &mut Ha, domain: &str, service: &str, data: &V
     }
     let wide: Vec<(String, Vec<String>)> = targets
         .into_iter()
-        .filter(|(k, v)| k != "entity_id" && !v.is_empty())
+        .filter(|(key, values)| key != "entity_id" && !values.is_empty())
         .collect();
     if !wide.is_empty() {
         match expand(ha, &wide).await {
@@ -142,7 +143,7 @@ pub async fn unconfirmed_risk(ha: &mut Ha, domain: &str, service: &str, data: &V
     for id in ids {
         let entity = states
             .iter()
-            .find(|s| eid(s) == id)
+            .find(|state| eid(state) == id)
             .cloned()
             .unwrap_or_else(|| serde_json::json!({ "entity_id": id }));
         if guarded(&entity) {
@@ -173,8 +174,8 @@ mod tests {
 
     #[test]
     fn collects_targets_from_both_places() {
-        let t = call_targets(&json!({"entity_id": "light.a, light.b", "target": {"area_id": ["salon"]}}));
-        assert_eq!(t[0].1, ["light.a", "light.b"]);
-        assert_eq!(t[1], ("area_id".to_string(), vec!["salon".to_string()]));
+        let targets = call_targets(&json!({"entity_id": "light.a, light.b", "target": {"area_id": ["salon"]}}));
+        assert_eq!(targets[0].1, ["light.a", "light.b"]);
+        assert_eq!(targets[1], ("area_id".to_string(), vec!["salon".to_string()]));
     }
 }

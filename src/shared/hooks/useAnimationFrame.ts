@@ -7,8 +7,8 @@ export function useAnimationFrame(draw: (now: number) => void) {
   saved.current = draw;
   useEffect(() => {
     let id = 0;
-    const loop = (t: number) => {
-      saved.current(t / 1000);
+    const loop = (ms: number) => {
+      saved.current(ms / 1000);
       id = window.requestAnimationFrame(loop);
     };
     id = window.requestAnimationFrame(loop);
