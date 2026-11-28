@@ -18,6 +18,7 @@ pub mod gmail;
 pub mod homeassistant;
 pub mod hooks;
 pub mod json;
+pub mod knowledge;
 pub mod listener;
 pub mod logfile;
 pub mod mail;

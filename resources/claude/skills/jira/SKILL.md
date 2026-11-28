@@ -13,6 +13,7 @@ Działa **tylko** z połączonym konektorem Atlassian na koncie Claude (claude.a
 - `cloudId`: wywołaj `getAccessibleAtlassianResources` raz na rozmowę i używaj go dalej (przy kilku witrynach zapytaj, o którą chodzi).
 
 ## 1. Czytanie
+- **Najpierw** `.\achaja.cmd news today` — poranny przegląd i nowości od niego. Odpowiadaj z tego, a z Jiry dociągaj tylko zmiany od podanej godziny (JQL `updated >= "…"`), zamiast pobierać wszystko od nowa.
 - „Moje zadania” → JQL `assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC, duedate ASC`.
 - „Co się zmieniło” → `(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser()) AND updated >= -1d ORDER BY updated DESC`.
 - „Na dziś / pilne” → dodaj `AND (duedate <= endOfDay() OR priority in (Highest, High))`.

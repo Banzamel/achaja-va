@@ -338,6 +338,8 @@
   "int.slack_dm": "wiadomości prywatne",
   "int.slack_mentions": "wzmianki @mnie",
   "int.slack_channels": "Ważne kanały (po przecinku; można też ustalić głosowo z Achają)",
+  "int.work_hours": "Sprawdzaj w godzinach (puste = zawsze)",
+  "int.work_days_only": "tylko od poniedziałku do piątku",
   "int.news_voice": "Mów o nowościach na tym komputerze",
   "int.voice_hours": "Mów w godzinach",
   "int.news_phone": "Wysyłaj też na telefon (Home Assistant)",

@@ -11,6 +11,25 @@ pub struct Scope {
     pub denied: Vec<String>,
 }
 
+/// One connector of a scope and, optionally, the only reading tools it may use.
+pub type Part<'a> = (&'a str, Option<&'a [&'a str]>);
+
+/// The scope of several connectors at once (one run that reads Jira and Slack together).
+pub fn scope_of(inv: &Inventory, parts: &[Part]) -> Scope {
+    let keys: Vec<&str> = parts.iter().map(|(k, _)| *k).collect();
+    let mut allowed = Vec::new();
+    let mut denied = Vec::new();
+    for (key, only) in parts {
+        let one = scope(inv, key, *only);
+        allowed.extend(one.allowed);
+        // the other connectors of this run are not "other servers"
+        denied.extend(one.denied.into_iter().filter(|d| !inv.servers.iter().any(|s| keys.contains(&s.known.as_deref().unwrap_or("")) && *d == s.prefix.trim_end_matches('_'))));
+    }
+    denied.sort();
+    denied.dedup();
+    Scope { allowed, denied }
+}
+
 /// The scope for connector `key`; `only` narrows its reading tools further (Gmail needs two).
 pub fn scope(inv: &Inventory, key: &str, only: Option<&[&str]>) -> Scope {
     let wanted = |t: &str| reads_only(t) && only.is_none_or(|o| o.contains(&t));
@@ -69,6 +88,16 @@ mod tests {
         assert_eq!(s.allowed, vec!["mcp__claude_ai_Slack__slack_read_channel"]);
         assert!(s.denied.contains(&"mcp__claude_ai_Slack__slack_send_message".to_string()));
         assert!(s.denied.contains(&"mcp__claude_ai_Gmail".to_string()));
+    }
+
+    #[test]
+    fn two_connectors_in_one_run() {
+        let inv = Inventory { at: 1.0, servers: vec![server("claude.ai Slack", &["slack_read_channel", "slack_send_message"]), server("claude.ai Atlassian MCP", &["getJiraIssue", "createJiraIssue"]), server("claude.ai Gmail", &["search_threads"])] };
+        let s = scope_of(&inv, &[("slack", None), ("atlassian", Some(&["getJiraIssue"]))]);
+        assert_eq!(s.allowed, vec!["mcp__claude_ai_Slack__slack_read_channel", "mcp__claude_ai_Atlassian_MCP__getJiraIssue"]);
+        assert!(s.denied.contains(&"mcp__claude_ai_Gmail".to_string()));
+        assert!(!s.denied.contains(&"mcp__claude_ai_Slack".to_string()));
+        assert!(s.denied.contains(&"mcp__claude_ai_Atlassian_MCP__createJiraIssue".to_string()));
     }
 
     #[test]

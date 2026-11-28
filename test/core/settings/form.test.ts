@@ -9,7 +9,7 @@ const form = (): SettingsForm => ({
   project_roots: ['C:\\projekty'],
   ha: { enabled: false, url: '', token: '', has_token: false, phone: { enabled: false, notify_service: '', push: true, voice: true, silent_override: true, voice_hours: '', gmail: true, imap: true, calendar: false, calendar_minutes: 15 } },
   mail: { enabled: true, important_hint: '', quiet_hours: '', delete_after_days: 7, important_senders: '', ignored_senders: '', digest_at: '', announce: [], accounts: [{ ...newAccount(), name: 'firma', user: 'a@b.pl', host: 'h' }] },
-  news: { enabled: false, jira: true, jira_minutes: 15, slack: true, slack_minutes: 5, slack_dm: true, slack_mentions: true, slack_channels: '', voice: false, phone: false, voice_hours: '08:00-20:00', morning: false, morning_at: '08:00' },
+  news: { enabled: false, jira: true, jira_minutes: 15, slack: true, slack_minutes: 5, slack_dm: true, slack_mentions: true, slack_channels: '', voice: false, phone: false, voice_hours: '08:00-20:00', work_hours: '07:00-19:00', work_days_only: true, morning: false, morning_at: '08:00' },
   autostart: false,
   editing: false,
 });

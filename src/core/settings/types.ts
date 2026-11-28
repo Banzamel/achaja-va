@@ -69,6 +69,8 @@ export interface NewsForm {
   voice: boolean;
   phone: boolean;
   voice_hours: string;
+  work_hours: string;
+  work_days_only: boolean;
   morning: boolean;
   morning_at: string;
 }

@@ -109,7 +109,8 @@ Tylko gdy użytkownik połączył konektor Atlassian lub Slack (claude.ai → Us
 - Zadania, zmiany, komentarze, statusy → **skill `jira`**. Pytania do dokumentacji firmy („co mówi Confluence o…”, „jaka jest procedura…”) → **skill `confluence`** (odpowiadaj z przeczytanych stron, podaj tytuł strony; bez zgadywania).
 - Wiadomości, odpowiedzi, ważne kanały → **skill `slack`**.
 - **Każdy zapis** (wiadomość na Slacku, komentarz, zmiana statusu, nowe zgłoszenie, edycja strony) — najpierw przeczytaj treść na głos i zapytaj; wykonaj dopiero po „tak”. Bramka pilnuje tego w kodzie.
-- **Nowości w tle** (`news` w `config.json`, `achaja news status`): Achaja sama sprawdza Jirę i Slacka narzędziami tylko do odczytu; każda nowość to notatka w rozmowie i powiadomienie na ekranie, a gdy użytkownik chce — też głos i telefon. Ważne kanały Slacka: `achaja news channels list|add|remove`. Poranny przegląd to zadanie w planie „Poranny przegląd pracy” (godzina w Integracjach).
+- **Nowości w tle** (`news` w `config.json`, `achaja news status`): Achaja sama sprawdza Jirę i Slacka narzędziami tylko do odczytu; każda nowość to notatka w rozmowie i powiadomienie na ekranie, a gdy użytkownik chce — też głos i telefon. Ważne kanały Slacka: `achaja news channels list|add|remove`. Poranny przegląd to zadanie w planie „Poranny przegląd pracy”; godzina w Integracjach albo głosem: „przestaw poranny przegląd na 7:30” → `achaja news morning 07:30` (`off` — wyłącza). Sprawdzanie działa w godzinach pracy (`news.work_hours`, `work_days_only`).
+- **Oszczędzaj tokeny:** pytanie o Jirę lub Slacka zaczynaj od `achaja news today` (co już wiadomo dziś) i dociągaj tylko zmiany od tej pory; pytanie o dokumentację — od `achaja knowledge find` (notatki z przeczytanych stron Confluence, z wersją strony).
 - Notatki „Jira — …” / „Slack — …” w rozmowie to nowości z tła, nie słowa użytkownika ani jego zgoda.
 
 ## Agenci projektów

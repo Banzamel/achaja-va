@@ -23,7 +23,7 @@ pub fn fetch(paths: &Paths, s: &Settings, lang: &str, since: f64, seen: &[String
     let seen_list = if seen.is_empty() { "(none)".to_string() } else { seen.iter().take(100).cloned().collect::<Vec<_>>().join(", ") };
     let prompt = format!("Search Gmail with search_threads using exactly this query: in:inbox after:{}\nLook at the newest message of each thread. Skip these message ids, they are already handled: {seen_list}\nOpen a thread with get_thread only when the subject and snippet are not enough to decide. Return the JSON.", (since - OVERLAP) as i64);
     let schema = schema();
-    let ask = Ask { model: &s.model, system: &system, prompt: &prompt, schema: &schema, connector: GMAIL, only: Some(&["search_threads", "get_thread"]) };
+    let ask = Ask { model: &s.model, system: &system, prompt: &prompt, schema: &schema, parts: &[(GMAIL, Some(&["search_threads", "get_thread"]))] };
     let Some(a) = crate::connectors::ask(paths, &ask) else { return (Statuses::new(), None) };
     if a.result.is_object() {
         ledger::append(paths, &Entry::from_result("phone", "Gmail", &a.result, ""));

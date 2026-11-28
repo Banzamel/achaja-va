@@ -9,7 +9,7 @@ use std::process::Stdio;
 use serde_json::{json, Value};
 
 use super::inventory::{self, Inventory};
-use super::scope::scope;
+use super::scope::{scope_of, Part};
 use crate::json::now;
 use crate::paths::Paths;
 use crate::process::{claude_command, find_claude, kill_tree};
@@ -54,14 +54,13 @@ pub struct Ask<'a> {
     pub system: &'a str,
     pub prompt: &'a str,
     pub schema: &'a Value,
-    pub connector: &'a str,
-    /// Only these reading tools of the connector (None = all of them).
-    pub only: Option<&'a [&'a str]>,
+    /// The connectors whose reading tools the run gets, each optionally narrowed to some.
+    pub parts: &'a [Part<'a>],
 }
 
 /// Runs the model over the connector and returns its JSON answer.
 pub fn ask(paths: &Paths, a: &Ask) -> Option<Answer> {
-    let sc = scope(&inventory::load(paths), a.connector, a.only);
+    let sc = scope_of(&inventory::load(paths), a.parts);
     let mut cmd = command(a.model, a.system, &sc.allowed, &sc.denied)?;
     cmd.args(["--json-schema", &a.schema.to_string()]);
     let out = cmd

@@ -43,6 +43,8 @@ export function WorkNews({ data }: { data: Integrations }) {
         </div>
       ) : null}
       <div className="page-grid">
+        <Field label={t('int.work_hours')} value={n.work_hours} placeholder="07:00-19:00" onChange={(work_hours) => set({ work_hours })} />
+        <Check label={t('int.work_days_only')} checked={n.work_days_only} onChange={(work_days_only) => set({ work_days_only })} />
         <Check label={t('int.news_voice')} checked={n.voice} onChange={(voice) => set({ voice })} />
         <Field label={t('int.voice_hours')} value={n.voice_hours} onChange={(voice_hours) => set({ voice_hours })} />
         <Check label={phoneReady ? t('int.news_phone') : t('int.news_phone_need')} checked={n.phone && phoneReady} disabled={!phoneReady} onChange={(phone) => set({ phone })} />

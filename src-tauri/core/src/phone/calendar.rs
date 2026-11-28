@@ -25,7 +25,7 @@ pub fn fetch(paths: &Paths, s: &Settings, now: DateTime<Local>) -> (Statuses, Op
     let (from, to) = (now.to_rfc3339(), (now + chrono::Duration::hours(AHEAD_HOURS)).to_rfc3339());
     let prompt = format!("List the events of all my calendars (list_calendars, then list_events for each) that start between {from} and {to}. Skip all-day events and events I declined. For each: id, title (short, as written), start as RFC 3339 with the UTC offset, location (a place name, or an empty string). Return the JSON.");
     let schema = schema();
-    let ask = Ask { model: &s.model, system: SYSTEM, prompt: &prompt, schema: &schema, connector: CALENDAR, only: Some(&["list_calendars", "list_events", "get_event"]) };
+    let ask = Ask { model: &s.model, system: SYSTEM, prompt: &prompt, schema: &schema, parts: &[(CALENDAR, Some(&["list_calendars", "list_events", "get_event"]))] };
     let Some(a) = crate::connectors::ask(paths, &ask) else { return (Statuses::new(), None) };
     if a.result.is_object() {
         ledger::append(paths, &Entry::from_result("phone", "Kalendarz", &a.result, ""));

@@ -6,13 +6,16 @@
 //! `slack`, `jira`), always behind the gate. A separate process (`Achaja.exe news run`).
 
 mod alert;
+mod both;
 mod check;
 mod deliver;
 mod jira;
 pub mod morning;
 pub mod overview;
+mod rounds;
 mod slack;
 mod toast;
+mod today;
 
 use clap::Subcommand;
 
@@ -30,6 +33,10 @@ pub enum NewsCmd {
     Once,
     /// Petla w tle (uruchamia ja Achaja)
     Run,
+    /// Co juz wiadomo dzis: poranny przeglad i nowosci od niego (zanim zapytasz Jire lub Slacka)
+    Today,
+    /// Godzina porannego przegladu: HH:MM albo off
+    Morning { at: String },
     /// Wazne kanaly Slacka: list | add <kanal> | remove <kanal>
     Channels {
         action: String,
@@ -50,6 +57,8 @@ pub struct Settings {
     pub voice: bool,
     pub phone: bool,
     pub voice_hours: String,
+    pub work_hours: String,
+    pub work_days_only: bool,
     pub model: String,
 }
 
@@ -67,6 +76,8 @@ pub fn settings(cfg: &Config) -> Settings {
         voice: f.voice,
         phone: f.phone,
         voice_hours: f.voice_hours,
+        work_hours: f.work_hours,
+        work_days_only: f.work_days_only,
         model: cfg.str_or("news.model", "haiku"),
     }
 }
@@ -99,6 +110,8 @@ pub fn cli(paths: &Paths, cmd: NewsCmd) -> Result<i32> {
         }
         NewsCmd::Run => return Ok(run_loop(paths)),
         NewsCmd::Channels { action, name } => channels_cmd(paths, &action, name)?,
+        NewsCmd::Today => today::print(paths),
+        NewsCmd::Morning { at } => morning::set(paths, &at)?,
     }
     Ok(0)
 }

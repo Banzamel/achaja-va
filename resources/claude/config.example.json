@@ -117,6 +117,10 @@
     "url": "http://homeassistant.local:8123"
   },
 
+  "knowledge": {
+    "_comment": "Notatki z przeczytanych stron Confluence w folderze knowledge (achaja knowledge). Starsze niż tyle dni są sprawdzane ponownie. / Notes of read Confluence pages; older ones are checked again.",
+    "max_age_days": 30
+  },
   "news": {
     "_comment": "Opcjonalne: nowości z pracy przez konektory z konta Claude (Atlassian, Slack), tylko do odczytu. Każda nowość to notatka w rozmowie i powiadomienie na ekranie; głos i telefon na życzenie. / Optional: work news through the Claude connectors (Atlassian, Slack), read-only; a chat note and a desktop notification each, voice and phone on request.",
     "enabled": false,
@@ -130,6 +134,9 @@
     "voice": false,
     "phone": false,
     "voice_hours": "08:00-20:00",
+    "work_hours": "07:00-19:00",
+    "work_days_only": true,
+    "_work_hours": "Sprawdzanie w tle tylko w tych godzinach (puste = zawsze). / Background checks only in these hours (empty = always).",
     "morning": false,
     "morning_at": "08:00",
     "model": "haiku"

@@ -1,0 +1,67 @@
+//! Jira and Slack in ONE read-only run when both are due: one Claude start, one system prompt,
+//! one MCP handshake instead of two - about half the cost of the background checks. Each part
+//! keeps its own rules and its own list in the answer.
+
+use serde_json::{json, Value};
+
+use super::{jira, slack, Settings};
+use crate::connectors::known::{ATLASSIAN, SLACK};
+use crate::connectors::{Ask, Statuses};
+use crate::paths::Paths;
+use crate::tokens::ledger::{self, Entry};
+
+pub struct Both {
+    pub statuses: Statuses,
+    pub cloud_id: String,
+    /// None when that part could not be checked.
+    pub jira: Option<Vec<Value>>,
+    pub slack: Option<Vec<Value>>,
+}
+
+fn schema() -> Value {
+    json!({"type": "object", "properties": {
+        "cloud_id": {"type": "string"},
+        "jira": {"type": "array", "items": jira::item_schema()},
+        "slack": {"type": "array", "items": slack::item_schema()}},
+        "required": ["cloud_id", "jira", "slack"]})
+}
+
+pub fn system(lang: &str) -> String {
+    format!(
+        "You do two checks for one person and answer both in one JSON: \"jira\" and \"slack\".\n\n## Jira\n{}\n\n## Slack\n{}",
+        jira::system(lang).replace("Your final output is the requested JSON.", ""),
+        slack::system(lang).replace("Your final output is the requested JSON.", "")
+    )
+}
+
+pub fn prompt(s: &Settings, jira_since: f64, cloud_id: &str, slack_since: f64, seen: &[String]) -> String {
+    format!("JIRA: {}\n\nSLACK: {}\n\nReturn the JSON with both lists (an empty list when there is nothing).", jira::task(jira_since, cloud_id), slack::task(s, slack_since, seen))
+}
+
+pub fn fetch(paths: &Paths, s: &Settings, lang: &str, jira_since: f64, cloud_id: &str, slack_since: f64, seen: &[String]) -> Option<Both> {
+    let system = system(lang);
+    let prompt = prompt(s, jira_since, cloud_id, slack_since, seen);
+    let schema = schema();
+    let ask = Ask { model: &s.model, system: &system, prompt: &prompt, schema: &schema, parts: &[(ATLASSIAN, Some(jira::ONLY)), (SLACK, None)] };
+    let a = crate::connectors::ask(paths, &ask)?;
+    if a.result.is_object() {
+        ledger::append(paths, &Entry::from_result("news", "Jira + Slack", &a.result, ""));
+    }
+    let out = a.output.unwrap_or(Value::Null);
+    let list = |k: &str| out[k].as_array().cloned();
+    Some(Both { statuses: a.inventory.statuses(), cloud_id: out["cloud_id"].as_str().unwrap_or(cloud_id).to_string(), jira: list("jira"), slack: list("slack") })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_prompt_with_both_tasks() {
+        let s = super::super::settings(&crate::config::Config::new(json!({})));
+        let p = prompt(&s, 0.0, "c-1", 0.0, &[]);
+        assert!(p.contains("JIRA: Use cloudId c-1.") && p.contains("SLACK: Find, newest first"));
+        assert!(system("pl").contains("## Jira") && system("pl").contains("## Slack"));
+        assert_eq!(schema()["required"].as_array().map(Vec::len), Some(3));
+    }
+}

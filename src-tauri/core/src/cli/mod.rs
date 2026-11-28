@@ -9,7 +9,7 @@ use clap::{Parser, Subcommand};
 use crate::paths::paths;
 
 pub const COMMANDS: &[&str] = &[
-    "plan", "jobs", "mail", "gmail", "phone", "news", "ha", "agent", "claude", "backup", "update", "output", "speak", "hook", "devices", "audio", "help", "--help", "-h",
+    "plan", "jobs", "mail", "gmail", "phone", "news", "knowledge", "ha", "agent", "claude", "backup", "update", "output", "speak", "hook", "devices", "audio", "help", "--help", "-h",
 ];
 
 #[derive(Debug, Parser)]
@@ -45,6 +45,11 @@ enum Cmd {
     Phone {
         #[command(subcommand)]
         cmd: crate::phone::PhoneCmd,
+    },
+    /// Notatki z bazy wiedzy (Confluence), zeby nie szukac dwa razy
+    Knowledge {
+        #[command(subcommand)]
+        cmd: crate::knowledge::KnowledgeCmd,
     },
     /// Nowosci z pracy: Jira i Slack
     News {
@@ -123,6 +128,7 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Cmd::Gmail { cmd } => crate::gmail::run(p, cmd),
         Cmd::Phone { cmd } => crate::phone::cli(p, cmd),
         Cmd::News { cmd } => crate::news::cli(p, cmd),
+        Cmd::Knowledge { cmd } => crate::knowledge::cli(p, cmd),
         Cmd::Ha { dry_run, confirmed, cmd } => crate::homeassistant::run(p, cmd, dry_run, confirmed),
         Cmd::Agent { cmd } => crate::agents::cli(p, cmd),
         Cmd::Claude { cmd } => crate::claude::cli::run(p, cmd),

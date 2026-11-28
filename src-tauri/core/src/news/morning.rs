@@ -23,8 +23,30 @@ fn file(paths: &Paths) -> std::path::PathBuf {
     paths.state().join("news").join("morning.json")
 }
 
-fn ours(paths: &Paths) -> Vec<plan::store::Item> {
+pub fn ours(paths: &Paths) -> Vec<plan::store::Item> {
     plan::store::items(paths).into_iter().filter(|i| i.kind == "job" && i.name.as_deref() == Some(NAME)).collect()
+}
+
+/// `achaja news morning 07:30 | off`: the hour in config.json, and the job follows it.
+pub fn set(paths: &Paths, at: &str) -> crate::error::Result<()> {
+    let off = matches!(at.trim().to_lowercase().as_str(), "off" | "wylacz" | "nie");
+    if !off {
+        crate::plan::schedule::hhmm(at)?;
+    }
+    let mut raw = crate::config::load_raw(paths)?;
+    raw["news"]["morning"] = json!(!off);
+    if !off {
+        raw["news"]["morning_at"] = json!(at.trim());
+    }
+    crate::config::save_raw(paths, &raw)?;
+    let f = crate::settings::news_form::load(&crate::config::Config::new(raw));
+    sync(paths, &f);
+    if off {
+        println!("Poranny przeglad wylaczony.");
+    } else {
+        println!("Poranny przeglad codziennie o {}.", f.morning_at);
+    }
+    Ok(())
 }
 
 /// Called after the settings are saved.

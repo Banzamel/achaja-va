@@ -24,6 +24,9 @@ pub struct NewsForm {
     /// Also to the phone through Home Assistant (when phone alerts are set up).
     pub phone: bool,
     pub voice_hours: String,
+    /// Background checks only between these hours (empty = always).
+    pub work_hours: String,
+    pub work_days_only: bool,
     pub morning: bool,
     pub morning_at: String,
 }
@@ -42,6 +45,8 @@ impl Default for NewsForm {
             voice: false,
             phone: false,
             voice_hours: "08:00-20:00".into(),
+            work_hours: "07:00-19:00".into(),
+            work_days_only: true,
             morning: false,
             morning_at: "08:00".into(),
         }
@@ -62,6 +67,8 @@ pub fn load(cfg: &Config) -> NewsForm {
         voice: cfg.bool_or("news.voice", d.voice),
         phone: cfg.bool_or("news.phone", d.phone),
         voice_hours: cfg.str_or("news.voice_hours", &d.voice_hours),
+        work_hours: cfg.str_or("news.work_hours", &d.work_hours),
+        work_days_only: cfg.bool_or("news.work_days_only", d.work_days_only),
         morning: cfg.bool_or("news.morning", d.morning),
         morning_at: cfg.str_or("news.morning_at", &d.morning_at),
     }
@@ -92,6 +99,8 @@ pub fn apply(cfg: &mut Value, f: &NewsForm) {
         ("voice", json!(f.voice)),
         ("phone", json!(f.phone)),
         ("voice_hours", json!(f.voice_hours.trim())),
+        ("work_hours", json!(f.work_hours.trim())),
+        ("work_days_only", json!(f.work_days_only)),
         ("morning", json!(f.morning)),
         ("morning_at", json!(f.morning_at.trim())),
     ] {

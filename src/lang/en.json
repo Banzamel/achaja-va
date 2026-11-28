@@ -338,6 +338,8 @@
   "int.slack_dm": "direct messages",
   "int.slack_mentions": "@mentions",
   "int.slack_channels": "Important channels (comma-separated; you can also agree them with Achaja by voice)",
+  "int.work_hours": "Check between (empty = always)",
+  "int.work_days_only": "Monday to Friday only",
   "int.news_voice": "Say the news aloud on this computer",
   "int.voice_hours": "Speak between",
   "int.news_phone": "Also send to the phone (Home Assistant)",

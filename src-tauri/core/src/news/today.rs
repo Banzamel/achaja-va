@@ -1,0 +1,63 @@
+//! `achaja news today`: what Achaja already knows about today's work, so a question in the
+//! afternoon ("what's on in Jira?") starts from it and fetches only what changed since - the
+//! morning review's report (when it ran today) and the news found after it.
+
+use chrono::TimeZone;
+
+use crate::paths::Paths;
+
+/// (when the morning review ran today, its report).
+fn morning(paths: &Paths) -> Option<(f64, String)> {
+    let item = super::morning::ours(paths).into_iter().next()?;
+    let at = crate::plan::jobs::last_report_mtime(paths, item.id);
+    let today = chrono::Local::now().date_naive();
+    let ran = chrono::Local.timestamp_opt(at as i64, 0).single()?.date_naive();
+    (ran == today).then(|| crate::plan::jobs::last_report(paths, item.id).map(|r| (at, r)))?
+}
+
+pub fn text(paths: &Paths) -> String {
+    let start_of_day = chrono::Local::now().date_naive().and_hms_opt(0, 0, 0).and_then(|d| chrono::Local.from_local_datetime(&d).single()).map_or(0.0, |d| d.timestamp() as f64);
+    let mut out = String::new();
+    let since = match morning(paths) {
+        Some((at, report)) => {
+            out += &format!("Poranny przeglad z {}:\n{}\n\n", crate::plan::schedule::from_ts(at).format("%H:%M"), report.trim());
+            at
+        }
+        None => {
+            out += "Dzis nie bylo jeszcze porannego przegladu.\n\n";
+            start_of_day
+        }
+    };
+    let st = super::check::state(paths);
+    let recent: Vec<_> = st["recent"].as_array().cloned().unwrap_or_default().into_iter().filter(|a| a["at"].as_f64().unwrap_or(0.0) >= since).collect();
+    if recent.is_empty() {
+        out += "Od tego czasu brak nowosci z Jiry i Slacka.\n";
+    } else {
+        out += "Nowosci od tego czasu:\n";
+        for a in &recent {
+            let when = crate::plan::schedule::from_ts(a["at"].as_f64().unwrap_or(0.0)).format("%H:%M");
+            out += &format!("- {when} {} | {}\n", a["title"].as_str().unwrap_or(""), a["text"].as_str().unwrap_or(""));
+        }
+    }
+    let from = crate::plan::schedule::from_ts(since).format("%Y/%m/%d %H:%M");
+    out += &format!("\nSzukajac w Jirze lub na Slacku, pytaj tylko o zmiany od {from} (JQL: updated >= \"{from}\").\n");
+    out
+}
+
+pub fn print(paths: &Paths) {
+    print!("{}", text(paths));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn without_a_review_starts_from_midnight() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = Paths::at(dir.path(), dir.path());
+        let t = text(&p);
+        assert!(t.contains("nie bylo jeszcze porannego przegladu"));
+        assert!(t.contains("00:00"));
+    }
+}
