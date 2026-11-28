@@ -15,6 +15,7 @@ pub struct Both {
     pub cloud_id: String,
     /// None when that part could not be checked.
     pub jira: Option<Vec<Value>>,
+    pub jira_open: Option<Value>,
     pub slack: Option<Vec<Value>>,
 }
 
@@ -22,8 +23,9 @@ fn schema() -> Value {
     json!({"type": "object", "properties": {
         "cloud_id": {"type": "string"},
         "jira": {"type": "array", "items": jira::item_schema()},
+        "jira_open": jira::open_schema(),
         "slack": {"type": "array", "items": slack::item_schema()}},
-        "required": ["cloud_id", "jira", "slack"]})
+        "required": ["cloud_id", "jira", "jira_open", "slack"]})
 }
 
 pub fn system(lang: &str) -> String {
@@ -35,7 +37,7 @@ pub fn system(lang: &str) -> String {
 }
 
 pub fn prompt(s: &Settings, jira_since: f64, cloud_id: &str, slack_since: f64, seen: &[String]) -> String {
-    format!("JIRA: {}\n\nSLACK: {}\n\nReturn the JSON with both lists (an empty list when there is nothing).", jira::task(jira_since, cloud_id), slack::task(s, slack_since, seen))
+    format!("JIRA: {}\n\nSLACK: {}\n\nReturn the JSON with both lists (an empty list when there is nothing); my open Jira issues go to \"jira_open\".", jira::task(jira_since, cloud_id), slack::task(s, slack_since, seen))
 }
 
 pub fn fetch(paths: &Paths, s: &Settings, lang: &str, jira_since: f64, cloud_id: &str, slack_since: f64, seen: &[String]) -> Option<Both> {
@@ -49,7 +51,7 @@ pub fn fetch(paths: &Paths, s: &Settings, lang: &str, jira_since: f64, cloud_id:
     }
     let out = a.output.unwrap_or(Value::Null);
     let list = |k: &str| out[k].as_array().cloned();
-    Some(Both { statuses: a.inventory.statuses(), cloud_id: out["cloud_id"].as_str().unwrap_or(cloud_id).to_string(), jira: list("jira"), slack: list("slack") })
+    Some(Both { statuses: a.inventory.statuses(), cloud_id: out["cloud_id"].as_str().unwrap_or(cloud_id).to_string(), jira: list("jira"), jira_open: Some(out["jira_open"].clone()).filter(Value::is_array), slack: list("slack") })
 }
 
 #[cfg(test)]
@@ -62,6 +64,6 @@ mod tests {
         let p = prompt(&s, 0.0, "c-1", 0.0, &[]);
         assert!(p.contains("JIRA: Use cloudId c-1.") && p.contains("SLACK: Find, newest first"));
         assert!(system("pl").contains("## Jira") && system("pl").contains("## Slack"));
-        assert_eq!(schema()["required"].as_array().map(Vec::len), Some(3));
+        assert_eq!(schema()["required"].as_array().map(Vec::len), Some(4));
     }
 }

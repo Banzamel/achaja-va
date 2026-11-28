@@ -20,6 +20,30 @@ pub struct Overview {
     pub calendar_status: String,
     pub last_check: f64,
     pub pending: usize,
+    /// The next calendar event the reminders know of (title, RFC 3339 start, place).
+    pub next_event: Option<Event>,
+    /// Important mail sorted today by the watcher (the Today panel's mail card).
+    pub mail_important: usize,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Event {
+    pub title: String,
+    pub start: String,
+    pub location: String,
+}
+
+/// The soonest event that has not started yet.
+fn next_event(st: &Value) -> Option<Event> {
+    let now = chrono::Local::now();
+    let s = |v: &Value| v.as_str().unwrap_or("").to_string();
+    st["cal_events"]
+        .as_array()?
+        .iter()
+        .filter_map(|e| chrono::DateTime::parse_from_rfc3339(e["start"].as_str()?).ok().map(|t| (t, e)))
+        .filter(|(t, _)| *t > now)
+        .min_by_key(|(t, _)| *t)
+        .map(|(_, e)| Event { title: s(&e["title"]), start: s(&e["start"]), location: s(&e["location"]) })
 }
 
 pub fn from(cfg: &Config, st: &Value) -> Overview {
@@ -34,12 +58,17 @@ pub fn from(cfg: &Config, st: &Value) -> Overview {
         calendar_status: st["calendar_connector"].as_str().unwrap_or("").to_string(),
         last_check: st["last_check"].as_f64().unwrap_or(0.0),
         pending: st["pending"].as_array().map_or(0, Vec::len),
+        next_event: next_event(st),
+        mail_important: 0,
     }
 }
 
 pub fn overview(paths: &Paths) -> Overview {
     let st: Value = read_json(&paths.state().join("phone").join("state.json"), json!({}));
-    from(&crate::config::load_or_default(paths), &st)
+    let mut o = from(&crate::config::load_or_default(paths), &st);
+    let midnight = chrono::Local::now().date_naive().and_hms_opt(0, 0, 0).and_then(|d| d.and_local_timezone(chrono::Local).single()).map_or(0.0, |d| d.timestamp() as f64);
+    o.mail_important = crate::mail::log::load(paths).iter().filter(|e| e.at >= midnight && e.category == "important").count();
+    o
 }
 
 #[cfg(test)]

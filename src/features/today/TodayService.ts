@@ -1,7 +1,7 @@
 // The Today panel's data: the plan's usage windows, today's token statistics, the plan and the
 // phone alerts, refreshed every minute while the panel is shown (each part on its own, so a slow
 // or failing one never blanks the others).
-import { commands, type NewsOverview, type PhoneOverview, type TokenStats, type UsageWindow } from '../../platform/index.ts';
+import { commands, type AgentRow, type NewsOverview, type PhoneOverview, type TokenStats, type UsageWindow } from '../../platform/index.ts';
 import type { PlanRow } from '../../core/plan/format.ts';
 import { Store } from '../../shared/lib/Store.ts';
 
@@ -13,22 +13,24 @@ export interface TodayState {
   news: NewsOverview | null;
   // "gmail" -> "connected" for the claude.ai connectors on the account (the top bar's chips)
   connectors: Record<string, string> | null;
+  agents: AgentRow[];
   loadedAt: number;
 }
 
 export class TodayService {
-  readonly store = new Store<TodayState>({ usage: [], stats: null, plan: [], phone: null, news: null, connectors: null, loadedAt: 0 });
+  readonly store = new Store<TodayState>({ usage: [], stats: null, plan: [], phone: null, news: null, connectors: null, agents: [], loadedAt: 0 });
 
   async refresh() {
     this.store.set({ loadedAt: Date.now() });
-    const [usage, stats, plan, phone, news, connectors] = await Promise.all([
+    const [usage, stats, plan, phone, news, connectors, agents] = await Promise.all([
       commands.claudeUsage(true).catch(() => this.store.get().usage),
       commands.claudeStats().catch(() => this.store.get().stats),
       commands.planItems().catch(() => this.store.get().plan),
       commands.phoneOverview().catch(() => this.store.get().phone),
       commands.newsOverview().catch(() => this.store.get().news),
       commands.phoneConnectors(false).catch(() => this.store.get().connectors),
+      commands.agentsList().catch(() => this.store.get().agents),
     ]);
-    this.store.set({ usage, stats, plan, phone, news, connectors });
+    this.store.set({ usage, stats, plan, phone, news, connectors, agents });
   }
 }

@@ -20,7 +20,10 @@ fn status(statuses: &Statuses, key: &str) -> String {
     statuses.get(key).cloned().unwrap_or_else(|| "brak".into())
 }
 
-fn take_jira(paths: &Paths, st: &mut Value, started: f64, status: String, cloud: String, items: Option<Vec<Value>>, lang: &str) -> Vec<Value> {
+fn take_jira(paths: &Paths, st: &mut Value, started: f64, status: String, cloud: String, items: Option<Vec<Value>>, open: Option<Value>, lang: &str) -> Vec<Value> {
+    if let Some(open) = open.filter(|_| status == "connected") {
+        st["jira_open"] = open; // the Today panel's "my tasks"
+    }
     st["jira"]["status"] = json!(status);
     st["jira"]["last"] = json!(started);
     let Some(items) = items.filter(|_| status == "connected") else {
@@ -54,8 +57,8 @@ fn since(st: &Value, key: &str, started: f64, every: f64) -> f64 {
 pub fn jira_only(paths: &Paths, s: &Settings, st: &mut Value, lang: &str) -> Vec<Value> {
     let started = now();
     let cloud = st["jira"]["cloud_id"].as_str().unwrap_or("").to_string();
-    let (statuses, cloud, items) = jira::fetch(paths, s, lang, since(st, "jira", started, s.jira_every), &cloud);
-    take_jira(paths, st, started, status(&statuses, "atlassian"), cloud, items, lang)
+    let (statuses, cloud, items, open) = jira::fetch(paths, s, lang, since(st, "jira", started, s.jira_every), &cloud);
+    take_jira(paths, st, started, status(&statuses, "atlassian"), cloud, items, open, lang)
 }
 
 pub fn slack_only(paths: &Paths, s: &Settings, st: &mut Value, lang: &str) -> Vec<Value> {
@@ -75,7 +78,7 @@ pub fn together(paths: &Paths, s: &Settings, st: &mut Value, lang: &str) -> Vec<
         return out;
     };
     log(paths, "Jira i Slack w jednym sprawdzeniu.");
-    let mut out = take_jira(paths, st, started, status(&b.statuses, "atlassian"), b.cloud_id, b.jira, lang);
+    let mut out = take_jira(paths, st, started, status(&b.statuses, "atlassian"), b.cloud_id, b.jira, b.jira_open, lang);
     out.extend(take_slack(paths, st, started, status(&b.statuses, "slack"), b.slack, lang));
     out
 }

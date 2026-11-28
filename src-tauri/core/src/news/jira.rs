@@ -17,8 +17,13 @@ pub fn item_schema() -> Value {
     json!({"type": "object", "properties": {"key": {"type": "string"}, "notify": {"type": "boolean"}, "title": {"type": "string"}, "change": {"type": "string"}, "who": {"type": "string"}, "due": {"type": "string"}, "updated": {"type": "string"}}, "required": ["key", "notify", "title", "change", "who", "due", "updated"]})
 }
 
+/// My open issues for the Today panel (key, title, due date).
+pub fn open_schema() -> Value {
+    json!({"type": "array", "items": {"type": "object", "properties": {"key": {"type": "string"}, "title": {"type": "string"}, "due": {"type": "string"}}, "required": ["key", "title", "due"]}})
+}
+
 fn schema() -> Value {
-    json!({"type": "object", "properties": {"cloud_id": {"type": "string"}, "items": {"type": "array", "items": item_schema()}}, "required": ["cloud_id", "items"]})
+    json!({"type": "object", "properties": {"cloud_id": {"type": "string"}, "items": {"type": "array", "items": item_schema()}, "open": open_schema()}, "required": ["cloud_id", "items", "open"]})
 }
 
 /// The JQL of my issues changed since `since` (local time, Jira's "yyyy/MM/dd HH:mm").
@@ -31,7 +36,7 @@ pub fn jql(since: f64) -> String {
 pub fn task(since: f64, cloud_id: &str) -> String {
     let site = if cloud_id.is_empty() { "First call getAccessibleAtlassianResources and use the first Jira site's cloudId.".to_string() } else { format!("Use cloudId {cloud_id}.") };
     format!(
-        "{site} Search with searchJiraIssuesUsingJql (fields: summary, status, assignee, priority, duedate, updated, comment; maxResults 30) using exactly this JQL:\n{}\nOpen an issue with getJiraIssue only when the search result is not enough to say who changed what. Use atlassianUserInfo to know who \"the person\" is.",
+        "{site} Search with searchJiraIssuesUsingJql (fields: summary, status, assignee, priority, duedate, updated, comment; maxResults 30) using exactly this JQL:\n{}\nOpen an issue with getJiraIssue only when the search result is not enough to say who changed what. Use atlassianUserInfo to know who \"the person\" is. Also search \"assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC, duedate ASC\" (fields: summary, duedate; maxResults 8) and return those issues as \"open\" (title short, due as YYYY-MM-DD or an empty string).",
         jql(since - super::check::OVERLAP)
     )
 }
@@ -40,19 +45,21 @@ pub fn system(lang: &str) -> String {
     SYSTEM.replace("{language}", if lang == "pl" { "Polish" } else { "English" })
 }
 
-/// (connector statuses, cloudId, items) since `since`; None items when it could not check.
-pub fn fetch(paths: &Paths, s: &Settings, lang: &str, since: f64, cloud_id: &str) -> (Statuses, String, Option<Vec<Value>>) {
+/// (connector statuses, cloudId, changed items, my open issues) since `since`; None items when it
+/// could not check.
+pub fn fetch(paths: &Paths, s: &Settings, lang: &str, since: f64, cloud_id: &str) -> (Statuses, String, Option<Vec<Value>>, Option<Value>) {
     let system = system(lang);
     let prompt = format!("{} Return the JSON.", task(since, cloud_id));
     let schema = schema();
     let ask = Ask { model: &s.model, system: &system, prompt: &prompt, schema: &schema, parts: &[(ATLASSIAN, Some(ONLY))] };
-    let Some(a) = crate::connectors::ask(paths, &ask) else { return (Statuses::new(), String::new(), None) };
+    let Some(a) = crate::connectors::ask(paths, &ask) else { return (Statuses::new(), String::new(), None, None) };
     if a.result.is_object() {
         ledger::append(paths, &Entry::from_result("news", "Jira", &a.result, ""));
     }
     let cloud = a.output.as_ref().and_then(|o| o["cloud_id"].as_str()).unwrap_or(cloud_id).to_string();
+    let open = a.output.as_ref().map(|o| o["open"].clone()).filter(Value::is_array);
     let items = a.output.and_then(|o| o["items"].as_array().cloned());
-    (a.inventory.statuses(), cloud, items)
+    (a.inventory.statuses(), cloud, items, open)
 }
 
 /// The id an item is remembered by: the issue and the moment it changed.

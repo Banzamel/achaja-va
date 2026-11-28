@@ -27,6 +27,15 @@ pub struct Overview {
     pub morning_at: String,
     pub last_check: f64,
     pub recent: Vec<Recent>,
+    /// My open Jira issues from the last check: key, title, due.
+    pub open_issues: Vec<Issue>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Issue {
+    pub key: String,
+    pub title: String,
+    pub due: String,
 }
 
 pub fn from(cfg: &Config, st: &Value) -> Overview {
@@ -50,6 +59,7 @@ pub fn from(cfg: &Config, st: &Value) -> Overview {
         morning_at: f.morning_at,
         last_check: st["last_check"].as_f64().unwrap_or(0.0),
         recent,
+        open_issues: st["jira_open"].as_array().cloned().unwrap_or_default().iter().take(6).map(|i| Issue { key: s(&i["key"]), title: s(&i["title"]), due: s(&i["due"]) }).collect(),
     }
 }
 
