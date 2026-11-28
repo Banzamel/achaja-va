@@ -13,7 +13,8 @@ use crate::config;
 use crate::json::now;
 use crate::paths::Paths;
 use crate::state::{self, APPROVAL};
-use crate::voice::speak::say;
+use crate::voice::busy::mark_turn;
+use crate::voice::speak::say_reply;
 
 /// Without the wake word: the speaker and a desk microphone could wake the listener.
 fn notification_text(kind: &str, lang: &str) -> Option<&'static str> {
@@ -35,25 +36,28 @@ pub fn handle(paths: &Paths, data: &Value) {
             let prompt = data["prompt"].as_str().unwrap_or("");
             // a background command's end: Claude works on, but the user said nothing
             if injected::is_task_notification(prompt) {
+                mark_turn(paths, false);
                 for note in injected::notes(prompt, cfg.lang2()) {
                     chat::append(paths, "note", &note);
                 }
                 return;
             }
+            // the user's own words (not a scheduled command) may be answered aloud even while busy
+            mark_turn(paths, !prompt.trim_start().starts_with(crate::hooks::yes::SCHEDULED));
             chat::append(paths, "user", prompt);
             // the gate: an approval only from the user's prompt, only for this turn
             let yes = is_yes(prompt, &cfg.strs("wake.end"));
             state::write(paths, APPROVAL, &json!({ "yes": yes, "at": now() }));
             let phrases = cfg.strs("voice.ack_phrases");
             if let Some(p) = phrases.choose(&mut rand::rng()) {
-                say(paths, p);
+                say_reply(paths, p);
             }
         }
         Some("Notification") => {
             let kind = data["notification_type"].as_str().unwrap_or("");
             if let Some(text) = notification_text(kind, cfg.lang2()) {
                 state::set_work(paths, "waiting", Some(kind));
-                say(paths, text);
+                say_reply(paths, text);
             }
         }
         _ => {}

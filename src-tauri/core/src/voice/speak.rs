@@ -38,8 +38,27 @@ pub fn stopped(paths: &Paths, since: f64) -> bool {
     num(&read_json(&paths.state_file(TTS_STOP), serde_json::Value::Null), "at") > since
 }
 
-/// Starts `achaja speak` for the text in the background (hooks, reminders, mail reports).
+/// Starts `achaja speak` for the text in the background - for what Achaja says by itself
+/// (reminders, mail reports, work news, "still working"): while the user is busy it becomes a
+/// note instead (voice/busy.rs).
 pub fn say(paths: &Paths, text: &str) {
+    if crate::voice::busy::is_busy(paths) {
+        return crate::voice::busy::note(paths, text);
+    }
+    say_now(paths, text);
+}
+
+/// The answer to the user's own command: spoken even while busy - that is the permission - but
+/// not when the turn was started by a schedule or a background task.
+pub fn say_reply(paths: &Paths, text: &str) {
+    if crate::voice::busy::is_busy(paths) && !crate::voice::busy::user_turn(paths) {
+        return crate::voice::busy::note(paths, text);
+    }
+    say_now(paths, text);
+}
+
+/// Speaks whatever the state (the user pressed "Repeat").
+pub fn say_now(paths: &Paths, text: &str) {
     if !text.trim().is_empty() {
         let _ = spawn_self(&["speak", text], &paths.data);
     }

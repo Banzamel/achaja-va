@@ -13,7 +13,7 @@ use crate::chat;
 use crate::config;
 use crate::paths::Paths;
 use crate::state::{self, APPROVAL, FOLLOWUP};
-use crate::voice::speak::say;
+use crate::voice::speak::say_reply;
 
 fn marker() -> Option<&'static Regex> {
     static RE: OnceLock<Option<Regex>> = OnceLock::new();
@@ -82,7 +82,7 @@ pub fn handle(paths: &Paths, data: &Value, session: bool, job: bool) -> Option<V
         if text.contains('?') && session {
             state::stamp(paths, FOLLOWUP);
         }
-        say(paths, &text);
+        say_reply(paths, &text);
     }
     None
 }

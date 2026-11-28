@@ -54,6 +54,8 @@ pub struct Tick {
     chat_offset: u64,
     update: UpdateView,
     tray: bool,
+    /// [busy, set by the call detector]
+    busy: (bool, bool),
 }
 
 #[tauri::command]
@@ -90,6 +92,7 @@ pub fn tick(app: AppHandle, st: St, feed_after: u64, chat_offset: u64) -> Tick {
         work_since,
         work_kind,
         speaking: state::speaking(&st.paths),
+        busy: { let (on, auto, _) = achaja_core::voice::busy::status(&st.paths); (on, auto) },
         feed: st.feed.lock().map(|f| f.since(feed_after)).unwrap_or_default(),
         chat,
         chat_offset,
@@ -141,10 +144,16 @@ pub fn toggle_console(st: St) {
     }
 }
 
+/// The "Busy" switch of the window (the user's own choice, not the call detector's).
+#[tauri::command]
+pub fn set_busy(st: St, on: bool) {
+    achaja_core::voice::busy::set(&st.paths, on);
+}
+
 #[tauri::command]
 pub fn repeat_last(st: St) {
     if let Some(text) = achaja_core::json::read_text(&st.paths.state_file(state::LAST_VOICE)) {
-        achaja_core::voice::speak::say(&st.paths, &text);
+        achaja_core::voice::speak::say_now(&st.paths, &text);
     }
 }
 

@@ -10,7 +10,7 @@ use clap::{Parser, Subcommand};
 use crate::paths::paths;
 
 pub const COMMANDS: &[&str] = &[
-    "plan", "jobs", "mail", "gmail", "phone", "news", "knowledge", "ha", "agent", "claude", "backup", "update", "output", "speak", "open", "hook", "devices", "audio", "help", "--help", "-h",
+    "plan", "jobs", "mail", "gmail", "phone", "news", "knowledge", "ha", "agent", "claude", "backup", "update", "output", "speak", "busy", "open", "hook", "devices", "audio", "help", "--help", "-h",
 ];
 
 #[derive(Debug, Parser)]
@@ -100,6 +100,8 @@ enum Cmd {
     /// Hook sesji Claude Code (event, stop, gate, home-guard, tokens)
     #[command(hide = true)]
     Hook { name: String },
+    /// Tryb zajety (np. rozmowa): on | off, bez argumentu - stan
+    Busy { state: Option<String> },
     /// Otworz program, strone albo plik: open calc | open https://... | open C:\plik.pdf
     Open { target: Vec<String> },
     /// Mikrofony i wyjscia audio
@@ -140,6 +142,7 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Cmd::Output { cmd } => small::output(p, cmd),
         Cmd::Speak { file, text } => small::speak(p, file, text),
         Cmd::Hook { name } => Ok(crate::hooks::run(p, &name)),
+        Cmd::Busy { state } => small::busy(p, state.as_deref()),
         Cmd::Open { target } => open::run(&target),
         Cmd::Devices => small::devices(),
         Cmd::Audio { args } => small::audio(&args),

@@ -41,6 +41,7 @@ export function Hero() {
         <b>{status}</b>
       </div>
       {key === 'rec' ? <HintChip /> : null}
+      {tick?.busy?.[0] ? <div className="hero-busy">🔇 {t(tick.busy[1] ? 'busy.on_call' : 'busy.on')}</div> : null}
       {liveLine ? <div className="hero-live glass">{liveLine}</div> : null}
     </div>
   );

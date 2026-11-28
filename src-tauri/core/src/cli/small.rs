@@ -141,3 +141,21 @@ pub fn audio(args: &[String]) -> Result<i32> {
     }
     Ok(0)
 }
+
+/// `achaja busy on|off`: Achaja keeps working but says nothing by itself (answers to the user's
+/// own commands still are spoken).
+pub fn busy(p: &Paths, state: Option<&str>) -> Result<i32> {
+    match state.map(str::to_lowercase).as_deref() {
+        Some("on" | "tak" | "wlacz") => crate::voice::busy::set(p, true),
+        Some("off" | "nie" | "wylacz") => crate::voice::busy::set(p, false),
+        Some(other) => return Err(crate::error::AppError::msg(format!("Uzyj: achaja busy on | off (nie: {other})"))),
+        None => {}
+    }
+    let (on, auto, app) = crate::voice::busy::status(p);
+    println!("{}", match (on, auto) {
+        (true, true) => format!("Zajeta (rozmowa w {app}) - mowie tylko na polecenie."),
+        (true, false) => "Zajeta - mowie tylko na polecenie.".to_string(),
+        _ => "Nie zajeta - mowie normalnie.".to_string(),
+    });
+    Ok(0)
+}

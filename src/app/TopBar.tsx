@@ -24,6 +24,8 @@ export function TopBar() {
   const { lang } = useTranslator();
   const svc = useService(AssistantService);
   const { connectors } = useStore(useService(TodayService).store);
+  const { tick } = useStore(svc.store);
+  const [busy, auto] = tick?.busy ?? [false, false];
   const { time, date } = useClock(lang);
   const chip = (label: string, status: string | undefined) => {
     const ok = status === 'connected';
@@ -44,6 +46,7 @@ export function TopBar() {
       <div className="top-clock"><span>{time}</span><small>{date}</small></div>
       <div className="top-buttons">
         <AppMenu />
+        <button type="button" className={`top-btn glass ${busy ? 'busy' : ''}`} onClick={() => svc.toggleBusy()} aria-label={t('busy.toggle')} title={busy ? t(auto ? 'busy.on_call' : 'busy.on') : t('busy.toggle')}><Icon name="mute" /></button>
         <button type="button" className="top-btn glass" onClick={() => svc.setTab('settings')} aria-label={t('tab.settings')} title={t('tab.settings')}><Icon name="settings" /></button>
         <button type="button" className="top-btn glass" onClick={() => void windowFrame.minimize()} aria-label={t('window.minimize')} title={t('window.minimize')}>–</button>
         <button type="button" className="top-btn glass close" onClick={() => void windowFrame.close()} aria-label={t('window.close')} title={t('window.close')}>✕</button>

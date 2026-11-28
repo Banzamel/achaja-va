@@ -19,6 +19,7 @@ export function QuickTiles() {
   const actions = look?.quick_actions ?? [];
   const run = (a: QuickAction) => {
     if (a.kind === 'pause') return svc.togglePause();
+    if (a.kind === 'busy') return svc.toggleBusy();
     if (a.kind === 'console') return void commands.toggleConsole();
     const req = quickRequest(a);
     if (req) svc.request(req);
@@ -27,8 +28,9 @@ export function QuickTiles() {
   return (
     <div className="quick">
       {actions.map((a, i) => {
-        const icon: IconName = a.kind === 'pause' ? (tick?.paused ? 'mic' : 'pause') : a.kind === 'console' ? 'terminal' : SAY_ICONS[said++ % SAY_ICONS.length];
-        const label = a.kind === 'pause' && tick?.paused ? t('btn.resume') : a.label;
+        const busy = tick?.busy?.[0] ?? false;
+        const icon: IconName = a.kind === 'pause' ? (tick?.paused ? 'mic' : 'pause') : a.kind === 'busy' ? 'mute' : a.kind === 'console' ? 'terminal' : SAY_ICONS[said++ % SAY_ICONS.length];
+        const label = a.kind === 'pause' && tick?.paused ? t('btn.resume') : a.kind === 'busy' && busy ? t('busy.off') : a.label;
         return (
           <button type="button" key={i} className="quick-tile glass" onClick={() => run(a)} title={a.kind === 'say' ? a.text : label}>
             <Icon name={icon} size={22} />

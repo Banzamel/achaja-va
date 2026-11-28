@@ -45,6 +45,8 @@ export interface Tick {
   chat_offset: number;
   update: UpdateView;
   tray: boolean;
+  // [busy, set by the call detector]
+  busy: [boolean, boolean];
 }
 
 export type StateKey = 'idle' | 'wake' | 'rec' | 'busy' | 'wait' | 'dialog' | 'speak' | 'paused' | 'start' | 'closed' | 'error' | 'off';

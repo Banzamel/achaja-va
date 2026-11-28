@@ -4,7 +4,7 @@
 
 export interface QuickAction {
   label: string;
-  kind: 'say' | 'pause' | 'console';
+  kind: 'say' | 'pause' | 'busy' | 'console';
   text: string;
 }
 

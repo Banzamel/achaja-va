@@ -20,11 +20,12 @@ struct Memory {
     next_update: f64,
     announced: bool,
     started: f64,
+    next_call_check: f64,
 }
 
 pub fn spawn(app: AppHandle, st: Arc<AppState>) {
     std::thread::spawn(move || {
-        let mut m = Memory { config_mtime: mtime(&st.paths.config()), hidden_once: 0, auto_shown: false, next_update: now() + 20.0, announced: false, started: now() };
+        let mut m = Memory { config_mtime: mtime(&st.paths.config()), hidden_once: 0, auto_shown: false, next_update: now() + 20.0, announced: false, started: now(), next_call_check: 0.0 };
         while !st.quitting() {
             tick(&app, &st, &mut m);
             std::thread::sleep(Duration::from_millis(400));
@@ -32,8 +33,23 @@ pub fn spawn(app: AppHandle, st: Arc<AppState>) {
     });
 }
 
+/// A call in another program (Teams, Zoom, Meet...) makes Achaja busy until it ends.
+fn follow_calls(st: &AppState, m: &mut Memory) {
+    if now() < m.next_call_check || !st.cfg().bool_or("app.busy_on_calls", true) {
+        return;
+    }
+    m.next_call_check = now() + 3.0;
+    let call = achaja_core::voice::calls::in_use();
+    match achaja_core::voice::busy::follow_call(&st.paths, call.as_deref()) {
+        Some(true) => st.note("@busy_call"),
+        Some(false) => st.note("@busy_call_end"),
+        None => {}
+    }
+}
+
 fn tick(app: &AppHandle, st: &Arc<AppState>, m: &mut Memory) {
     let p = &st.paths;
+    follow_calls(st, m);
     if p.state_file(SHOW_FLAG).exists() {
         state::clear(p, SHOW_FLAG);
         crate::window::main_window::show(app);

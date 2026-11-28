@@ -11,7 +11,7 @@ use crate::config::Config;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct QuickAction {
     pub label: String,
-    /// "say" (send `text` to Achaja as a command), "pause" or "console".
+    /// "say" (send `text` to Achaja as a command), "pause", "busy" or "console".
     pub kind: String,
     #[serde(default)]
     pub text: String,
@@ -39,15 +39,15 @@ pub fn defaults(lang: &str) -> Vec<QuickAction> {
     let say = |label: &str, text: &str| QuickAction { label: label.into(), kind: "say".into(), text: text.into() };
     let act = |label: &str, kind: &str| QuickAction { label: label.into(), kind: kind.into(), text: String::new() };
     if lang == "en" {
-        vec![say("What's new at work", "What's new at work? Check Jira and Slack."), say("Morning review", "Run the morning work review now."), say("My tasks", "What are my tasks in Jira?"), act("Pause listening", "pause"), act("Show console", "console")]
+        vec![say("What's new at work", "What's new at work? Check Jira and Slack."), say("Morning review", "Run the morning work review now."), say("My tasks", "What are my tasks in Jira?"), act("Busy", "busy"), act("Pause listening", "pause"), act("Show console", "console")]
     } else {
-        vec![say("Co nowego w pracy", "Co nowego w pracy? Sprawdź Jirę i Slacka."), say("Poranny przegląd", "Uruchom teraz poranny przegląd pracy."), say("Moje zadania", "Jakie mam zadania w Jirze?"), act("Wstrzymaj nasłuch", "pause"), act("Pokaż konsolę", "console")]
+        vec![say("Co nowego w pracy", "Co nowego w pracy? Sprawdź Jirę i Slacka."), say("Poranny przegląd", "Uruchom teraz poranny przegląd pracy."), say("Moje zadania", "Jakie mam zadania w Jirze?"), act("Zajęty", "busy"), act("Wstrzymaj nasłuch", "pause"), act("Pokaż konsolę", "console")]
     }
 }
 
 fn clean(list: Vec<QuickAction>) -> Vec<QuickAction> {
     list.into_iter()
-        .filter(|a| !a.label.trim().is_empty() && ["say", "pause", "console"].contains(&a.kind.as_str()) && (a.kind != "say" || !a.text.trim().is_empty()))
+        .filter(|a| !a.label.trim().is_empty() && ["say", "pause", "busy", "console"].contains(&a.kind.as_str()) && (a.kind != "say" || !a.text.trim().is_empty()))
         .take(8)
         .map(|a| QuickAction { label: a.label.trim().to_string(), text: a.text.trim().to_string(), kind: a.kind })
         .collect()
@@ -88,9 +88,9 @@ mod tests {
         apply(&mut cfg, &f);
         assert_eq!(cfg["app"]["theme"], "dark");
         assert_eq!(cfg["app"]["ui_scale"], "auto");
-        assert_eq!(cfg["app"]["quick_actions"].as_array().map(Vec::len), Some(5));
+        assert_eq!(cfg["app"]["quick_actions"].as_array().map(Vec::len), Some(6));
         let back = load(&Config::new(cfg));
-        assert_eq!(back.quick_actions[3].kind, "pause");
+        assert_eq!(back.quick_actions[3].kind, "busy");
         assert_eq!(load(&Config::new(json!({"language": "en"}))).quick_actions[0].label, "What's new at work");
     }
 }

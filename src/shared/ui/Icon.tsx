@@ -2,7 +2,7 @@
 // hidden from screen readers - the button or link around them carries the label.
 import type { ReactNode } from 'react';
 
-export type IconName = 'chat' | 'terminal' | 'agents' | 'plan' | 'claude' | 'log' | 'settings' | 'mic' | 'send' | 'mail' | 'calendar' | 'pause' | 'sun' | 'tasks' | 'phone' | 'plus' | 'plug' | 'home' | 'slack' | 'jira';
+export type IconName = 'chat' | 'terminal' | 'agents' | 'plan' | 'claude' | 'log' | 'settings' | 'mic' | 'send' | 'mail' | 'calendar' | 'pause' | 'sun' | 'tasks' | 'phone' | 'plus' | 'plug' | 'home' | 'slack' | 'jira' | 'mute';
 
 const SHAPES: Record<IconName, ReactNode> = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -115,6 +115,13 @@ const SHAPES: Record<IconName, ReactNode> = {
     </>
   ),
   jira: <path d="M12 2l10 10-10 10L2 12zM12 7l5 5-5 5-5-5z" />,
+  mute: (
+    <>
+      <path d="M11 5 6 9H2v6h4l5 4z" />
+      <line x1="22" y1="9" x2="16" y2="15" />
+      <line x1="16" y1="9" x2="22" y2="15" />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
