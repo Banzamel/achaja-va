@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-29
+
 - **A separate Claude account for Achaja** (Settings → General → *Separate Claude account for Achaja*): Achaja's session, agents, background jobs and the work connectors (Gmail, Calendar, Jira, Slack) use their own account, e.g. a company Enterprise one, while `claude` in a terminal keeps yours. Its login lives in `data/claude-account`; *Sign in* on the Claude tab opens a terminal to sign it in or switch it, and the session starts again on it by itself. Turning the option on or off restarts Achaja.
 - macOS: the Claude tab reads the plan and limits from the login keychain, where Claude Code keeps its login on a Mac.
 - macOS: the window covers the whole screen, the menu bar and the Dock too (they slide in at the screen edge), like full screen on Windows.
@@ -342,7 +344,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.17.1...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/Banzamel/achaja-va/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/Banzamel/achaja-va/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/Banzamel/achaja-va/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/Banzamel/achaja-va/compare/v0.16.0...v0.16.1
