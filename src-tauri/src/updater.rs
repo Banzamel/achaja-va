@@ -72,6 +72,18 @@ async fn run(app: &AppHandle, app_state: &AppState, download: bool) -> Result<()
         return Ok(());
     };
     let version = update.version.clone();
+    // downloaded already, waiting for the quit: the check every 15 minutes must not fetch it again
+    let waiting = READY
+        .lock()
+        .ok()
+        .and_then(|ready| ready.as_ref().map(|(known, _)| known.version.clone()));
+    if waiting.as_deref() == Some(version.as_str()) {
+        set(app_state, |view| {
+            view.phase = "ready".into();
+            view.version = version;
+        });
+        return Ok(());
+    }
     achaja_core::update::save_notes(&app_state.paths, &version, update.body.as_deref().unwrap_or(""));
     if !(download || app_state.config().bool_or("app.update_auto_download", true)) {
         set(app_state, |view| {
@@ -125,14 +137,14 @@ pub fn install_now(app: &AppHandle, app_state: &AppState, restart: bool) {
     crate::window::main_window::save_geometry(app, app_state);
     crate::host::shutdown::stop_everything(app_state);
     let update = update.restart_after_install(restart);
-    if let Err(error) = update.install(bytes) {
+    let installed = update.install(bytes);
+    if let Err(error) = &installed {
         app_state.log(&format!("Instalacja aktualizacji: {error}"));
-        return;
     }
     // macOS only swaps Achaja.app in place (the Windows installer starts Achaja itself): the new
     // bundle is started from the same path
     #[cfg(not(windows))]
-    if restart {
+    if restart && installed.is_ok() {
         app.restart();
     }
 }

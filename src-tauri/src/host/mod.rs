@@ -2,6 +2,7 @@
 //! reader, the supervisor and the shutdown of everything.
 
 pub mod listener;
+pub mod model;
 pub mod screen;
 pub mod shutdown;
 pub mod state;

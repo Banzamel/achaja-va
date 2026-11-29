@@ -106,6 +106,7 @@ pub fn setup(app: &mut App, start: &Start) -> tauri::Result<()> {
             app_state.log(&format!("BLAD przygotowania .claude: {error}"));
         }
         host::listener::start(&app_state, start.resume);
+        host::model::ensure(&app_state);
         if achaja_core::claude::account_dir::in_use(&app_state.paths)
             && !achaja_core::claude::account::account().logged_in
         {

@@ -6,6 +6,9 @@ GitHub release description.
 
 ## [Unreleased]
 
+- A missing speech model is downloaded at start by itself, with a note in the conversation (it used to be an error in the log only); listening starts once it is there.
+- A downloaded update waiting for the quit is not downloaded again at every check (every 15 minutes).
+
 - Achaja's session tells whether Jira or Slack is connected by its own connector tools, not by the saved state of the background news checks (which said *not connected* while the news were off).
 
 ## [0.18.2] - 2026-11-29

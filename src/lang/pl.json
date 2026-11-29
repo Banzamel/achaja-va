@@ -93,6 +93,9 @@
   "chat.empty": "Powiedz słowo wybudzenia albo napisz wiadomość poniżej.",
 
   "note.setup_needed": "Achaja nie jest jeszcze skonfigurowana — otwórz Ustawienia (⚙), żeby zacząć.",
+  "note.model_download": "Pobieram model rozpoznawania mowy — nasłuch ruszy, gdy się pobierze.",
+  "note.model_ready": "Model mowy pobrany — nasłuch działa.",
+  "note.model_failed": "Nie udało się pobrać modelu mowy (szczegóły w Dzienniku). Spróbuję przy następnym starcie albo pobierz go w Ustawieniach.",
   "note.config_changed": "Zmieniono ustawienia — uruchamiam nasłuch ponownie.",
   "note.st_closed": "Sesja Claude została zamknięta — uruchamiam ją ponownie.",
   "note.wait_note": "Claude pyta o zgodę — otworzyłam konsolę, odpowiedz tam albo w zakładce Terminal.",

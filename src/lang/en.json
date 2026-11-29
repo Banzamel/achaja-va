@@ -93,6 +93,9 @@
   "chat.empty": "Say the wake word or type a message below.",
 
   "note.setup_needed": "Achaja is not set up yet — open Settings (⚙) to start.",
+  "note.model_download": "Downloading the speech model — listening starts once it is here.",
+  "note.model_ready": "Speech model downloaded — listening works.",
+  "note.model_failed": "Could not download the speech model (details in the Log). I will try at the next start, or download it in Settings.",
   "note.config_changed": "Settings changed — restarting the listener.",
   "note.st_closed": "The Claude session was closed — starting it again.",
   "note.wait_note": "Claude is asking for approval — I opened the console, answer there.",
