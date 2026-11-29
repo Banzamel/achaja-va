@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.18.10] - 2026-11-29
+
 - The calendar card reads only your own calendar: calendars of others you added showed their meetings as *(private)* blocks; hidden and untitled blocks are left out.
 - The limits card says when the plan has no 5-hour or weekly limits (Enterprise) instead of *Loading…* forever.
 
@@ -391,7 +393,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.9...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.10...HEAD
+[0.18.10]: https://github.com/Banzamel/achaja-va/compare/v0.18.9...v0.18.10
 [0.18.9]: https://github.com/Banzamel/achaja-va/compare/v0.18.8...v0.18.9
 [0.18.8]: https://github.com/Banzamel/achaja-va/compare/v0.18.7...v0.18.8
 [0.18.7]: https://github.com/Banzamel/achaja-va/compare/v0.18.6...v0.18.7
