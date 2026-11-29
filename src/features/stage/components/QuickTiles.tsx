@@ -1,6 +1,6 @@
 // Quick commands under the conversation: a spoken command as a button (sent to Achaja as if said),
-// pausing the listener and showing the console (the set is edited in Settings → Look). Different
-// from the sections on the left: those are views, these do something.
+// pausing the listener and showing the console (the set is edited in Settings → Look). Icons only,
+// the name in the tooltip. Different from the sections on the left: those are views, these act.
 import { quickRequest, type QuickAction } from '../../../core/look/look.ts';
 import { commands } from '../../../platform/index.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
@@ -57,10 +57,10 @@ export function QuickTiles() {
             key={i}
             className="quick-tile glass"
             onClick={() => run(action)}
-            title={action.kind === 'say' ? action.text : label}
+            title={label}
+            aria-label={label}
           >
             <Icon name={icons[i]} size={22} />
-            <span>{label}</span>
           </button>
         );
       })}

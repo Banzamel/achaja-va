@@ -35,20 +35,15 @@
   overflow: hidden;
   justify-content: flex-end;
 }
-/* the quick commands stay one row: the tiles share the width, a long label takes two lines */
+/* the quick commands as icons in one row, their names in the tooltips */
 .quick {
   flex-wrap: nowrap;
   max-width: 100%;
 }
 .quick-tile {
-  flex: 1 1 0;
+  width: 52px;
   min-width: 0;
-  max-width: 132px;
-  padding: 10px 8px 9px;
-  white-space: normal;
-}
-.quick-tile > span {
-  line-height: 1.15;
-  text-align: center;
-  hyphens: auto;
+  height: 52px;
+  padding: 0;
+  justify-content: center;
 }

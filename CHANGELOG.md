@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- Quick commands under the input are icons only, each with its name in a tooltip; they always fit in one row.
+
 ## [0.18.6] - 2026-11-29
 
 - macOS: the plan and limits of Achaja's own account are found in the keychain also when the item has another name than expected.
