@@ -12,15 +12,47 @@ use crate::error::Result;
 use crate::json::{read_text, read_value, write_json, write_text};
 use crate::paths::Paths;
 
+/// The rules call the tools as `.\achaja.cmd` (PowerShell); the shell on macOS wants `./`.
+const WINDOWS_CALL: &str = ".\\achaja.cmd";
+const UNIX_CALL: &str = "./achaja.cmd";
+
 fn copy_tree(from: &Path, to: &Path) -> Result<()> {
     if from.is_dir() {
         std::fs::create_dir_all(to)?;
         for entry in std::fs::read_dir(from)?.flatten() {
             copy_tree(&entry.path(), &to.join(entry.file_name()))?;
         }
+    } else if from.is_file() && !cfg!(windows) && from.extension().is_some_and(|ext| ext == "md") {
+        let text = std::fs::read_to_string(from)?;
+        std::fs::write(to, text.replace(WINDOWS_CALL, UNIX_CALL))?;
     } else if from.is_file() {
         std::fs::copy(from, to)?;
     }
+    Ok(())
+}
+
+/// achaja.cmd: the one short command for all of Achaja's tools.
+#[cfg(windows)]
+fn write_launcher(paths: &Paths) -> Result<()> {
+    let file = paths.data.join("achaja.cmd");
+    let script = format!("@echo off\r\n\"{}\" %*\r\n", paths.exe.display());
+    if read_text(&file).as_deref() != Some(script.as_str()) {
+        write_text(&file, &script)?;
+    }
+    Ok(())
+}
+
+/// The same name on macOS, as a shell script, so the rules stay the same.
+#[cfg(not(windows))]
+fn write_launcher(paths: &Paths) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    const EXECUTABLE: u32 = 0o755;
+    let file = paths.data.join("achaja.cmd");
+    let script = format!("#!/bin/sh\nexec \"{}\" \"$@\"\n", paths.exe.display());
+    if read_text(&file).as_deref() != Some(script.as_str()) {
+        write_text(&file, &script)?;
+    }
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(EXECUTABLE))?;
     Ok(())
 }
 
@@ -69,11 +101,7 @@ pub fn write_files(paths: &Paths, config: &Config) -> Result<()> {
     if read_value(&dir.join("settings.json")) != wanted {
         write_json(&dir.join("settings.json"), &wanted)?;
     }
-    let script = format!("@echo off\r\n\"{}\" %*\r\n", paths.exe.display());
-    if read_text(&paths.data.join("achaja.cmd")).as_deref() != Some(script.as_str()) {
-        write_text(&paths.data.join("achaja.cmd"), &script)?;
-    }
-    Ok(())
+    write_launcher(paths)
 }
 
 pub fn prepare(paths: &Paths, config: &Config) -> Result<()> {

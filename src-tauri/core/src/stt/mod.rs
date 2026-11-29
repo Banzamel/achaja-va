@@ -13,9 +13,15 @@ const MODELS_URL: &str = "https://alphacephei.com/vosk/models";
 /// A model is tens of MB; a slow line may need a long time.
 const DOWNLOAD_TIMEOUT_SECONDS: u64 = 1800;
 
-/// libvosk.dll shipped with the program.
+/// The Vosk library shipped with the program (libvosk.dll, libvosk.dylib on macOS).
 pub fn library(paths: &Paths) -> PathBuf {
-    let name = if cfg!(windows) { "libvosk.dll" } else { "libvosk.so" };
+    let name = if cfg!(windows) {
+        "libvosk.dll"
+    } else if cfg!(target_os = "macos") {
+        "libvosk.dylib"
+    } else {
+        "libvosk.so"
+    };
     paths.bundled(&format!("vosk/{name}"))
 }
 

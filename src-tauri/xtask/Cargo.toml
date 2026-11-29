@@ -11,6 +11,7 @@ regex = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 zip = { version = "8", default-features = false, features = ["deflate"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "blocking"] }
+sha2 = "0.10"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [dev-dependencies]

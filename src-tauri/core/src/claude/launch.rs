@@ -1,6 +1,8 @@
 //! Starting the Achaja session: claude in a new console that starts hidden (no flash of a
-//! terminal window), in the data folder, with the markers its hooks recognize the session by
-//! and the Home Assistant token for .mcp.json.
+//! terminal window; a pseudo-terminal on macOS), in the data folder, with the markers its hooks
+//! recognize the session by and the Home Assistant token for .mcp.json.
+
+use std::path::Path;
 
 use crate::config::Config;
 use crate::error::{AppError, Result};
@@ -8,7 +10,9 @@ use crate::json::read_text;
 use crate::paths::Paths;
 use crate::process::{clean_env, find_claude};
 
-use super::args::{command_line, session_args};
+#[cfg(windows)]
+use super::args::command_line;
+use super::args::session_args;
 
 /// The session's environment: ours without the markers of a parent Claude session.
 pub fn session_env(paths: &Paths, hidden: bool) -> Vec<(String, String)> {
@@ -32,18 +36,12 @@ pub fn session_env(paths: &Paths, hidden: bool) -> Vec<(String, String)> {
 /// Starts the session and returns claude's PID.
 pub fn launch(paths: &Paths, config: &Config, resume: bool, hidden: bool) -> Result<u32> {
     let claude = find_claude().ok_or_else(|| AppError::msg("Nie znaleziono 'claude' w PATH."))?;
-    let (app, line) = command_line(&claude, &session_args(config, resume));
-    spawn_console(app.as_deref(), &line, &paths.data, &session_env(paths, hidden), hidden)
+    let args = session_args(config, resume);
+    spawn_console(&claude, &args, &paths.data, &session_env(paths, hidden), hidden)
 }
 
 #[cfg(windows)]
-fn spawn_console(
-    app: Option<&str>,
-    line: &str,
-    cwd: &std::path::Path,
-    env: &[(String, String)],
-    hidden: bool,
-) -> Result<u32> {
+fn spawn_console(claude: &Path, args: &[String], cwd: &Path, env: &[(String, String)], hidden: bool) -> Result<u32> {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::Threading::{
         CreateProcessW, CREATE_NEW_CONSOLE, CREATE_UNICODE_ENVIRONMENT, PROCESS_INFORMATION, STARTF_USESHOWWINDOW,
@@ -51,9 +49,10 @@ fn spawn_console(
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, SW_SHOWNORMAL};
 
+    let (app, line) = command_line(claude, args);
     let wide = |text: &str| text.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
-    let app_w = app.map(wide);
-    let mut line_w = wide(line);
+    let app_w = app.as_deref().map(wide);
+    let mut line_w = wide(&line);
     let cwd_w = wide(&cwd.to_string_lossy());
     let mut block: Vec<u16> = Vec::new();
     for (key, value) in env {
@@ -92,13 +91,8 @@ fn spawn_console(
     }
 }
 
+/// macOS has no hidden console windows: the session always runs in the window's terminal.
 #[cfg(not(windows))]
-fn spawn_console(
-    _app: Option<&str>,
-    _line: &str,
-    _cwd: &std::path::Path,
-    _env: &[(String, String)],
-    _hidden: bool,
-) -> Result<u32> {
-    Err(AppError::Console("the Claude console needs Windows".into()))
+fn spawn_console(claude: &Path, args: &[String], cwd: &Path, env: &[(String, String)], _hidden: bool) -> Result<u32> {
+    crate::console::spawn(claude, args, cwd, env)
 }

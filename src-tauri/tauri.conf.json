@@ -25,13 +25,18 @@
     "copyright": "© Rafał Polak (Banzamel), MIT License",
     "category": "Utility",
     "shortDescription": "Achaja - voice assistant for Claude Code",
-    "longDescription": "A hands-free voice assistant for Windows, built on Claude Code.",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "longDescription": "A hands-free voice assistant for Windows and macOS, built on Claude Code.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico", "icons/icon.icns"],
     "resources": {
       "../resources/claude/": "resources/claude/",
       "../resources/vosk/": "resources/vosk/"
     },
     "createUpdaterArtifacts": false,
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    },
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },
       "nsis": {

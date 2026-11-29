@@ -20,7 +20,14 @@ pub fn attach_or_launch(paths: &Paths, config: &Config, bridge: &Bridge, mut res
         .map(|pid| pid as u32)
         .filter(|pid| process_name(*pid).as_deref() == Some("claude.exe"));
     if let Some(prev) = running {
-        if last["version"].as_str() == Some(crate::VERSION) {
+        if !crate::console::reachable(prev) {
+            // macOS: a claude left by a window that crashed, in a terminal nobody holds
+            bridge.log(&format!(
+                "Sesja Claude (PID {prev}) zostala bez okna - uruchamiam ja od nowa."
+            ));
+            kill_tree(prev);
+            resume = true;
+        } else if last["version"].as_str() == Some(crate::VERSION) {
             pid = prev;
             bridge.log(&format!(
                 "Okno Achai juz jest otwarte (PID {pid}) - podpinam sie do niego."

@@ -1,4 +1,4 @@
-//! A desktop notification (Windows toast) for a piece of news. Shown under Achaja's own app id
+//! A desktop notification (a Windows toast, a macOS notification) for a piece of news. Shown under Achaja's own app id
 //! when the installer's Start menu shortcut carries it; in development (no shortcut, ACHAJA_RESOURCES set) Windows
 //! would drop such a toast, so it goes out under PowerShell's id instead.
 
@@ -21,5 +21,19 @@ pub fn show(alert: &Value) {
         .show();
 }
 
-#[cfg(not(windows))]
+/// macOS: a notification through AppleScript.
+#[cfg(target_os = "macos")]
+pub fn show(alert: &Value) {
+    use crate::process::{apple_quote, apple_script};
+    let title = alert["title"].as_str().unwrap_or("Achaja");
+    let text = alert["text"].as_str().unwrap_or("");
+    let script = format!(
+        "display notification {} with title {}",
+        apple_quote(text),
+        apple_quote(title)
+    );
+    apple_script(&script, false);
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn show(_alert: &Value) {}

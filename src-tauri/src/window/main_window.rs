@@ -33,14 +33,27 @@ pub fn create(app: &AppHandle, app_state: &AppState, visible: bool) -> tauri::Re
         .build()?;
     restore_geometry(&window, app_state);
     // Achaja is a full-screen app: no window frame to resize, minimize and close are in its top bar
-    let _ = window.set_resizable(false);
-    let _ = window.set_fullscreen(true);
+    fill_screen(&window);
     // shown by the page once its first frame is drawn (no white flash); hidden when --minimized
     app_state.visible.store(visible, std::sync::atomic::Ordering::Relaxed);
     if !visible {
         let _ = window.hide();
     }
     Ok(())
+}
+
+/// Windows: full screen over the taskbar. macOS: the screen without the menu bar and the Dock,
+/// as full screen there is a Space of its own that cannot be minimized.
+#[cfg(not(target_os = "macos"))]
+fn fill_screen(window: &WebviewWindow) {
+    let _ = window.set_resizable(false);
+    let _ = window.set_fullscreen(true);
+}
+
+#[cfg(target_os = "macos")]
+fn fill_screen(window: &WebviewWindow) {
+    let _ = window.maximize();
+    let _ = window.set_resizable(false);
 }
 
 /// The size and place saved for the current layout, when that place is still on a monitor.

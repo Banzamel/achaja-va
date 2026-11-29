@@ -40,7 +40,7 @@ impl Vosk {
             .map(Library::from)
         };
         #[cfg(not(windows))]
-        // SAFETY: as above, for the Linux library in tests.
+        // SAFETY: as above, for libvosk.dylib on macOS (one file, no runtime next to it).
         let library = unsafe { Library::new(dll) };
         let vosk = Vosk {
             library: library.map_err(|e| err(format!("{}: {e}", dll.display())))?,

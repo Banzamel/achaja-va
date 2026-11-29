@@ -1,31 +1,20 @@
-//! The hidden Claude Code console: key presses, screen reading and visibility (Windows), and
-//! the pure reading of what the screen shows.
+//! The hidden Claude Code console: key presses, screen reading and visibility (the Windows
+//! console, a pseudo-terminal on macOS), and the pure reading of what the screen shows.
 
 pub mod keys;
+#[cfg(unix)]
+mod pty;
 pub mod screen;
 #[cfg(windows)]
 mod win;
 
+#[cfg(unix)]
+pub use pty::{is_visible, reachable, read_screen, set_visible, spawn, write_keys};
 #[cfg(windows)]
 pub use win::{is_visible, read_screen, set_visible, write_keys};
 
-#[cfg(not(windows))]
-mod other {
-    use crate::error::{AppError, Result};
-
-    pub fn write_keys(_pid: u32, _keys: &[String]) -> Result<()> {
-        Err(AppError::Console("console access needs Windows".into()))
-    }
-    pub fn read_screen(_pid: u32, _history: i16) -> Result<Vec<String>> {
-        Err(AppError::Console("console access needs Windows".into()))
-    }
-    pub fn set_visible(_pid: u32, _visible: bool) -> bool {
-        false
-    }
-    pub fn is_visible(_pid: u32) -> bool {
-        false
-    }
+/// A Windows console outlives the window that started it, so a new window can take it over.
+#[cfg(windows)]
+pub fn reachable(_pid: u32) -> bool {
+    true
 }
-
-#[cfg(not(windows))]
-pub use other::{is_visible, read_screen, set_visible, write_keys};

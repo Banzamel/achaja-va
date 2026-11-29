@@ -1,0 +1,36 @@
+name: macOS build
+
+# Achaja.app in a .dmg for testing on a Mac: ad-hoc signed (no Apple developer account) and
+# universal (Apple silicon and Intel). Built on every push to the macos branch and by hand; the
+# .dmg is the run's artifact, nothing is published.
+on:
+  push:
+    branches: [macos]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm test
+      - run: cargo test --manifest-path src-tauri/Cargo.toml -p achaja-core -p xtask
+      - run: cargo xtask fetch-vosk
+        working-directory: src-tauri
+      - run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Achaja-macOS
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error

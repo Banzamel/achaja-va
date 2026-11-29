@@ -1,6 +1,8 @@
-//! Where Achaja keeps things. Everything lives in the install folder:
+//! Where Achaja keeps things. On Windows everything lives in the install folder:
 //!   <install>\Achaja.exe, <install>\resources\ (rules for Claude, Vosk library, templates)
 //!   <install>\data\  config.json, .mcp.json, .claude\ (the Claude workspace), state\, models\, webview\
+//! On macOS the program is Achaja.app (resources in Contents/Resources/resources) and data/ and
+//! backups/ live in ~/Library/Application Support/Achaja, as an update replaces the whole app.
 //! The data folder is also the working folder of the hidden Claude session, so the relative paths
 //! in its rules (state\..., config.json) keep working. ACHAJA_DATA / ACHAJA_RESOURCES override the
 //! folders in development; nothing is ever written to %APPDATA% or %LOCALAPPDATA%.
@@ -12,6 +14,8 @@ use std::sync::OnceLock;
 pub struct Paths {
     pub exe: PathBuf,
     pub install: PathBuf,
+    /// The folder holding data and backups.
+    pub home: PathBuf,
     pub data: PathBuf,
     pub resources: PathBuf,
 }
@@ -25,15 +29,17 @@ impl Paths {
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_else(|| PathBuf::from("."));
+        let home = home_folder(&install);
         let data = std::env::var_os("ACHAJA_DATA")
             .map(PathBuf::from)
-            .unwrap_or_else(|| install.join("data"));
+            .unwrap_or_else(|| home.join("data"));
         let resources = std::env::var_os("ACHAJA_RESOURCES")
             .map(PathBuf::from)
-            .unwrap_or_else(|| install.join("resources"));
+            .unwrap_or_else(|| bundled_resources(&install));
         Paths {
             exe,
             install,
+            home,
             data,
             resources,
         }
@@ -44,6 +50,7 @@ impl Paths {
         Paths {
             exe: PathBuf::from("Achaja.exe"),
             install: data.to_path_buf(),
+            home: data.to_path_buf(),
             data: data.to_path_buf(),
             resources: resources.to_path_buf(),
         }
@@ -87,6 +94,29 @@ impl Paths {
             .filter(|part| !part.is_empty())
             .fold(self.resources.clone(), |acc, part| acc.join(part))
     }
+}
+
+#[cfg(target_os = "macos")]
+fn home_folder(_install: &Path) -> PathBuf {
+    let user = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    user.join("Library").join("Application Support").join("Achaja")
+}
+
+#[cfg(not(target_os = "macos"))]
+fn home_folder(install: &Path) -> PathBuf {
+    install.to_path_buf()
+}
+
+/// Achaja.app/Contents/MacOS/Achaja keeps its resources in Achaja.app/Contents/Resources.
+#[cfg(target_os = "macos")]
+fn bundled_resources(install: &Path) -> PathBuf {
+    let contents = install.parent().unwrap_or(install);
+    contents.join("Resources").join("resources")
+}
+
+#[cfg(not(target_os = "macos"))]
+fn bundled_resources(install: &Path) -> PathBuf {
+    install.join("resources")
 }
 
 /// The folders of this run (detected once from the executable's place).

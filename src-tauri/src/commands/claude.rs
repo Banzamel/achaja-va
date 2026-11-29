@@ -118,6 +118,6 @@ pub fn claude_open_dir(project: Option<String>) -> Result<()> {
         Some(project) if !project.contains(['/', '\\']) => sessions::projects_dir().join(project),
         _ => base,
     };
-    achaja_core::process::hidden("explorer.exe").arg(dir).spawn()?;
+    achaja_core::process::show_folder(&dir)?;
     Ok(())
 }

@@ -1,5 +1,6 @@
 //! Key names the listener and the Terminal tab send to the Claude console: space, enter, esc,
-//! backspace, ctrl+u, up, down, tab, or "text:<any text>" typed character by character.
+//! backspace, ctrl+u, up, down, tab, or "text:<any text>" typed character by character. Windows
+//! gets console key events, macOS the bytes a terminal sends.
 
 pub const LEFT_CTRL_PRESSED: u32 = 0x0008;
 pub const ENHANCED_KEY: u32 = 0x0100;
@@ -54,9 +55,42 @@ pub fn expand(keys: &[String]) -> Vec<Key> {
     out
 }
 
+/// The bytes a terminal sends for the key names (the session's pseudo-terminal on macOS).
+pub fn terminal_bytes(keys: &[String]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for key in keys {
+        if let Some(text) = key.strip_prefix("text:") {
+            out.extend_from_slice(text.as_bytes());
+            continue;
+        }
+        let bytes: &[u8] = match key.as_str() {
+            "space" => b" ",
+            "enter" => {
+                b"
+"
+            }
+            "esc" => b"\x1b",
+            "backspace" => b"\x7f",
+            "ctrl+u" => b"\x15",
+            "up" => b"\x1b[A",
+            "down" => b"\x1b[B",
+            "tab" => b"\t",
+            _ => b"",
+        };
+        out.extend_from_slice(bytes);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn terminal_bytes_of_names_and_text() {
+        let bytes = terminal_bytes(&["ctrl+u".into(), "text:żó".into(), "up".into(), "nope".into()]);
+        assert_eq!(bytes, [b"\x15".as_slice(), "żó".as_bytes(), b"\x1b[A"].concat());
+    }
 
     #[test]
     fn expands_names_and_text() {

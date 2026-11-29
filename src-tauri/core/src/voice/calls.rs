@@ -1,7 +1,8 @@
 //! Is another program using the microphone right now (a Teams, Zoom or Meet call)? Windows keeps
 //! it under HKCU\...\CapabilityAccessManager\ConsentStore\microphone: an app whose
 //! LastUsedTimeStop is 0 after a LastUsedTimeStart is recording now. Achaja itself (its wake-word
-//! listener) and Claude Code (dictation) do not count. Only read; nothing is changed.
+//! listener) and Claude Code (dictation) do not count. macOS asks CoreAudio. Only read; nothing
+//! is changed.
 
 /// The exe or package names that never count as "a call".
 pub const OWN: &[&str] = &["achaja.exe", "claude.exe", "node.exe"];
@@ -50,12 +51,110 @@ pub fn in_use() -> Option<String> {
     recording(&entries)
 }
 
-// macOS (part of the macOS port, tested on a Mac): CoreAudio's process objects
-// (kAudioHardwarePropertyProcessObjectList, macOS 14.2+) with kAudioProcessPropertyIsRunningInput
-// and kAudioProcessPropertyPID give the processes recording now; our own PID and claude are
-// skipped exactly like OWN here. Older macOS only knows "the mic is busy", which Achaja's own
-// listener always makes true, so there the switch stays manual.
-#[cfg(not(windows))]
+/// macOS 14.2+: CoreAudio lists its client processes and which of them record now. Older
+/// macOS only knows "the mic is busy", which Achaja's own listener always makes true, so there
+/// the switch stays manual.
+#[cfg(target_os = "macos")]
+pub fn in_use() -> Option<String> {
+    let me = std::process::id();
+    mac::recording_pids()
+        .into_iter()
+        .filter(|pid| *pid != me)
+        .filter_map(crate::process::process_name)
+        .find(|name| !OWN.contains(&name.as_str()))
+}
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct Address {
+        selector: u32,
+        scope: u32,
+        element: u32,
+    }
+
+    #[link(name = "CoreAudio", kind = "framework")]
+    extern "C" {
+        fn AudioObjectGetPropertyDataSize(
+            object: u32,
+            address: *const Address,
+            qualifier_size: u32,
+            qualifier: *const c_void,
+            size: *mut u32,
+        ) -> i32;
+        fn AudioObjectGetPropertyData(
+            object: u32,
+            address: *const Address,
+            qualifier_size: u32,
+            qualifier: *const c_void,
+            size: *mut u32,
+            data: *mut c_void,
+        ) -> i32;
+    }
+
+    const fn code(name: &[u8; 4]) -> u32 {
+        u32::from_be_bytes(*name)
+    }
+
+    const SYSTEM_OBJECT: u32 = 1;
+    const SCOPE_GLOBAL: u32 = code(b"glob");
+    const ELEMENT_MAIN: u32 = 0;
+    const PROCESS_LIST: u32 = code(b"prs#");
+    const PROCESS_PID: u32 = code(b"ppid");
+    const RUNNING_INPUT: u32 = code(b"piri");
+
+    fn address(selector: u32) -> Address {
+        Address {
+            selector,
+            scope: SCOPE_GLOBAL,
+            element: ELEMENT_MAIN,
+        }
+    }
+
+    /// One fixed-size value of an audio object.
+    fn value<T: Default>(object: u32, selector: u32) -> Option<T> {
+        let mut out = T::default();
+        let mut size = std::mem::size_of::<T>() as u32;
+        let target = (&mut out as *mut T).cast::<c_void>();
+        // SAFETY: `size` is the size of `out`, which outlives the call.
+        let status =
+            unsafe { AudioObjectGetPropertyData(object, &address(selector), 0, std::ptr::null(), &mut size, target) };
+        (status == 0).then_some(out)
+    }
+
+    fn processes() -> Vec<u32> {
+        let list = address(PROCESS_LIST);
+        let mut size = 0u32;
+        // SAFETY: plain out-parameter; an older macOS without the property returns an error.
+        if unsafe { AudioObjectGetPropertyDataSize(SYSTEM_OBJECT, &list, 0, std::ptr::null(), &mut size) } != 0 {
+            return Vec::new();
+        }
+        let mut objects = vec![0u32; size as usize / std::mem::size_of::<u32>()];
+        let target = objects.as_mut_ptr().cast::<c_void>();
+        // SAFETY: the buffer holds `size` bytes.
+        let status =
+            unsafe { AudioObjectGetPropertyData(SYSTEM_OBJECT, &list, 0, std::ptr::null(), &mut size, target) };
+        if status != 0 {
+            return Vec::new();
+        }
+        objects.truncate(size as usize / std::mem::size_of::<u32>());
+        objects
+    }
+
+    /// The PIDs of the processes taking audio from a microphone now.
+    pub fn recording_pids() -> Vec<u32> {
+        processes()
+            .into_iter()
+            .filter(|object| value::<u32>(*object, RUNNING_INPUT).unwrap_or(0) != 0)
+            .filter_map(|object| value::<i32>(object, PROCESS_PID))
+            .filter_map(|pid| u32::try_from(pid).ok())
+            .collect()
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn in_use() -> Option<String> {
     None
 }

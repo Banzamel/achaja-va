@@ -9,13 +9,13 @@ use crate::error::Result;
 
 pub const BLOCK: usize = 4000;
 /// How often an open stream checks whether its device came back or went away.
-#[cfg(windows)]
+#[cfg(audio)]
 const CHECK_SECONDS: f64 = 5.0;
 /// i16 full scale, to turn samples into -1..1 floats.
-#[cfg(windows)]
+#[cfg(audio)]
 const I16_SCALE: f32 = 32768.0;
 
-#[cfg(windows)]
+#[cfg(audio)]
 pub struct Microphone {
     device: String,
     tx: Sender<Vec<i16>>,
@@ -26,7 +26,7 @@ pub struct Microphone {
     checked: f64,
 }
 
-#[cfg(windows)]
+#[cfg(audio)]
 impl Microphone {
     pub fn new(device: &str, tx: Sender<Vec<i16>>) -> Self {
         Self {
@@ -103,7 +103,7 @@ impl Microphone {
 }
 
 /// Collects resampled audio into blocks for the recognizer thread.
-#[cfg(windows)]
+#[cfg(audio)]
 struct Feeder {
     tx: Sender<Vec<i16>>,
     channels: u16,
@@ -112,7 +112,7 @@ struct Feeder {
     pending: Vec<i16>,
 }
 
-#[cfg(windows)]
+#[cfg(audio)]
 impl Feeder {
     fn new(tx: Sender<Vec<i16>>, channels: u16, rate: u32) -> Self {
         Self {
@@ -134,13 +134,13 @@ impl Feeder {
     }
 }
 
-/// Elsewhere there is no microphone (the core's tests run on Linux).
-#[cfg(not(windows))]
+/// Linux has no microphone here (the core's tests run there).
+#[cfg(not(audio))]
 pub struct Microphone {
     pub name: String,
 }
 
-#[cfg(not(windows))]
+#[cfg(not(audio))]
 impl Microphone {
     pub fn new(_device: &str, _tx: Sender<Vec<i16>>) -> Self {
         Self { name: String::new() }
@@ -149,7 +149,7 @@ impl Microphone {
         false
     }
     pub fn open(&mut self) -> Result<()> {
-        Err(crate::error::AppError::Audio("the microphone needs Windows".into()))
+        Err(crate::error::AppError::Audio("no microphone on this system".into()))
     }
     pub fn close(&mut self) {}
     pub fn device_changed(&mut self) -> bool {

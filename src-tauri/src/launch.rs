@@ -59,6 +59,8 @@ fn become_the_one(paths: &Paths, settings: bool) -> bool {
 
 pub fn prepare(args: &[String]) -> Option<Start> {
     let has = |flag: &str| args.iter().any(|arg| arg == flag);
+    // macOS: before any thread starts, as changing the environment is not thread-safe
+    achaja_core::process::adopt_login_path();
     let paths = paths().clone();
     if let Err(error) = ensure_dirs(&paths) {
         fatal::show(&format!(

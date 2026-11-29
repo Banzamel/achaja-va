@@ -16,7 +16,14 @@ pub fn show(text: &str) {
     };
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub fn show(text: &str) {
+    use achaja_core::process::{apple_quote, apple_script};
+    let script = format!("display alert \"Achaja\" message {} as critical", apple_quote(text));
+    apple_script(&script, true);
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn show(text: &str) {
     eprintln!("{text}");
 }

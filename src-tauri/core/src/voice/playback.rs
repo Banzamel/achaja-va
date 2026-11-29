@@ -1,11 +1,12 @@
-//! Playing speech on a local device: MP3 answers (stoppable) and the trimmed wake reply clip.
+//! Playing speech on a local device: MP3 answers (stoppable), the trimmed wake reply clip and
+//! the listener's short signals.
 
-#[cfg(not(windows))]
+#[cfg(not(audio))]
 use super::clip::Clip;
-#[cfg(not(windows))]
+#[cfg(not(audio))]
 use crate::error::{AppError, Result};
 
-#[cfg(windows)]
+#[cfg(audio)]
 mod imp {
     use std::io::Cursor;
     use std::time::Duration;
@@ -61,33 +62,49 @@ mod imp {
         sink.sleep_until_end();
         Ok(())
     }
+
+    /// A quiet sine tone on the default output: macOS has no Beep like Windows.
+    #[cfg(target_os = "macos")]
+    pub fn tone(freq: u32, ms: u32) -> Result<()> {
+        const VOLUME: f32 = 0.2;
+        let stream = open("")?;
+        let sink = Sink::connect_new(stream.mixer());
+        let sine = rodio::source::SineWave::new(freq as f32)
+            .take_duration(Duration::from_millis(u64::from(ms)))
+            .amplify(VOLUME);
+        sink.append(sine);
+        sink.sleep_until_end();
+        Ok(())
+    }
 }
 
-#[cfg(windows)]
+#[cfg(audio)]
 pub use imp::{decode, play_clip, play_mp3};
 
-#[cfg(not(windows))]
+#[cfg(not(audio))]
 pub fn play_mp3(_mp3: &[u8], _device: &str, _stop: &dyn Fn() -> bool) -> Result<()> {
-    Err(AppError::Audio("audio playback needs Windows".into()))
+    Err(AppError::Audio("no audio playback on this system".into()))
 }
 
-#[cfg(not(windows))]
+#[cfg(not(audio))]
 pub fn decode(_mp3: &[u8]) -> Result<Clip> {
-    Err(AppError::Audio("audio decoding needs Windows".into()))
+    Err(AppError::Audio("no audio decoding on this system".into()))
 }
 
-#[cfg(not(windows))]
+#[cfg(not(audio))]
 pub fn play_clip(_clip: &Clip, _device: &str) -> Result<()> {
-    Err(AppError::Audio("audio playback needs Windows".into()))
+    Err(AppError::Audio("no audio playback on this system".into()))
 }
 
-/// Windows' Beep (the signals of the listener); silent elsewhere.
+/// The listener's signals: Windows' Beep, a sine tone on macOS, silent elsewhere.
 pub fn beep(freq: u32, ms: u32) {
     #[cfg(windows)]
     // SAFETY: a plain synchronous Win32 call.
     unsafe {
         windows_sys::Win32::System::Diagnostics::Debug::Beep(freq, ms);
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let _ = imp::tone(freq, ms);
+    #[cfg(not(audio))]
     let _ = (freq, ms);
 }

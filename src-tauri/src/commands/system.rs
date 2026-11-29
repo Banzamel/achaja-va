@@ -1,5 +1,6 @@
 //! The menu's system actions: editing config.json, backups, links, updates, and starting with
-//! Windows (the HKCU Run entry; nothing is written into the user profile).
+//! the system (Windows: the HKCU Run entry, nothing is written into the user profile; macOS: a
+//! LaunchAgent).
 
 use std::sync::Arc;
 
@@ -11,14 +12,13 @@ use crate::host::AppState;
 
 type StateRef<'a> = State<'a, Arc<AppState>>;
 
+#[cfg(windows)]
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #[tauri::command]
 pub fn edit_config(app_state: StateRef) -> Result<()> {
     achaja_core::config::load_raw(&app_state.paths)?; // creates it from the template when missing
-    std::process::Command::new("notepad.exe")
-        .arg(app_state.paths.config())
-        .spawn()?;
+    achaja_core::process::edit_text(&app_state.paths.config())?;
     Ok(())
 }
 
@@ -41,7 +41,7 @@ pub async fn backup_now(app_state: StateRef<'_>) -> Result<(String, usize)> {
 pub fn open_backups(app_state: StateRef) -> Result<()> {
     let folder = achaja_core::backup::settings(&app_state.paths).folder;
     std::fs::create_dir_all(&folder)?;
-    std::process::Command::new("explorer.exe").arg(folder).spawn()?;
+    achaja_core::process::show_folder(&folder)?;
     Ok(())
 }
 
@@ -86,12 +86,57 @@ pub fn autostart_set(on: bool) -> Result<()> {
     Ok(())
 }
 
-#[cfg(not(windows))]
+/// macOS: a login item as a LaunchAgent in ~/Library/LaunchAgents (what "Open at Login" of
+/// apps without a helper does).
+#[cfg(target_os = "macos")]
+fn launch_agent() -> std::path::PathBuf {
+    let home = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_default();
+    home.join("Library")
+        .join("LaunchAgents")
+        .join("pl.banzamel.achaja.plist")
+}
+
+#[cfg(target_os = "macos")]
+pub fn autostart_get() -> bool {
+    launch_agent().is_file()
+}
+
+#[cfg(target_os = "macos")]
+pub fn autostart_set(on: bool) -> Result<()> {
+    let file = launch_agent();
+    if !on {
+        let _ = std::fs::remove_file(&file);
+        return Ok(());
+    }
+    let exe = achaja_core::paths::paths().exe.display().to_string();
+    let exe = exe.replace('&', "&amp;").replace('<', "&lt;");
+    let plist = format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>pl.banzamel.achaja</string>
+  <key>ProgramArguments</key><array><string>{exe}</string><string>--minimized</string></array>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+"#
+    );
+    if let Some(folder) = file.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    std::fs::write(&file, plist)?;
+    Ok(())
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn autostart_get() -> bool {
     false
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn autostart_set(_on: bool) -> Result<()> {
     Ok(())
 }

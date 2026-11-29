@@ -48,7 +48,7 @@ pub fn settings(paths: &Paths) -> Settings {
     let folder = config.str_or("backup.folder", "");
     Settings {
         folder: if folder.is_empty() {
-            paths.install.join("backups")
+            paths.home.join("backups")
         } else {
             PathBuf::from(folder)
         },
