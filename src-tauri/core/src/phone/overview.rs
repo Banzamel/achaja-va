@@ -24,7 +24,7 @@ pub struct Overview {
     pub next_event: Option<Event>,
     /// Today's events the reminders know of (the next hours), soonest first - the day's timeline.
     pub events_today: Vec<Event>,
-    /// Important mail sorted today by the watcher (the Today panel's mail card).
+    /// Important mail today: sorted by the watcher plus Gmail's (the Today panel's mail card).
     pub mail_important: usize,
 }
 
@@ -105,10 +105,14 @@ pub fn overview(paths: &Paths) -> Overview {
         .and_hms_opt(0, 0, 0)
         .and_then(|x| x.and_local_timezone(chrono::Local).single())
         .map_or(0.0, |x| x.timestamp() as f64);
-    overview.mail_important = crate::mail::log::load(paths)
-        .iter()
-        .filter(|e| e.at >= midnight && e.category == "important")
-        .count();
+    let gmail = state["important_at"].as_array().map_or(0, |times| {
+        times.iter().filter(|at| at.as_f64().unwrap_or(0.0) >= midnight).count()
+    });
+    overview.mail_important = gmail
+        + crate::mail::log::load(paths)
+            .iter()
+            .filter(|e| e.at >= midnight && e.category == "important")
+            .count();
     overview
 }
 

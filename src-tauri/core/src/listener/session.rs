@@ -65,9 +65,10 @@ pub fn start_background(paths: &Paths, config: &Config, bridge: &Bridge) {
         let _ = spawn_self(&["mail", "watch"], &paths.data);
         bridge.log("Nasluch poczty dziala w tle (achaja mail status).");
     }
-    if config.bool_or("phone_alerts.enabled", false) {
+    // the calendar and important mail for the Today cards, also without a phone
+    if crate::phone::settings(config).runs() {
         let _ = spawn_self(&["phone", "run"], &paths.data);
-        bridge.log("Powiadomienia poczty na telefon dzialaja w tle (achaja phone status).");
+        bridge.log("Kalendarz i wazna poczta sprawdzane w tle (achaja phone status).");
     }
     if config.bool_or("news.enabled", false) {
         let _ = spawn_self(&["news", "run"], &paths.data);

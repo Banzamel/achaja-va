@@ -1,4 +1,6 @@
-//! One round of phone alerts and the loop that runs it every minute. Mail every
+//! One round of alerts and the loop that runs it every minute: the calendar and important mail
+//! for the Today cards, sent to the phone when one is set up, otherwise shown as desktop
+//! notifications. Mail every
 //! phone_alerts.interval_minutes: Gmail through the connector (when on and connected) and the mail
 //! accounts from the settings (the watcher's log while it runs, otherwise read here, inbox.rs) -
 //! each works without the other. Calendar reminders through the Google Calendar connector are
@@ -23,6 +25,8 @@ const MINUTE_SECS: f64 = 60.0;
 const EARLY_SECS: f64 = 5.0;
 const LOOP_PAUSE: std::time::Duration = std::time::Duration::from_secs(60);
 const LOGGED_ERROR_CHARS: usize = 200;
+/// Times of important Gmail mail kept for the Today card's count.
+const MAX_IMPORTANT: usize = 200;
 
 fn dir(paths: &Paths) -> std::path::PathBuf {
     paths.state().join("phone")
@@ -65,11 +69,15 @@ fn gmail_alerts(paths: &Paths, settings: &Settings, state: &mut Value, lang: &st
     };
     let is_new = |item: &&Value| item["id"].as_str().is_some_and(|id| !seen.iter().any(|x| x == id));
     let fresh: Vec<&Value> = items.iter().filter(is_new).collect();
-    let alerts = fresh
+    let alerts: Vec<Value> = fresh
         .iter()
         .filter(|item| item["notify"] == json!(true))
         .filter_map(|item| alert_from(item, lang))
         .collect();
+    let mut important: Vec<Value> = state["important_at"].as_array().cloned().unwrap_or_default();
+    important.splice(0..0, alerts.iter().map(|_| json!(now())));
+    important.truncate(MAX_IMPORTANT);
+    state["important_at"] = json!(important);
     let mut ids: Vec<String> = fresh
         .iter()
         .filter_map(|item| item["id"].as_str().map(str::to_string))
@@ -168,8 +176,21 @@ fn calendar_round(paths: &Paths, settings: &Settings, state: &mut Value, lang: &
     push_pending(state, alerts);
 }
 
+/// Without a phone the waiting alerts become desktop notifications (at most five a round).
+fn show_on_desktop(state: &mut Value) {
+    let pending: Vec<Value> = state["pending"].as_array().cloned().unwrap_or_default();
+    for alert in pending.iter().take(MAX_ALERTS) {
+        crate::news::toast::show(alert);
+    }
+    state["pending"] = json!([]);
+}
+
 /// Sends the waiting alerts (at most five, then one summary push).
 async fn deliver(paths: &Paths, settings: &Settings, state: &mut Value, lang: &str) {
+    if !settings.to_phone() {
+        show_on_desktop(state);
+        return;
+    }
     let mut pending: Vec<Value> = state["pending"].as_array().cloned().unwrap_or_default();
     let speak = settings.voice_hours.trim().is_empty()
         || crate::mail::watch::announce::inside(&settings.voice_hours, chrono::Local::now().time());
@@ -238,8 +259,8 @@ pub fn run_loop(paths: &Paths) -> i32 {
     loop {
         let config = crate::config::load_or_default(paths);
         let settings = super::settings(&config);
-        if !settings.enabled {
-            log(paths, "phone_alerts wylaczone - koncze.");
+        if !settings.runs() {
+            log(paths, "Kalendarz, Gmail i konta poczty wylaczone - koncze.");
             return 0;
         }
         runtime.block_on(round(paths, &config, &settings, false));

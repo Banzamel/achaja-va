@@ -43,6 +43,7 @@ pub enum PhoneCmd {
 
 #[derive(Debug, Clone)]
 pub struct Settings {
+    /// Alerts go to the phone (Home Assistant); without it they are desktop notifications.
     pub enabled: bool,
     pub service: String,
     pub interval: f64,
@@ -72,8 +73,20 @@ pub fn settings(config: &Config) -> Settings {
         imap: config.bool_or("phone_alerts.imap", true),
         media_stream: config.str_or("phone_alerts.media_stream", "alarm_stream_max"),
         gmail: config.bool_or("phone_alerts.gmail", true),
-        calendar: config.bool_or("phone_alerts.calendar", false),
+        calendar: config.bool_or("phone_alerts.calendar", true),
         calendar_minutes: config.f64_or("phone_alerts.calendar_minutes", 15.0).clamp(1.0, 120.0),
+    }
+}
+
+impl Settings {
+    /// The checks run for the Today cards (calendar, important mail) even without a phone.
+    pub fn runs(&self) -> bool {
+        self.enabled || self.gmail || self.calendar || self.imap
+    }
+
+    /// A phone to send to: Home Assistant's notify service is set.
+    pub fn to_phone(&self) -> bool {
+        self.enabled && !self.service.is_empty()
     }
 }
 

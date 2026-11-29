@@ -14,7 +14,7 @@ pub mod morning;
 pub mod overview;
 mod rounds;
 mod slack;
-mod toast;
+pub mod toast;
 mod today;
 
 use clap::Subcommand;

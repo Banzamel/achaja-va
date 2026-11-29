@@ -65,10 +65,7 @@ pub fn terminal_bytes(keys: &[String]) -> Vec<u8> {
         }
         let bytes: &[u8] = match key.as_str() {
             "space" => b" ",
-            "enter" => {
-                b"
-"
-            }
+            "enter" => b"\r",
             "esc" => b"\x1b",
             "backspace" => b"\x7f",
             "ctrl+u" => b"\x15",
@@ -90,6 +87,8 @@ mod tests {
     fn terminal_bytes_of_names_and_text() {
         let bytes = terminal_bytes(&["ctrl+u".into(), "text:żó".into(), "up".into(), "nope".into()]);
         assert_eq!(bytes, [b"\x15".as_slice(), "żó".as_bytes(), b"\x1b[A"].concat());
+        // Enter is a carriage return: a line feed only starts a new line in Claude Code's input
+        assert_eq!(terminal_bytes(&["enter".into()]), b"\r");
     }
 
     #[test]

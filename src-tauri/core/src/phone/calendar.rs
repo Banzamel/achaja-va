@@ -26,10 +26,13 @@ fn schema() -> Value {
 
 /// (connector statuses, events starting in the next hours); None when it could not read them.
 pub fn fetch(paths: &Paths, settings: &Settings, now: DateTime<Local>) -> (Statuses, Option<Vec<Value>>) {
-    let (from, to) = (
-        now.to_rfc3339(),
-        (now + chrono::Duration::hours(AHEAD_HOURS)).to_rfc3339(),
-    );
+    // the next hours, and the rest of today for the day's timeline
+    let ahead = now + chrono::Duration::hours(AHEAD_HOURS);
+    let midnight = (now.date_naive() + chrono::Duration::days(1))
+        .and_hms_opt(0, 0, 0)
+        .and_then(|x| x.and_local_timezone(Local).single())
+        .unwrap_or(ahead);
+    let (from, to) = (now.to_rfc3339(), ahead.max(midnight).to_rfc3339());
     let prompt = format!("List the events of all my calendars (list_calendars, then list_events for each) that start between {from} and {to}. Skip all-day events and events I declined. For each: id, title (short, as written), start as RFC 3339 with the UTC offset, location (a place name, or an empty string). Return the JSON.");
     let schema = schema();
     let ask = Ask {

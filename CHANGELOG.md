@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- macOS: commands typed into the Claude session are sent again — Enter went in as a new line (quick tiles such as *What's new at work* and typed commands stayed in Claude's input box).
+- **Calendar and mail without a phone:** the Today cards (next event, the day's timeline, important mail) read Google Calendar and Gmail through the Claude connectors on their own; Home Assistant and the phone are only needed for alerts on the phone. Without them reminders and important mail come as desktop notifications. The calendar is read for the rest of the day, not only the next three hours.
 - macOS: Achaja opens in full screen on a desktop of its own, like other Mac apps (switch with three fingers or Ctrl+←/→); the simple full screen of 0.18 left the window shifted and cut off. Minimize hides it, the Dock icon brings it back; outside full screen (the green button or Ctrl+Cmd+F) the window can be moved and resized.
 
 ## [0.18.1] - 2026-11-29
