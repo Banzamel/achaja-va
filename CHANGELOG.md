@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-11-29
+
 - macOS: commands typed into the Claude session are sent again — Enter went in as a new line (quick tiles such as *What's new at work* and typed commands stayed in Claude's input box).
 - **Calendar and mail without a phone:** the Today cards (next event, the day's timeline, important mail) read Google Calendar and Gmail through the Claude connectors on their own; Home Assistant and the phone are only needed for alerts on the phone. Without them reminders and important mail come as desktop notifications. The calendar is read for the rest of the day, not only the next three hours.
 - macOS: Achaja opens in full screen on a desktop of its own, like other Mac apps (switch with three fingers or Ctrl+←/→); the simple full screen of 0.18 left the window shifted and cut off. Minimize hides it, the Dock icon brings it back; outside full screen (the green button or Ctrl+Cmd+F) the window can be moved and resized.
@@ -352,7 +354,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.1...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.2...HEAD
+[0.18.2]: https://github.com/Banzamel/achaja-va/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/Banzamel/achaja-va/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/Banzamel/achaja-va/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/Banzamel/achaja-va/compare/v0.17.0...v0.17.1
