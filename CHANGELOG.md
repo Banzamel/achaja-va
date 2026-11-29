@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.18.5] - 2026-11-29
+
 - The calendar card shows the next three days: the next event big, the following ones with their day and time (the *in N min* pill only within two hours).
 
 ## [0.18.4] - 2026-11-29
@@ -368,7 +370,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.4...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.5...HEAD
+[0.18.5]: https://github.com/Banzamel/achaja-va/compare/v0.18.4...v0.18.5
 [0.18.4]: https://github.com/Banzamel/achaja-va/compare/v0.18.3...v0.18.4
 [0.18.3]: https://github.com/Banzamel/achaja-va/compare/v0.18.2...v0.18.3
 [0.18.2]: https://github.com/Banzamel/achaja-va/compare/v0.18.1...v0.18.2
