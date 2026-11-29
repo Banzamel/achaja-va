@@ -6,6 +6,9 @@ GitHub release description.
 
 ## [Unreleased]
 
+- Achaja's session starts with Claude in Chrome (`--chrome`, the same switch as the agents'): a separate Achaja account had no Chrome tools.
+- The quick commands stay in one row on narrower screens (a MacBook), and the last exchanges give way to the orb and Achaja's state instead of being drawn over them.
+
 ## [0.18.3] - 2026-11-29
 
 - A missing speech model is downloaded at start by itself, with a note in the conversation (it used to be an error in the log only); listening starts once it is there.

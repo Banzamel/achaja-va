@@ -1,4 +1,4 @@
-//! The command line of the hidden Achaja session (claude with its name, model, effort, remote
+//! The command line of the hidden Achaja session (claude with its name, model, effort, Chrome, remote
 //! control and --continue) and Windows command-line quoting.
 
 use std::path::Path;
@@ -19,6 +19,10 @@ pub fn session_args(config: &Config, resume: bool) -> Vec<String> {
     let effort = config.str_or("achaja.effort", "");
     if !effort.is_empty() {
         args.extend(["--effort".into(), effort]);
+    }
+    // Claude in Chrome, as the agents get it: a new own account has no "enabled by default" yet
+    if config.bool_or("agents.chrome", true) {
+        args.push("--chrome".into());
     }
     if config.bool_or("achaja.remote_control", true) {
         // the session can also be driven from the phone or claude.ai/code

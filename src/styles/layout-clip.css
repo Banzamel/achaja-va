@@ -22,3 +22,32 @@
 .today-key {
   min-width: 6.4em;
 }
+
+/* the stage on narrower screens (a MacBook): the orb, the name and the state keep their room, and
+   the last exchanges give way - the oldest ones are clipped under the fade instead of being drawn
+   over the state */
+.stage-center {
+  flex: 1 0 auto;
+}
+.recent {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  justify-content: flex-end;
+}
+/* the quick commands stay one row: the tiles shrink, a long label is cut with … */
+.quick {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+.quick-tile {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 150px;
+  overflow: hidden;
+}
+.quick-tile > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
