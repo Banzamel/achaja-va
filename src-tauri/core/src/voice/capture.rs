@@ -67,23 +67,23 @@ impl Microphone {
         let (device, wanted) =
             super::devices::input_device(&self.device).ok_or_else(|| AppError::Audio("no microphone".into()))?;
         self.standing_in = !wanted && !self.device.trim().is_empty();
-        self.name = device.name().unwrap_or_default();
+        self.name = device.to_string();
         let supported = device
             .default_input_config()
             .map_err(|e| AppError::Audio(e.to_string()))?;
-        let (channels, rate) = (supported.channels(), supported.sample_rate().0);
+        let (channels, rate) = (supported.channels(), supported.sample_rate());
         let config = supported.config();
         let on_error = |e| eprintln!("microphone: {e}");
         let stream = match supported.sample_format() {
             SampleFormat::F32 => {
                 let mut feeder = Feeder::new(self.tx.clone(), channels, rate);
-                device.build_input_stream(&config, move |data: &[f32], _: &_| feeder.push(data), on_error, None)
+                device.build_input_stream(config, move |data: &[f32], _: &_| feeder.push(data), on_error, None)
             }
             SampleFormat::I16 => {
                 let mut feeder = Feeder::new(self.tx.clone(), channels, rate);
                 let to_float = |data: &[i16]| data.iter().map(|x| f32::from(*x) / I16_SCALE).collect::<Vec<_>>();
                 device.build_input_stream(
-                    &config,
+                    config,
                     move |data: &[i16], _: &_| feeder.push(&to_float(data)),
                     on_error,
                     None,

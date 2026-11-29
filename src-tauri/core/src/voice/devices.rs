@@ -2,7 +2,7 @@
 //! stores a part of the name ("JBL"); an empty value means the system default.
 
 #[cfg(audio)]
-use rodio::cpal::traits::{DeviceTrait, HostTrait};
+use rodio::cpal::traits::HostTrait;
 
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct DeviceNames {
@@ -17,7 +17,7 @@ pub fn list() -> DeviceNames {
         let mut names: Vec<String> = devices
             .unwrap_or_default()
             .iter()
-            .filter_map(|device| device.name().ok())
+            .map(|device| device.to_string())
             .collect();
         names.sort();
         names.dedup();
@@ -41,12 +41,9 @@ fn pick(devices: impl Iterator<Item = rodio::cpal::Device>, wanted: &str) -> Opt
     if wanted.is_empty() {
         return None;
     }
-    devices.into_iter().find(|device| {
-        device
-            .name()
-            .map(|name| name.to_lowercase().contains(&wanted))
-            .unwrap_or(false)
-    })
+    devices
+        .into_iter()
+        .find(|device| device.to_string().to_lowercase().contains(&wanted))
 }
 
 /// The wanted microphone and whether it is that one (false = the system default stood in for it).

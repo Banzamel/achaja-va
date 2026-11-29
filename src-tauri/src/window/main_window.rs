@@ -50,10 +50,16 @@ fn fill_screen(window: &WebviewWindow) {
     let _ = window.set_fullscreen(true);
 }
 
+/// A frameless window has no zoom on macOS, so it is placed over the screen's work area itself.
 #[cfg(target_os = "macos")]
 fn fill_screen(window: &WebviewWindow) {
-    let _ = window.maximize();
     let _ = window.set_resizable(false);
+    let Ok(Some(monitor)) = window.current_monitor() else {
+        return;
+    };
+    let area = monitor.work_area();
+    let _ = window.set_position(area.position);
+    let _ = window.set_size(area.size);
 }
 
 /// The size and place saved for the current layout, when that place is still on a monitor.

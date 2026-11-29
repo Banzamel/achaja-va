@@ -131,7 +131,12 @@ mod mac {
         if unsafe { AudioObjectGetPropertyDataSize(SYSTEM_OBJECT, &list, 0, std::ptr::null(), &mut size) } != 0 {
             return Vec::new();
         }
-        let mut objects = vec![0u32; size as usize / std::mem::size_of::<u32>()];
+        // an empty Vec's pointer is dangling, which CoreAudio must never be handed
+        let count = size as usize / std::mem::size_of::<u32>();
+        if count == 0 {
+            return Vec::new();
+        }
+        let mut objects = vec![0u32; count];
         let target = objects.as_mut_ptr().cast::<c_void>();
         // SAFETY: the buffer holds `size` bytes.
         let status =

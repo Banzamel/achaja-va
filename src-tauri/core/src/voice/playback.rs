@@ -11,16 +11,16 @@ mod imp {
     use std::io::Cursor;
     use std::time::Duration;
 
-    use rodio::{Decoder, OutputStream, OutputStreamBuilder, Sink, Source};
+    use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
 
     use super::super::clip::Clip;
     use super::super::devices::output_device;
     use crate::error::{AppError, Result};
 
-    fn open(device: &str) -> Result<OutputStream> {
+    fn open(device: &str) -> Result<MixerDeviceSink> {
         let output = output_device(device).ok_or_else(|| AppError::Audio("no audio output device".into()))?;
-        let mut stream = OutputStreamBuilder::from_device(output)
-            .and_then(|builder| builder.open_stream_or_fallback())
+        let mut stream = DeviceSinkBuilder::from_device(output)
+            .and_then(|builder| builder.open_sink_or_fallback())
             .map_err(|e| AppError::Audio(e.to_string()))?;
         stream.log_on_drop(false);
         Ok(stream)
@@ -29,11 +29,11 @@ mod imp {
     pub fn play_mp3(mp3: &[u8], device: &str, stop: &dyn Fn() -> bool) -> Result<()> {
         let stream = open(device)?;
         let source = Decoder::new(Cursor::new(mp3.to_vec())).map_err(|e| AppError::Audio(e.to_string()))?;
-        let sink = Sink::connect_new(stream.mixer());
-        sink.append(source);
-        while !sink.empty() {
+        let player = Player::connect_new(stream.mixer());
+        player.append(source);
+        while !player.empty() {
             if stop() {
-                sink.stop();
+                player.stop();
                 break;
             }
             std::thread::sleep(Duration::from_millis(100));
@@ -43,7 +43,7 @@ mod imp {
 
     pub fn decode(mp3: &[u8]) -> Result<Clip> {
         let source = Decoder::new(Cursor::new(mp3.to_vec())).map_err(|e| AppError::Audio(e.to_string()))?;
-        let (channels, rate) = (source.channels(), source.sample_rate());
+        let (channels, rate) = (source.channels().get(), source.sample_rate().get());
         Ok(Clip {
             channels,
             rate,
@@ -53,13 +53,13 @@ mod imp {
 
     pub fn play_clip(clip: &Clip, device: &str) -> Result<()> {
         let stream = open(device)?;
-        let sink = Sink::connect_new(stream.mixer());
-        sink.append(rodio::buffer::SamplesBuffer::new(
-            clip.channels,
-            clip.rate,
-            clip.samples.clone(),
-        ));
-        sink.sleep_until_end();
+        let player = Player::connect_new(stream.mixer());
+        let channels =
+            rodio::ChannelCount::new(clip.channels).ok_or_else(|| AppError::Audio("a clip without channels".into()))?;
+        let rate =
+            rodio::SampleRate::new(clip.rate).ok_or_else(|| AppError::Audio("a clip without a sample rate".into()))?;
+        player.append(rodio::buffer::SamplesBuffer::new(channels, rate, clip.samples.clone()));
+        player.sleep_until_end();
         Ok(())
     }
 
@@ -68,12 +68,12 @@ mod imp {
     pub fn tone(freq: u32, ms: u32) -> Result<()> {
         const VOLUME: f32 = 0.2;
         let stream = open("")?;
-        let sink = Sink::connect_new(stream.mixer());
+        let player = Player::connect_new(stream.mixer());
         let sine = rodio::source::SineWave::new(freq as f32)
             .take_duration(Duration::from_millis(u64::from(ms)))
             .amplify(VOLUME);
-        sink.append(sine);
-        sink.sleep_until_end();
+        player.append(sine);
+        player.sleep_until_end();
         Ok(())
     }
 }
