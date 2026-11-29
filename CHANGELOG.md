@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- Achaja's session tells whether Jira or Slack is connected by its own connector tools, not by the saved state of the background news checks (which said *not connected* while the news were off).
+
 ## [0.18.2] - 2026-11-29
 
 - macOS: commands typed into the Claude session are sent again — Enter went in as a new line (quick tiles such as *What's new at work* and typed commands stayed in Claude's input box).
