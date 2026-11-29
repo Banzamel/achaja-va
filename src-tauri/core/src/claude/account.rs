@@ -127,7 +127,7 @@ pub async fn usage(paths: &Paths, force: bool) -> Result<Vec<UsageWindow>> {
     let token = credentials["accessToken"].as_str().unwrap_or("");
     if token.is_empty() {
         return Err(AppError::msg(
-            "Brak zalogowanego konta claude.ai w Claude Code (zaloguj sie przyciskiem Zaloguj w zakladce Claude).",
+            "Brak zalogowanego konta claude.ai w Claude Code (zaloguj sie w claude).",
         ));
     }
     let expires_at = num(&credentials, "expiresAt") / 1000.0;
