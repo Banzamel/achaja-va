@@ -198,7 +198,7 @@
   "set.download": "Download the model",
   "set.downloading": "Downloading the model… {pct}%",
   "set.theme": "Window theme",
-  "set.theme_auto": "same as Windows",
+  "set.theme_auto": "like the system",
   "set.theme_light": "light",
   "set.theme_dark": "dark",
 
@@ -210,7 +210,7 @@
   "set.app_update_check": "Check for updates and download them in the background",
   "set.app_update_install_on_quit": "Install a downloaded update when Achaja quits",
   "set.app_show_console_on_prompt": "Show the Claude console when it asks for approval",
-  "set.autostart": "Start Achaja with Windows",
+  "set.autostart": "Start Achaja with the system",
 
   "set.voice": "Voice and microphone",
   "set.voice_sub": "The microphone for the wake word and the output Achaja speaks on.",

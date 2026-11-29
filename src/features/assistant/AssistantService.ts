@@ -46,6 +46,7 @@ export class AssistantService {
     this.store.set({ info, messages: appendMessages([], lines.map(toMessage)) });
     if (info.first_run || info.open_settings) this.setTab('settings');
     await onEvent('achaja://open-settings', () => this.setTab('settings'));
+    await onEvent('achaja://open-terminal', () => this.setTab('term'));
     this.timer = window.setInterval(() => void this.poll(), POLL_MS);
   }
 

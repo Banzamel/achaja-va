@@ -11,7 +11,7 @@ use achaja_core::error::Result;
 use achaja_core::listener::Request;
 use achaja_core::state;
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 
 use crate::host::state::{FeedItem, UpdateView};
 use crate::host::AppState;
@@ -159,10 +159,14 @@ pub fn set_terminal_open(app_state: StateRef, open: bool) {
     app_state.term_open.store(open, Ordering::Relaxed);
 }
 
+/// Shows or hides Claude's console window; where there is none (macOS, or a console Windows
+/// would not show) the Terminal tab shows the session instead.
 #[tauri::command]
-pub fn toggle_console(app_state: StateRef) {
-    if let Some(pid) = app_state.claude_pid() {
-        achaja_core::console::set_visible(pid, !achaja_core::console::is_visible(pid));
+pub fn toggle_console(app: AppHandle, app_state: StateRef) {
+    let Some(pid) = app_state.claude_pid() else { return };
+    let visible = achaja_core::console::is_visible(pid);
+    if !achaja_core::console::set_visible(pid, !visible) {
+        let _ = app.emit_to(crate::window::main_window::LABEL, "achaja://open-terminal", ());
     }
 }
 

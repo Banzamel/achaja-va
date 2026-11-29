@@ -198,7 +198,7 @@
   "set.download": "Pobierz model",
   "set.downloading": "Pobieram model… {pct}%",
   "set.theme": "Wygląd okien",
-  "set.theme_auto": "jak w Windows",
+  "set.theme_auto": "jak w systemie",
   "set.theme_light": "jasny",
   "set.theme_dark": "ciemny",
 
@@ -210,7 +210,7 @@
   "set.app_update_check": "Sprawdzaj aktualizacje i pobieraj je w tle",
   "set.app_update_install_on_quit": "Instaluj pobraną aktualizację przy zamknięciu Achai",
   "set.app_show_console_on_prompt": "Pokazuj konsolę Claude, gdy pyta o zgodę",
-  "set.autostart": "Uruchamiaj Achaję razem z Windows",
+  "set.autostart": "Uruchamiaj Achaję razem z systemem",
 
   "set.voice": "Głos i mikrofon",
   "set.voice_sub": "Mikrofon do słowa wybudzenia i wyjście, na którym Achaja mówi.",
