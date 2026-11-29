@@ -67,7 +67,7 @@ export function TodayPanel() {
   return (
     <aside className="shell-today" aria-label={t('today.title')}>
       <NewsCard news={today.news} />
-      <EventCard event={today.phone?.next_event ?? null} now={now} />
+      <EventCard events={today.phone?.upcoming ?? []} now={now} />
       <TimelineCard items={day} />
       <JiraCard news={today.news} />
       <LimitsCard five={five} week={week} />

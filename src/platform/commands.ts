@@ -110,6 +110,7 @@ export interface PhoneOverview {
   last_check: number;
   pending: number;
   next_event: { title: string; start: string; location: string } | null;
+  upcoming: { title: string; start: string; location: string }[];
   events_today: { title: string; start: string; location: string }[];
   mail_important: number;
 }

@@ -22,6 +22,8 @@ pub struct Overview {
     pub pending: usize,
     /// The next calendar event the reminders know of (title, RFC 3339 start, place).
     pub next_event: Option<Event>,
+    /// The events still to come in the next days, soonest first (the Today card's list).
+    pub upcoming: Vec<Event>,
     /// Today's events the reminders know of (the next hours), soonest first - the day's timeline.
     pub events_today: Vec<Event>,
     /// Important mail today: sorted by the watcher plus Gmail's (the Today panel's mail card).
@@ -69,14 +71,15 @@ fn events_today(state: &Value) -> Vec<Event> {
     list.into_iter().map(|(_, event)| event).collect()
 }
 
-/// The soonest event that has not started yet.
-fn next_event(state: &Value) -> Option<Event> {
+/// Events shown on the Today card.
+const UPCOMING_SHOWN: usize = 4;
+
+/// The events that have not started yet, soonest first.
+fn upcoming(state: &Value) -> Vec<Event> {
     let now = chrono::Local::now();
-    starts(state)
-        .into_iter()
-        .filter(|(start, _)| *start > now)
-        .min_by_key(|(start, _)| *start)
-        .map(|(_, event)| event)
+    let mut list: Vec<(Start, Event)> = starts(state).into_iter().filter(|(start, _)| *start > now).collect();
+    list.sort_by_key(|(start, _)| *start);
+    list.into_iter().take(UPCOMING_SHOWN).map(|(_, event)| event).collect()
 }
 
 pub fn from(config: &Config, state: &Value) -> Overview {
@@ -91,7 +94,8 @@ pub fn from(config: &Config, state: &Value) -> Overview {
         calendar_status: text(&state["calendar_connector"]),
         last_check: state["last_check"].as_f64().unwrap_or(0.0),
         pending: state["pending"].as_array().map_or(0, Vec::len),
-        next_event: next_event(state),
+        next_event: upcoming(state).into_iter().next(),
+        upcoming: upcoming(state),
         events_today: events_today(state),
         mail_important: 0,
     }

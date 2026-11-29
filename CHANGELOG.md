@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- The calendar card shows the next three days: the next event big, the following ones with their day and time (the *in N min* pill only within two hours).
+
 ## [0.18.4] - 2026-11-29
 
 - Achaja's session starts with Claude in Chrome (`--chrome`, the same switch as the agents'): a separate Achaja account had no Chrome tools.

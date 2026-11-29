@@ -1,6 +1,6 @@
-//! Reminders on the phone before Google Calendar events, only through the claude.ai Google
-//! Calendar connector (without it the option is greyed out in the settings). The next hours'
-//! events are read every half hour (one small model call with reading tools only); the loop then
+//! Google Calendar events for the Today card and reminders before them, only through the claude.ai
+//! Google Calendar connector (without it the option is greyed out in the settings). The next three
+//! days' events are read every half hour (one small model call with reading tools only); the loop then
 //! reminds of each event phone_alerts.calendar_minutes before it starts, once per event and time
 //! (a moved event is reminded again).
 
@@ -13,7 +13,8 @@ use crate::paths::Paths;
 use crate::tokens::ledger::{self, Entry};
 
 pub const FETCH_EVERY: f64 = 1800.0;
-const AHEAD_HOURS: i64 = 3;
+/// The Today card shows the events of the next days, not only of today.
+const AHEAD_DAYS: i64 = 3;
 /// A reminder may come this much before its exact minute (the loop ticks every minute).
 const EARLY_SECS: f64 = 30.0;
 const TITLE_CHARS: usize = 100;
@@ -24,15 +25,10 @@ fn schema() -> Value {
     json!({"type": "object", "properties": {"items": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "title": {"type": "string"}, "start": {"type": "string"}, "location": {"type": "string"}}, "required": ["id", "title", "start", "location"]}}}, "required": ["items"]})
 }
 
-/// (connector statuses, events starting in the next hours); None when it could not read them.
+/// (connector statuses, events starting in the next days); None when it could not read them.
 pub fn fetch(paths: &Paths, settings: &Settings, now: DateTime<Local>) -> (Statuses, Option<Vec<Value>>) {
-    // the next hours, and the rest of today for the day's timeline
-    let ahead = now + chrono::Duration::hours(AHEAD_HOURS);
-    let midnight = (now.date_naive() + chrono::Duration::days(1))
-        .and_hms_opt(0, 0, 0)
-        .and_then(|x| x.and_local_timezone(Local).single())
-        .unwrap_or(ahead);
-    let (from, to) = (now.to_rfc3339(), ahead.max(midnight).to_rfc3339());
+    let ahead = now + chrono::Duration::days(AHEAD_DAYS);
+    let (from, to) = (now.to_rfc3339(), ahead.to_rfc3339());
     let prompt = format!("List the events of all my calendars (list_calendars, then list_events for each) that start between {from} and {to}. Skip all-day events and events I declined. For each: id, title (short, as written), start as RFC 3339 with the UTC offset, location (a place name, or an empty string). Return the JSON.");
     let schema = schema();
     let ask = Ask {
