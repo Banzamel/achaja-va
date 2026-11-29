@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- The first release for Windows and macOS together: 0.17.0 was built but its publishing step failed, so its changes (below) come out with this version.
+
 ## [0.17.0] - 2026-11-29
 
 ### Achaja on macOS
