@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- macOS: *Install now* and an update asked for by voice start Achaja again after installing (the Mac update only swaps the app; it stayed closed).
+
 ## [0.18.0] - 2026-11-29
 
 - **A separate Claude account for Achaja** (Settings → General → *Separate Claude account for Achaja*): Achaja's session, agents, background jobs and the work connectors (Gmail, Calendar, Jira, Slack) use their own account, e.g. a company Enterprise one, while `claude` in a terminal keeps yours. Its login lives in `data/claude-account`; *Sign in* on the Claude tab opens a terminal to sign it in or switch it, and the session starts again on it by itself. Turning the option on or off restarts Achaja.

@@ -127,5 +127,12 @@ pub fn install_now(app: &AppHandle, app_state: &AppState, restart: bool) {
     let update = update.restart_after_install(restart);
     if let Err(error) = update.install(bytes) {
         app_state.log(&format!("Instalacja aktualizacji: {error}"));
+        return;
+    }
+    // macOS only swaps Achaja.app in place (the Windows installer starts Achaja itself): the new
+    // bundle is started from the same path
+    #[cfg(not(windows))]
+    if restart {
+        app.restart();
     }
 }
