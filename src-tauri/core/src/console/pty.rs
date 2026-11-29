@@ -35,6 +35,16 @@ fn sessions() -> MutexGuard<'static, HashMap<u32, Session>> {
     map.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+/// How ended sessions ended: the exit and the last lines on their screen, for the log.
+fn endings() -> MutexGuard<'static, HashMap<u32, String>> {
+    static ENDINGS: OnceLock<Mutex<HashMap<u32, String>>> = OnceLock::new();
+    let map = ENDINGS.get_or_init(Default::default);
+    map.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Lines of the last screen kept for the log.
+const LAST_LINES: usize = 15;
+
 fn console_error(error: impl std::fmt::Display) -> AppError {
     AppError::Console(error.to_string())
 }
@@ -74,8 +84,16 @@ pub fn spawn(program: &Path, args: &[String], cwd: &Path, env: &[(String, String
     );
     std::thread::spawn(move || {
         follow(reader, &screen);
-        let _ = child.wait();
+        let exit = child
+            .wait()
+            .map(|status| format!("exit code {}", status.exit_code()))
+            .unwrap_or_else(|error| error.to_string());
         sessions().remove(&pid);
+        let last = screen
+            .lock()
+            .map(|mut parser| lines(&mut parser, 0))
+            .unwrap_or_default();
+        endings().insert(pid, describe_end(&exit, &last));
     });
     Ok(pid)
 }
@@ -93,6 +111,31 @@ fn follow(mut reader: Box<dyn Read + Send>, screen: &Screen) {
             }
         }
     }
+}
+
+/// "exit code 1" and the non-empty lines at the bottom of the screen.
+fn describe_end(exit: &str, last: &[String]) -> String {
+    let shown: Vec<&str> = last
+        .iter()
+        .map(|line| line.trim())
+        .filter(|line| !line.is_empty())
+        .collect();
+    let tail = &shown[shown.len().saturating_sub(LAST_LINES)..];
+    format!("{exit}; last screen:\n{}", tail.join("\n"))
+}
+
+/// How the session of `pid` ended (macOS keeps its last screen for the log). Asked right after
+/// the PID went away, it waits a moment for the terminal's thread to note it.
+pub fn ending(pid: u32) -> Option<String> {
+    const POLLS: usize = 10;
+    const POLL: std::time::Duration = std::time::Duration::from_millis(100);
+    for _ in 0..POLLS {
+        if let Some(ending) = endings().get(&pid) {
+            return Some(ending.clone());
+        }
+        std::thread::sleep(POLL);
+    }
+    None
 }
 
 /// True when this window holds the session's terminal (a claude left from a crashed window
@@ -174,5 +217,6 @@ mod tests {
         }
         assert!(seen);
         crate::process::kill_tree(pid);
+        assert!(ending(pid).is_some_and(|ending| ending.contains("hello")));
     }
 }

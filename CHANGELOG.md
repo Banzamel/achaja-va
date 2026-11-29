@@ -6,6 +6,13 @@ GitHub release description.
 
 ## [Unreleased]
 
+### Achaja on macOS
+
+- **A Mac version** of the same Achaja: `Achaja-<version>.dmg` on the release next to the Windows setup, one app for Apple silicon and Intel, updating itself from the same releases. It is not signed by Apple: the first start needs *System Settings → Privacy & Security → Open Anyway*.
+- The Claude session runs in Achaja's own terminal (the Terminal tab shows it; *Show console* opens that tab), the microphone and voice go through CoreAudio, calls in Teams, Zoom or Meet switch *Busy* on by themselves on macOS 14.2 and later, notifications are macOS notifications and *Start with the system* is a login item.
+- Data and backups live in `~/Library/Application Support/Achaja`; claude is found through the login shell's PATH even when Achaja starts from the Dock.
+- Audio libraries updated (cpal 0.18, rodio 0.23): the old one crashed listing audio devices on macOS.
+
 ### A new look: an open stage over your wallpaper
 
 - **The conversation is an open stage:** a big mic orb in the middle (click to talk), ACHAJA and the state, small tiles for the listener, the Claude session, work connectors and the phone, the last few exchanges fading upwards, the input with *Talk* and *Pause*, and the whole conversation in a panel that slides in on demand.

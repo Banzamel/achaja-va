@@ -9,7 +9,7 @@ pub mod screen;
 mod win;
 
 #[cfg(unix)]
-pub use pty::{is_visible, reachable, read_screen, set_visible, spawn, write_keys};
+pub use pty::{ending, is_visible, reachable, read_screen, set_visible, spawn, write_keys};
 #[cfg(windows)]
 pub use win::{is_visible, read_screen, set_visible, write_keys};
 
@@ -17,4 +17,10 @@ pub use win::{is_visible, read_screen, set_visible, write_keys};
 #[cfg(windows)]
 pub fn reachable(_pid: u32) -> bool {
     true
+}
+
+/// A Windows console closes with its window; there is nothing left to tell.
+#[cfg(windows)]
+pub fn ending(_pid: u32) -> Option<String> {
+    None
 }

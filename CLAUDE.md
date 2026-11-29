@@ -1,6 +1,6 @@
 # Achaja — code repository
 
-A hands-free voice assistant for Windows built on Claude Code: Tauri 2 (Rust) + React 19 +
+A hands-free voice assistant for Windows and macOS built on Claude Code: Tauri 2 (Rust) + React 19 +
 TypeScript (Vite), tests on Vitest and `cargo test`. Public repository `github.com/Banzamel/achaja-va`
 (MIT). The rules Achaja's own Claude session follows are **not** this file: they ship with the
 program in `resources/claude/` (CLAUDE.md, skills, the hooks template, the config template).
@@ -96,6 +96,10 @@ second profile. Never into `%APPDATA%`, `%LOCALAPPDATA%` or the user profile —
 new plugin for `app_*_dir` use. Allowed outside: `%TEMP%` during install/update, the Start menu
 shortcuts, the `HKCU\...\Run` entry for "start with Windows". Claude Code's own files
 (`~/.claude`, `~/.claude.json`: the folder trust and the Claude tab's tidying) belong to Claude Code.
+macOS: Achaja.app, its data and backups in `~/Library/Application Support/Achaja`, the Claude
+session in a pseudo-terminal held by the window (`console/pty.rs`), "Open at Login" as a
+LaunchAgent. It is built only on GitHub Actions (`macos.yml` for test builds on the `macos`
+branch, the release job for tags).
 Development: `ACHAJA_DATA` (data folder), `ACHAJA_RESOURCES` (`resources/`), `ACHAJA_NO_LISTENER`
 (the window without the listener and the Claude session).
 
