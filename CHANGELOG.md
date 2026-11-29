@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-11-29
+
 - The first release for Windows and macOS together: 0.17.0 was built but its publishing step failed, so its changes (below) come out with this version.
 
 ## [0.17.0] - 2026-11-29
@@ -334,7 +336,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.17.1...HEAD
+[0.17.1]: https://github.com/Banzamel/achaja-va/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/Banzamel/achaja-va/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/Banzamel/achaja-va/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/Banzamel/achaja-va/compare/v0.15.0...v0.16.0
