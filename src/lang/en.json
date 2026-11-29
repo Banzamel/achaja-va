@@ -488,6 +488,7 @@
   "not.weekdays": "Mon–Fri",
   "today.news_none": "No news since the morning.",
   "today.in_min": "in {min} min",
+  "today.limits_plan": "This plan has no 5-hour or weekly limits.",
   "today.limits_none": "Cannot read the limits — details on the Claude tab.",
   "today.cal_off": "Calendar not connected — connect the connector on claude.ai.",
   "today.no_event": "Nothing in the next 3 days.",

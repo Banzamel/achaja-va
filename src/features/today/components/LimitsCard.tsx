@@ -9,13 +9,16 @@ interface Props {
   five?: UsageWindow;
   week?: UsageWindow;
   failed: boolean;
+  read: boolean;
 }
 
 function lineOf(t: ReturnType<typeof useT>, props: Props): string {
   if (props.five) {
     return t('today.limit_line', { five: Math.round(props.five.percent), week: Math.round(props.week?.percent ?? 0) });
   }
-  return props.failed ? t('today.limits_none') : t('claude.loading');
+  if (props.failed) return t('today.limits_none');
+  // Enterprise plans have no 5-hour or weekly window: the reading comes back empty
+  return props.read ? t('today.limits_plan') : t('claude.loading');
 }
 
 export function LimitsCard(props: Props) {

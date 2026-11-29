@@ -488,6 +488,7 @@
   "not.weekdays": "pon–pt",
   "today.news_none": "Bez nowości od rana.",
   "today.in_min": "za {min} min",
+  "today.limits_plan": "Ten plan nie ma limitów 5 h i tygodniowych.",
   "today.limits_none": "Nie mogę odczytać limitów — szczegóły w sekcji Claude.",
   "today.cal_off": "Kalendarz niepołączony — połącz konektor na claude.ai.",
   "today.no_event": "Nic w najbliższych 3 dniach.",

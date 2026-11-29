@@ -149,10 +149,10 @@ fn push_pending(state: &mut Value, alerts: Vec<Value>) {
 fn calendar_round(paths: &Paths, settings: &Settings, state: &mut Value, lang: &str) {
     let local_now = chrono::Local::now();
     // read again at once when the range changed (an update), not half an hour later
-    let same_range = state["cal_days"].as_i64() == Some(calendar::AHEAD_DAYS);
+    let same_range = state["cal_range"].as_str() == Some(calendar::RANGE);
     if !same_range || now() - state["cal_fetched"].as_f64().unwrap_or(0.0) >= calendar::FETCH_EVERY {
         state["cal_fetched"] = json!(now());
-        state["cal_days"] = json!(calendar::AHEAD_DAYS);
+        state["cal_range"] = json!(calendar::RANGE);
         let (statuses, events) = calendar::fetch(paths, settings, local_now);
         let status = statuses.get("calendar").cloned().unwrap_or_else(|| "brak".into());
         state["calendar_connector"] = json!(status);

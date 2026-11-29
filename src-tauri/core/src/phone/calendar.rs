@@ -14,7 +14,9 @@ use crate::tokens::ledger::{self, Entry};
 
 pub const FETCH_EVERY: f64 = 1800.0;
 /// The Today card shows the events of the next days, not only of today.
-pub const AHEAD_DAYS: i64 = 3;
+const AHEAD_DAYS: i64 = 3;
+/// What is read (which calendar, how far): a change is read again at once after an update.
+pub const RANGE: &str = "primary, 3 days";
 /// A reminder may come this much before its exact minute (the loop ticks every minute).
 const EARLY_SECS: f64 = 30.0;
 const TITLE_CHARS: usize = 100;
@@ -29,7 +31,9 @@ fn schema() -> Value {
 pub fn fetch(paths: &Paths, settings: &Settings, now: DateTime<Local>) -> (Statuses, Option<Vec<Value>>) {
     let ahead = now + chrono::Duration::days(AHEAD_DAYS);
     let (from, to) = (now.to_rfc3339(), ahead.to_rfc3339());
-    let prompt = format!("List the events of all my calendars (list_calendars, then list_events for each) that start between {from} and {to}. Skip all-day events and events I declined. For each: id, title (short, as written), start as RFC 3339 with the UTC offset, location (a place name, or an empty string). Return the JSON.");
+    // only the user's own calendar: calendars of others they have added show their meetings as
+    // "(private)" blocks and are not the user's day
+    let prompt = format!("List the events of my own primary calendar only (list_events with calendarId \"primary\"; not the other calendars I have added) that start between {from} and {to}. Skip all-day events, events I declined, and events whose details are hidden (shown only as busy or \"(private)\"). For each: id, title (short, as written), start as RFC 3339 with the UTC offset, location (a place name, or an empty string). Return the JSON.");
     let schema = schema();
     let ask = Ask {
         model: &settings.model,

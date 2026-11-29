@@ -6,6 +6,9 @@ GitHub release description.
 
 ## [Unreleased]
 
+- The calendar card reads only your own calendar: calendars of others you added showed their meetings as *(private)* blocks; hidden and untitled blocks are left out.
+- The limits card says when the plan has no 5-hour or weekly limits (Enterprise) instead of *Loading…* forever.
+
 ## [0.18.9] - 2026-11-29
 
 - The calendar card reads well: the next event's title on up to two lines with its day, time and place, the following ones under small day headings with their times in a column of their own (they overlapped the titles), untitled calendar blocks left out.

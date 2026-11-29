@@ -15,8 +15,8 @@ function sameDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString();
 }
 
-// Calendar blocks without a name say nothing on the card.
-const UNTITLED = /^\(?(no title|bez tytułu)\)?$/i;
+// Calendar blocks without a name (or hidden as private) say nothing on the card.
+const UNTITLED = /^\(?(no title|bez tytułu|private|prywatne|busy|zajęty)\)?$/i;
 // Events listed under the next one.
 const LATER_SHOWN = 3;
 

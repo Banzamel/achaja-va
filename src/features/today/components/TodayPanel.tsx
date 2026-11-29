@@ -70,7 +70,7 @@ export function TodayPanel() {
       <EventCard events={today.phone?.upcoming ?? []} status={today.phone?.calendar_status ?? ''} now={now} />
       <TimelineCard items={day} />
       <JiraCard news={today.news} />
-      <LimitsCard five={five} week={week} failed={today.usageFailed} />
+      <LimitsCard five={five} week={week} failed={today.usageFailed} read={today.usageRead} />
       <TodayCard title={t('today.mail')} pill={important ? t('today.important', { count: important }) : undefined} wide>
         <span className="today-sub">{important ? t('today.mail_some') : t('today.mail_none')}</span>
       </TodayCard>
