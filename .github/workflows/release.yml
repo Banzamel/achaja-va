@@ -118,9 +118,16 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
+      # an artifact keeps only the folders below its files' common one: the macOS files come
+      # without release/, the Windows ones (with release-notes.md beside) with it
       - run: |
+          mkdir -p release
+          for file in mac.json Achaja-*.dmg Achaja-*.app.tar.gz; do
+            if [ -e "$file" ]; then mv "$file" release/; fi
+          done
           jq --slurpfile mac release/mac.json '.platforms += $mac[0]' release/latest.json > latest.json
           mv latest.json release/latest.json
+          ls -l release
       - uses: softprops/action-gh-release@v2
         with:
           name: Achaja ${{ github.ref_name }}
