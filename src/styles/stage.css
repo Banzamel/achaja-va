@@ -23,7 +23,8 @@
 :root[data-theme='dark'] .backdrop-veil {
   background: color-mix(in srgb, #08080c 46%, transparent);
 }
-.window > *:not(.backdrop) {
+/* the questions over the window stay fixed in the middle, out of the column */
+.window > *:not(.backdrop):not(.modal-backdrop) {
   position: relative;
   z-index: 1;
 }
