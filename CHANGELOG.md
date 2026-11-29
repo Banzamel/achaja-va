@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.18.7] - 2026-11-29
+
 - Quick commands under the input are icons only, each with its name in a tooltip; they always fit in one row.
 
 ## [0.18.6] - 2026-11-29
@@ -378,7 +380,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.6...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.7...HEAD
+[0.18.7]: https://github.com/Banzamel/achaja-va/compare/v0.18.6...v0.18.7
 [0.18.6]: https://github.com/Banzamel/achaja-va/compare/v0.18.5...v0.18.6
 [0.18.5]: https://github.com/Banzamel/achaja-va/compare/v0.18.4...v0.18.5
 [0.18.4]: https://github.com/Banzamel/achaja-va/compare/v0.18.3...v0.18.4
