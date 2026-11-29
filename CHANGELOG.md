@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.18.8] - 2026-11-29
+
 - **The Today cards fill again:** the calendar is always read for its card and the day's timeline (the *reminders* switch only turns the reminders on or off; saved off, it stopped the reading too), the limits card reads the limits itself instead of waiting for the Claude tab and says when they cannot be read, the calendar card says when its connector is not connected, and the Jira card says that Jira is checked in work hours when it has not been checked yet.
 
 ## [0.18.7] - 2026-11-29
@@ -382,7 +384,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.7...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.8...HEAD
+[0.18.8]: https://github.com/Banzamel/achaja-va/compare/v0.18.7...v0.18.8
 [0.18.7]: https://github.com/Banzamel/achaja-va/compare/v0.18.6...v0.18.7
 [0.18.6]: https://github.com/Banzamel/achaja-va/compare/v0.18.5...v0.18.6
 [0.18.5]: https://github.com/Banzamel/achaja-va/compare/v0.18.4...v0.18.5
