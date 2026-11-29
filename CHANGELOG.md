@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.18.3] - 2026-11-29
+
 - A missing speech model is downloaded at start by itself, with a note in the conversation (it used to be an error in the log only); listening starts once it is there.
 - A downloaded update waiting for the quit is not downloaded again at every check (every 15 minutes).
 
@@ -359,7 +361,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.2...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.3...HEAD
+[0.18.3]: https://github.com/Banzamel/achaja-va/compare/v0.18.2...v0.18.3
 [0.18.2]: https://github.com/Banzamel/achaja-va/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/Banzamel/achaja-va/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/Banzamel/achaja-va/compare/v0.17.1...v0.18.0
