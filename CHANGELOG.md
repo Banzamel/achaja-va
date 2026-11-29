@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.18.6] - 2026-11-29
+
 - macOS: the plan and limits of Achaja's own account are found in the keychain also when the item has another name than expected.
 - The calendar is read again right after an update that changes its range (tomorrow's meetings no longer wait half an hour).
 - Quick command tiles share the row and a long label takes two lines instead of being cut to *Zaj…*.
@@ -374,7 +376,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.5...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.6...HEAD
+[0.18.6]: https://github.com/Banzamel/achaja-va/compare/v0.18.5...v0.18.6
 [0.18.5]: https://github.com/Banzamel/achaja-va/compare/v0.18.4...v0.18.5
 [0.18.4]: https://github.com/Banzamel/achaja-va/compare/v0.18.3...v0.18.4
 [0.18.3]: https://github.com/Banzamel/achaja-va/compare/v0.18.2...v0.18.3
