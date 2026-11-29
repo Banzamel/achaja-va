@@ -128,8 +128,15 @@ jobs:
           jq --slurpfile mac release/mac.json '.platforms += $mac[0]' release/latest.json > latest.json
           mv latest.json release/latest.json
           ls -l release
+      # two tags pushed close together can publish out of order: only the highest version is
+      # marked latest, which is where the updater's latest.json is read from
+      - id: newest
+        run: |
+          top=$(git ls-remote --tags --refs "https://github.com/${{ github.repository }}" 'v*' | sed 's#.*refs/tags/##' | sort -V | tail -1)
+          if [ "$top" = "$GITHUB_REF_NAME" ]; then echo "latest=true" >> "$GITHUB_OUTPUT"; else echo "latest=false" >> "$GITHUB_OUTPUT"; fi
       - uses: softprops/action-gh-release@v2
         with:
+          make_latest: ${{ steps.newest.outputs.latest }}
           name: Achaja ${{ github.ref_name }}
           body_path: release-notes.md
           files: |
