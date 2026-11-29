@@ -122,7 +122,11 @@
   background: rgba(0, 0, 0, 0.45);
   display: grid;
   place-items: center;
-  z-index: 50;
+  z-index: 1000;
+  /* its own compositing layer: WebKit (macOS) otherwise paints the blurred glass panels and the
+     sliding section panel over the question */
+  isolation: isolate;
+  transform: translateZ(0);
 }
 .modal {
   width: min(440px, calc(100% - 32px));
