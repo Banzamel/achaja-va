@@ -25,6 +25,8 @@ const UPDATE_CHECK_EVERY: f64 = 15.0 * 60.0;
 const RESTART_GAP: f64 = 30.0;
 /// "What's new" waits a moment so the voice is ready (seconds after the start).
 const ANNOUNCE_AFTER: f64 = 4.0;
+/// Seconds between looks whether Achaja's own Claude account has been signed in.
+const LOGIN_CHECK_EVERY: f64 = 5.0;
 
 struct Memory {
     config_mtime: f64,
@@ -34,6 +36,9 @@ struct Memory {
     announced: bool,
     started: f64,
     next_call_check: f64,
+    /// Achaja's own account is signed in (true when it uses the terminal's account).
+    logged_in: bool,
+    next_login_check: f64,
 }
 
 pub fn spawn(app: AppHandle, app_state: Arc<AppState>) {
@@ -46,6 +51,8 @@ pub fn spawn(app: AppHandle, app_state: Arc<AppState>) {
             announced: false,
             started: now(),
             next_call_check: 0.0,
+            logged_in: !achaja_core::claude::account_dir::in_use(&app_state.paths),
+            next_login_check: 0.0,
         };
         while !app_state.quitting() {
             tick(&app, &app_state, &mut memory);
@@ -81,8 +88,9 @@ fn answer_other_start(app: &AppHandle, app_state: &AppState) {
     }
 }
 
-/// config.json changed on disk: the new settings are taken and the listener restarts.
-fn reload_config(app_state: &Arc<AppState>, memory: &mut Memory) {
+/// config.json changed on disk: the new settings are taken and the listener restarts. Another
+/// Claude account needs the whole window started again (every child inherits the account).
+fn reload_config(app: &AppHandle, app_state: &Arc<AppState>, memory: &mut Memory) {
     let paths = &app_state.paths;
     let modified = mtime(&paths.config());
     if modified == memory.config_mtime {
@@ -92,12 +100,33 @@ fn reload_config(app_state: &Arc<AppState>, memory: &mut Memory) {
     let Ok(config) = achaja_core::config::load(paths) else {
         return;
     };
+    if achaja_core::claude::account_dir::changed(paths, &config) {
+        app_state.log("Zmiana konta Claude Achai - uruchamiam Achaje ponownie.");
+        crate::window::main_window::save_geometry(app, app_state);
+        super::shutdown::stop_everything(app_state);
+        app.restart();
+    }
     if let Ok(mut current) = app_state.config.write() {
         *current = config.clone();
     }
     app_state.note("@config_changed");
     restart_mail(app_state, &config);
     super::listener::restart(app_state);
+}
+
+/// Achaja's own account was just signed in (in the terminal from the Claude tab): the session,
+/// which started without a login, starts again on it.
+fn follow_login(app_state: &Arc<AppState>, memory: &mut Memory) {
+    if memory.logged_in || now() < memory.next_login_check {
+        return;
+    }
+    memory.next_login_check = now() + LOGIN_CHECK_EVERY;
+    if !achaja_core::claude::account::account().logged_in {
+        return;
+    }
+    memory.logged_in = true;
+    app_state.note("@claude_logged_in");
+    super::listener::restart_session(app_state);
 }
 
 /// Shows Claude's console while it waits for an approval (when the settings ask for it), hides
@@ -145,7 +174,8 @@ fn follow_updates(app: &AppHandle, app_state: &Arc<AppState>, config: &Config, m
 fn tick(app: &AppHandle, app_state: &Arc<AppState>, memory: &mut Memory) {
     follow_calls(app_state, memory);
     answer_other_start(app, app_state);
-    reload_config(app_state, memory);
+    reload_config(app, app_state, memory);
+    follow_login(app_state, memory);
 
     let config = app_state.config();
     let bridge = app_state.bridge();

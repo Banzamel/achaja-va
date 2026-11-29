@@ -1,5 +1,5 @@
 // General, in two columns on one screen: Achaja (language, model, answer speed) and the program
-// (start with Windows, update by itself) on the left; the voice (microphone, speaker, speech rate,
+// (start with the system, update by itself, Achaja's own Claude account) on the left; the voice (microphone, speaker, speech rate,
 // a Google Cast speaker found with one click) and the project folders on the right.
 import type { SettingsForm } from '../../../core/settings/types.ts';
 import { EFFORTS, LANGUAGES, MODELS } from '../../../core/settings/types.ts';
@@ -39,6 +39,9 @@ export function GeneralPage() {
       app: { ...settings.app, update_check: on, update_install_on_quit: on },
     }));
 
+  const setOwnAccount = (on: boolean) =>
+    service.update((settings) => ({ ...settings, app: { ...settings.app, own_claude_account: on } }));
+
   const addFolder = async () => {
     const path = await pickFolder();
     if (path && !form.project_roots.includes(path))
@@ -77,6 +80,9 @@ export function GeneralPage() {
           </SetRow>
           <SetRow label={t('gen.updates')}>
             <Toggle label={t('gen.updates')} checked={updates} onChange={setUpdates} />
+          </SetRow>
+          <SetRow label={t('gen.own_account')} hint={t('gen.own_account_hint')}>
+            <Toggle label={t('gen.own_account')} checked={form.app.own_claude_account} onChange={setOwnAccount} />
           </SetRow>
         </SetSection>
       </div>

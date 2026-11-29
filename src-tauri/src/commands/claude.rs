@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use achaja_core::claude::account::{self, Account, UsageWindow};
+use achaja_core::claude::account_dir;
 use achaja_core::claude::cleanup;
 use achaja_core::claude::sessions::{self, Project, Session};
 use achaja_core::error::{AppError, Result};
@@ -22,8 +23,17 @@ async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) 
 }
 
 #[tauri::command]
-pub async fn claude_account() -> Result<Account> {
-    blocking(account::account).await
+pub async fn claude_account(app_state: StateRef<'_>) -> Result<Account> {
+    let own = account_dir::in_use(&app_state.paths);
+    let mut found = blocking(account::account).await?;
+    found.own = own;
+    Ok(found)
+}
+
+/// A terminal with claude on Achaja's own account, to sign in or switch the account.
+#[tauri::command]
+pub fn claude_login(app_state: StateRef) -> Result<()> {
+    account_dir::open_login(&app_state.paths)
 }
 
 /// The usage windows; with `cached` the last reading on disk (instant).
@@ -35,7 +45,7 @@ pub async fn claude_usage(app_state: StateRef<'_>, cached: bool) -> Result<Vec<U
     account::usage(&app_state.paths, false).await
 }
 
-/// Token use and the estimated cost from state	okens.jsonl (the statistics section).
+/// Token use and the estimated cost from state/tokens.jsonl (the statistics section).
 #[tauri::command]
 pub async fn claude_stats(app_state: StateRef<'_>) -> Result<achaja_core::tokens::stats::Stats> {
     let paths: Paths = app_state.paths.clone();

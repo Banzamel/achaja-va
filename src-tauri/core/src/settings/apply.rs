@@ -232,6 +232,7 @@ fn apply_app(config: &mut Value, form: &SettingsForm) {
         ("update_check", form.app.update_check),
         ("update_install_on_quit", form.app.update_install_on_quit),
         ("show_console_on_prompt", form.app.show_console_on_prompt),
+        ("own_claude_account", form.app.own_claude_account),
     ] {
         app.insert(key.into(), json!(value));
     }

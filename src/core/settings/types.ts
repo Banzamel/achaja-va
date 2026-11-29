@@ -25,6 +25,7 @@ export interface SettingsForm {
     update_check: boolean;
     update_install_on_quit: boolean;
     show_console_on_prompt: boolean;
+    own_claude_account: boolean;
   };
   voice: {
     microphone: string;
@@ -106,4 +107,9 @@ export const MODELS = ['sonnet', 'opus', 'haiku'];
 export const EFFORTS = ['low', 'medium', 'high'];
 export const THEMES = ['auto', 'light', 'dark'];
 export const ANNOUNCE = ['important', 'threat', 'ad', 'spam'];
-export const APP_FLAGS = ['update_check', 'update_install_on_quit', 'show_console_on_prompt'] as const;
+export const APP_FLAGS = [
+  'update_check',
+  'update_install_on_quit',
+  'show_console_on_prompt',
+  'own_claude_account',
+] as const;

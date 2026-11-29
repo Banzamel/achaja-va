@@ -44,6 +44,7 @@ pub fn run(args: &[String]) {
             plan::plan_run,
             plan::plan_pause,
             claude::claude_account,
+            claude::claude_login,
             claude::claude_usage,
             claude::claude_stats,
             claude::claude_projects,

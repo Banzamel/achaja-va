@@ -36,6 +36,9 @@ pub fn session_env(paths: &Paths, hidden: bool) -> Vec<(String, String)> {
 /// Starts the session and returns claude's PID.
 pub fn launch(paths: &Paths, config: &Config, resume: bool, hidden: bool) -> Result<u32> {
     let claude = find_claude().ok_or_else(|| AppError::msg("Nie znaleziono 'claude' w PATH."))?;
+    // --continue without a conversation in this folder ends claude at once (a new install, a
+    // newly signed-in own account)
+    let resume = resume && super::sessions::achaja_current(paths).is_some();
     let args = session_args(config, resume);
     spawn_console(&claude, &args, &paths.data, &session_env(paths, hidden), hidden)
 }

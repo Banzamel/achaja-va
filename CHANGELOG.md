@@ -6,6 +6,10 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **A separate Claude account for Achaja** (Settings → General → *Separate Claude account for Achaja*): Achaja's session, agents, background jobs and the work connectors (Gmail, Calendar, Jira, Slack) use their own account, e.g. a company Enterprise one, while `claude` in a terminal keeps yours. Its login lives in `data/claude-account`; *Sign in* on the Claude tab opens a terminal to sign it in or switch it, and the session starts again on it by itself. Turning the option on or off restarts Achaja.
+- macOS: the Claude tab reads the plan and limits from the login keychain, where Claude Code keeps its login on a Mac.
+- A new install (or a newly signed-in account) no longer starts claude with `--continue` when there is no conversation to continue; claude ended at once then.
+
 ## [0.17.1] - 2026-11-29
 
 - The first release for Windows and macOS together: 0.17.0 was built but its publishing step failed, so its changes (below) come out with this version.

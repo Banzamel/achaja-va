@@ -21,6 +21,8 @@ pub struct Account {
     pub org: String,
     pub plan: String,
     pub logged_in: bool,
+    /// Achaja's own account (data/claude-account), not the terminal's.
+    pub own: bool,
 }
 
 #[derive(Debug, Clone, Serialize, serde::Deserialize, PartialEq)]
@@ -30,11 +32,15 @@ pub struct UsageWindow {
     pub resets_at: Option<String>,
 }
 
+/// .credentials.json on Windows; on macOS the login keychain (the file is a fallback there).
 fn credentials() -> Value {
-    read_value(&claude_home().join(".credentials.json"))
-        .get("claudeAiOauth")
-        .cloned()
-        .unwrap_or(Value::Null)
+    let file = read_value(&claude_home().join(".credentials.json"));
+    let stored = if file.is_null() {
+        super::keychain::credentials()
+    } else {
+        file
+    };
+    stored.get("claudeAiOauth").cloned().unwrap_or(Value::Null)
 }
 
 /// "Max 5x", "Pro"... from the subscription type and the rate-limit tier.
@@ -75,6 +81,7 @@ pub fn account() -> Account {
         org: text(&profile, "organizationName"),
         plan: plan_name(&subscription, &text(&credentials, "rateLimitTier")),
         logged_in: !text(&credentials, "accessToken").is_empty(),
+        own: false,
     }
 }
 
@@ -120,7 +127,7 @@ pub async fn usage(paths: &Paths, force: bool) -> Result<Vec<UsageWindow>> {
     let token = credentials["accessToken"].as_str().unwrap_or("");
     if token.is_empty() {
         return Err(AppError::msg(
-            "Brak zalogowanego konta claude.ai w Claude Code (uruchom claude i zaloguj sie).",
+            "Brak zalogowanego konta claude.ai w Claude Code (zaloguj sie przyciskiem Zaloguj w zakladce Claude).",
         ));
     }
     let expires_at = num(&credentials, "expiresAt") / 1000.0;

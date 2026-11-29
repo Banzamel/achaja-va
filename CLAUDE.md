@@ -95,7 +95,9 @@ Log tab as `achaja.log` rotated at 1 MB, webview\ = the WebView2 profile via `da
 second profile. Never into `%APPDATA%`, `%LOCALAPPDATA%` or the user profile — check every
 new plugin for `app_*_dir` use. Allowed outside: `%TEMP%` during install/update, the Start menu
 shortcuts, the `HKCU\...\Run` entry for "start with Windows". Claude Code's own files
-(`~/.claude`, `~/.claude.json`: the folder trust and the Claude tab's tidying) belong to Claude Code.
+(`~/.claude`, `~/.claude.json`: the folder trust and the Claude tab's tidying) belong to Claude Code;
+with *Separate Claude account for Achaja* they are in `data\claude-account` (CLAUDE_CONFIG_DIR, set
+by the window at start and inherited by everything it starts).
 macOS: Achaja.app, its data and backups in `~/Library/Application Support/Achaja`, the Claude
 session in a pseudo-terminal held by the window (`console/pty.rs`), "Open at Login" as a
 LaunchAgent. It is built only on GitHub Actions (`macos.yml` for test builds on the `macos`

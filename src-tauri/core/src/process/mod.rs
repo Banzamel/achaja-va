@@ -84,7 +84,7 @@ pub fn spawn_self(args: &[&str], cwd: &Path) -> std::io::Result<u32> {
 
 /// A child nobody waits for stays a zombie on Unix, and a zombie's PID still looks alive (the
 /// mail watcher would never be started again); a thread collects its end.
-fn reap(child: Child) {
+pub(crate) fn reap(child: Child) {
     #[cfg(unix)]
     {
         let mut child = child;

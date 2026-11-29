@@ -28,6 +28,7 @@ export interface Account {
   org: string;
   plan: string;
   logged_in: boolean;
+  own: boolean;
 }
 export interface UsageWindow {
   key: string;
@@ -173,6 +174,7 @@ export const commands = {
   planRun: (id: number) => invoke<string>('plan_run', { id }),
   planPause: (id: number, paused: boolean) => invoke<void>('plan_pause', { id, paused }),
   claudeAccount: () => invoke<Account>('claude_account'),
+  claudeLogin: () => invoke<void>('claude_login'),
   claudeUsage: (cached: boolean) => invoke<UsageWindow[]>('claude_usage', { cached }),
   claudeStats: () => invoke<TokenStats>('claude_stats'),
   claudeProjects: () => invoke<{ projects: Project[]; total: number }>('claude_projects'),

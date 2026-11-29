@@ -68,6 +68,8 @@ pub fn prepare(args: &[String]) -> Option<Start> {
         ));
         return None;
     }
+    // Achaja's own Claude account: claude, hooks and helpers started from here inherit it
+    achaja_core::claude::account_dir::adopt(&paths, &achaja_core::config::peek(&paths));
     achaja_core::runtime::install_tls();
     crate::window::migrate::from_python(&paths);
     let settings = has("--settings");
@@ -104,6 +106,11 @@ pub fn setup(app: &mut App, start: &Start) -> tauri::Result<()> {
             app_state.log(&format!("BLAD przygotowania .claude: {error}"));
         }
         host::listener::start(&app_state, start.resume);
+        if achaja_core::claude::account_dir::in_use(&app_state.paths)
+            && !achaja_core::claude::account::account().logged_in
+        {
+            app_state.note("@claude_login");
+        }
     } else {
         // the first start after installing: the window opens on the settings wizard (the page
         // asks app_info); saving it writes config.json and the supervisor starts the listener

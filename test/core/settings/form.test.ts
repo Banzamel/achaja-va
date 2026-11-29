@@ -17,7 +17,7 @@ const form = (): SettingsForm => ({
   model: 'sonnet',
   effort: 'low',
   theme: 'auto',
-  app: { update_check: true, update_install_on_quit: true, show_console_on_prompt: false },
+  app: { update_check: true, update_install_on_quit: true, show_console_on_prompt: false, own_claude_account: false },
   voice: {
     microphone: '',
     local_device: 'JBL',

@@ -13,6 +13,9 @@ pub struct AppFlags {
     pub update_check: bool,
     pub update_install_on_quit: bool,
     pub show_console_on_prompt: bool,
+    /// Claude Code on Achaja's own account (data/claude-account), not the terminal's.
+    #[serde(default)]
+    pub own_claude_account: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -219,6 +222,7 @@ pub fn load(paths: &Paths, raw: &Value, editing: bool) -> SettingsForm {
             update_check: flag("update_check"),
             update_install_on_quit: flag("update_install_on_quit"),
             show_console_on_prompt: flag("show_console_on_prompt"),
+            own_claude_account: config.bool_or("app.own_claude_account", false),
         },
         voice: voice_form(&config),
         project_roots: config.strs("agents.project_roots"),
