@@ -42,24 +42,19 @@ pub fn create(app: &AppHandle, app_state: &AppState, visible: bool) -> tauri::Re
     Ok(())
 }
 
-/// Windows: full screen over the taskbar. macOS: the screen without the menu bar and the Dock,
-/// as full screen there is a Space of its own that cannot be minimized.
+/// Windows: full screen over the taskbar.
 #[cfg(not(target_os = "macos"))]
 fn fill_screen(window: &WebviewWindow) {
     let _ = window.set_resizable(false);
     let _ = window.set_fullscreen(true);
 }
 
-/// A frameless window has no zoom on macOS, so it is placed over the screen's work area itself.
+/// macOS: the "simple" full screen over the menu bar and the Dock (both come back when the mouse
+/// reaches the edge), without a Space of its own, which would keep it from being minimized.
 #[cfg(target_os = "macos")]
 fn fill_screen(window: &WebviewWindow) {
     let _ = window.set_resizable(false);
-    let Ok(Some(monitor)) = window.current_monitor() else {
-        return;
-    };
-    let area = monitor.work_area();
-    let _ = window.set_position(area.position);
-    let _ = window.set_size(area.size);
+    let _ = window.set_simple_fullscreen(true);
 }
 
 /// The size and place saved for the current layout, when that place is still on a monitor.
