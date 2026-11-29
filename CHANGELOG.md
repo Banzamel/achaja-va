@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.18.9] - 2026-11-29
+
 - The calendar card reads well: the next event's title on up to two lines with its day, time and place, the following ones under small day headings with their times in a column of their own (they overlapped the titles), untitled calendar blocks left out.
 
 ## [0.18.8] - 2026-11-29
@@ -386,7 +388,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.8...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.9...HEAD
+[0.18.9]: https://github.com/Banzamel/achaja-va/compare/v0.18.8...v0.18.9
 [0.18.8]: https://github.com/Banzamel/achaja-va/compare/v0.18.7...v0.18.8
 [0.18.7]: https://github.com/Banzamel/achaja-va/compare/v0.18.6...v0.18.7
 [0.18.6]: https://github.com/Banzamel/achaja-va/compare/v0.18.5...v0.18.6
