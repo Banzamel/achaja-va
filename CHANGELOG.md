@@ -6,6 +6,10 @@ GitHub release description.
 
 ## [Unreleased]
 
+- macOS: the plan and limits of Achaja's own account are found in the keychain also when the item has another name than expected.
+- The calendar is read again right after an update that changes its range (tomorrow's meetings no longer wait half an hour).
+- Quick command tiles share the row and a long label takes two lines instead of being cut to *Zaj…*.
+
 ## [0.18.5] - 2026-11-29
 
 - The calendar card shows the next three days: the next event big, the following ones with their day and time (the *in N min* pill only within two hours).

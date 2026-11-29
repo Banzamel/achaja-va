@@ -14,7 +14,7 @@ use crate::tokens::ledger::{self, Entry};
 
 pub const FETCH_EVERY: f64 = 1800.0;
 /// The Today card shows the events of the next days, not only of today.
-const AHEAD_DAYS: i64 = 3;
+pub const AHEAD_DAYS: i64 = 3;
 /// A reminder may come this much before its exact minute (the loop ticks every minute).
 const EARLY_SECS: f64 = 30.0;
 const TITLE_CHARS: usize = 100;

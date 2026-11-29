@@ -35,19 +35,20 @@
   overflow: hidden;
   justify-content: flex-end;
 }
-/* the quick commands stay one row: the tiles shrink, a long label is cut with … */
+/* the quick commands stay one row: the tiles share the width, a long label takes two lines */
 .quick {
   flex-wrap: nowrap;
   max-width: 100%;
 }
 .quick-tile {
-  flex: 0 1 auto;
+  flex: 1 1 0;
   min-width: 0;
-  max-width: 150px;
-  overflow: hidden;
+  max-width: 132px;
+  padding: 10px 8px 9px;
+  white-space: normal;
 }
 .quick-tile > span {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.15;
+  text-align: center;
+  hyphens: auto;
 }
