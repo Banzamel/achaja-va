@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- macOS: Achaja opens in full screen on a desktop of its own, like other Mac apps (switch with three fingers or Ctrl+←/→); the simple full screen of 0.18 left the window shifted and cut off. Minimize hides it, the Dock icon brings it back; outside full screen (the green button or Ctrl+Cmd+F) the window can be moved and resized.
+
 ## [0.18.1] - 2026-11-29
 
 - macOS: *Install now* and an update asked for by voice start Achaja again after installing (the Mac update only swaps the app; it stayed closed).

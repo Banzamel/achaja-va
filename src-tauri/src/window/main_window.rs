@@ -1,5 +1,6 @@
 //! The main window, created here rather than in tauri.conf.json so its WebView2 profile lives in
-//! data\webview instead of %LOCALAPPDATA%. Frameless with the shared title bar; size and place
+//! data\webview instead of %LOCALAPPDATA%. Frameless with the shared title bar (macOS: the title
+//! bar hidden under the page, full screen on a desktop of its own); size and place
 //! are remembered in state\app_window.json.
 
 use achaja_core::json::{read_value, write_json};
@@ -21,16 +22,23 @@ pub fn create(app: &AppHandle, app_state: &AppState, visible: bool) -> tauri::Re
     } else {
         "index.html?minimized=1"
     };
-    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(page.into()))
+    let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(page.into()))
         .title("Achaja")
         .inner_size(1240.0, 800.0)
         .min_inner_size(420.0, 560.0)
-        .decorations(false)
         .shadow(native_frame())
         .visible(false)
         .center()
-        .data_directory(app_state.paths.webview())
-        .build()?;
+        .data_directory(app_state.paths.webview());
+    // macOS: a frame with the title bar hidden under the page, as full screen (a desktop of its
+    // own) needs one; the traffic lights show only outside full screen
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true);
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.decorations(false);
+    let window = builder.build()?;
     restore_geometry(&window, app_state);
     // Achaja is a full-screen app: no window frame to resize, minimize and close are in its top bar
     fill_screen(&window);
@@ -49,12 +57,22 @@ fn fill_screen(window: &WebviewWindow) {
     let _ = window.set_fullscreen(true);
 }
 
-/// macOS: the "simple" full screen over the menu bar and the Dock (both come back when the mouse
-/// reaches the edge), without a Space of its own, which would keep it from being minimized.
+/// macOS: full screen on a desktop of its own, as other apps do. A hidden window cannot go
+/// full screen, so it waits until the page has shown it (or show() does it later).
 #[cfg(target_os = "macos")]
 fn fill_screen(window: &WebviewWindow) {
-    let _ = window.set_resizable(false);
-    let _ = window.set_simple_fullscreen(true);
+    const WAIT_STEP: std::time::Duration = std::time::Duration::from_millis(100);
+    const WAIT_STEPS: u32 = 100;
+    let window = window.clone();
+    std::thread::spawn(move || {
+        for _ in 0..WAIT_STEPS {
+            if window.is_visible().unwrap_or(false) {
+                let _ = window.set_fullscreen(true);
+                return;
+            }
+            std::thread::sleep(WAIT_STEP);
+        }
+    });
 }
 
 /// The size and place saved for the current layout, when that place is still on a monitor.
@@ -106,6 +124,9 @@ pub fn show(app: &AppHandle) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+        // macOS: a hidden window leaves its full-screen desktop
+        #[cfg(target_os = "macos")]
+        let _ = window.set_fullscreen(true);
     }
 }
 
