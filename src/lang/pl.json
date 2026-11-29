@@ -491,6 +491,7 @@
   "today.limits_none": "Nie mogę odczytać limitów — szczegóły w sekcji Claude.",
   "today.cal_off": "Kalendarz niepołączony — połącz konektor na claude.ai.",
   "today.no_event": "Nic w najbliższych 3 dniach.",
+  "today.today": "dziś",
   "today.tomorrow": "jutro",
   "today.jira": "Jira · moje zadania",
   "today.jira_later": "Jirę sprawdzę w godzinach pracy ({hours}).",

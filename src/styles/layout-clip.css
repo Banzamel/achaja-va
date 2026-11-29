@@ -47,3 +47,27 @@
   padding: 0;
   justify-content: center;
 }
+
+/* the calendar card: the next event's title may take two lines, the following events are listed
+   under small day headings with their times in a column of their own */
+.today-two-lines {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.today-events {
+  margin-top: 8px;
+}
+.today-events .today-day {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.today-events .today-time {
+  width: 3.2em;
+}

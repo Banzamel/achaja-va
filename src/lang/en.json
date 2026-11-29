@@ -491,6 +491,7 @@
   "today.limits_none": "Cannot read the limits — details on the Claude tab.",
   "today.cal_off": "Calendar not connected — connect the connector on claude.ai.",
   "today.no_event": "Nothing in the next 3 days.",
+  "today.today": "today",
   "today.tomorrow": "tomorrow",
   "today.jira": "Jira · my issues",
   "today.jira_later": "Jira is checked in work hours ({hours}).",

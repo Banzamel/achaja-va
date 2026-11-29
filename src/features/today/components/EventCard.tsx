@@ -15,12 +15,23 @@ function sameDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString();
 }
 
+// Calendar blocks without a name say nothing on the card.
+const UNTITLED = /^\(?(no title|bez tytułu)\)?$/i;
+// Events listed under the next one.
+const LATER_SHOWN = 3;
+
+function titled(event: CalendarEvent): boolean {
+  const title = event.title.trim();
+  return title !== '' && !UNTITLED.test(title);
+}
+
 // status: the calendar connector as the last reading saw it ("connected", "needs-auth", ...)
 export function EventCard({ events, status, now }: { events: CalendarEvent[]; status: string; now: Date }) {
   const t = useT();
   const { lang } = useTranslator();
   const locale = lang === 'en' ? 'en-GB' : 'pl-PL';
-  const [next, ...later] = events;
+  const [next, ...rest] = events.filter(titled);
+  const later = rest.slice(0, LATER_SHOWN);
   const start = next ? new Date(next.start) : null;
   const inMinutes = start ? Math.max(0, Math.round((start.getTime() - now.getTime()) / MINUTE_MS)) : 0;
   const pill = start && inMinutes <= SOON_MINUTES ? t('today.in_min', { min: inMinutes }) : undefined;
@@ -28,41 +39,52 @@ export function EventCard({ events, status, now }: { events: CalendarEvent[]; st
 
   const time = (date: Date) => date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   const day = (date: Date) => {
-    if (sameDay(date, now)) return '';
-    if (sameDay(date, tomorrow)) return `${t('today.tomorrow')} `;
-    return `${date.toLocaleDateString(locale, { weekday: 'short' })} `;
+    if (sameDay(date, now)) return t('today.today');
+    if (sameDay(date, tomorrow)) return t('today.tomorrow');
+    return date.toLocaleDateString(locale, { weekday: 'long' });
   };
 
+  if (!next || !start) {
+    const empty = status && status !== 'connected' ? t('today.cal_off') : t('today.no_event');
+    return (
+      <TodayCard title={t('today.calendar')} tone="warn">
+        <span className="today-sub">{empty}</span>
+      </TodayCard>
+    );
+  }
+
+  // the list repeats a day only when it changes (the first one is in the line under the title)
+  let shownDay = start.toDateString();
   return (
     <TodayCard title={t('today.calendar')} pill={pill} tone="warn">
-      {next && start ? (
-        <>
-          <div className="today-big ellipsis">{next.title}</div>
-          <div className="today-sub">
-            {day(start)}
-            {time(start)}
-            {next.location ? ` · ${next.location}` : ''}
-          </div>
-          {later.length ? (
-            <ul className="today-list">
-              {later.map((event) => {
-                const at = new Date(event.start);
-                return (
-                  <li key={event.start + event.title}>
-                    <span className="today-time">
+      <div className="today-big today-two-lines">{next.title}</div>
+      <div className="today-sub">
+        {day(start)}, {time(start)}
+        {next.location ? ` · ${next.location}` : ''}
+      </div>
+      {later.length ? (
+        <ul className="today-list today-events">
+          {later.flatMap((event) => {
+            const at = new Date(event.start);
+            const heading =
+              at.toDateString() === shownDay
+                ? []
+                : [
+                    <li key={`day-${at.toDateString()}`} className="today-day">
                       {day(at)}
-                      {time(at)}
-                    </span>
-                    <span className="ellipsis">{event.title}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
-        </>
-      ) : (
-        <span className="today-sub">{status && status !== 'connected' ? t('today.cal_off') : t('today.no_event')}</span>
-      )}
+                    </li>,
+                  ];
+            shownDay = at.toDateString();
+            return [
+              ...heading,
+              <li key={event.start + event.title}>
+                <span className="today-time">{time(at)}</span>
+                <span className="ellipsis">{event.title}</span>
+              </li>,
+            ];
+          })}
+        </ul>
+      ) : null}
     </TodayCard>
   );
 }

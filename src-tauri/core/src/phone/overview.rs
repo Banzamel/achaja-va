@@ -71,8 +71,8 @@ fn events_today(state: &Value) -> Vec<Event> {
     list.into_iter().map(|(_, event)| event).collect()
 }
 
-/// Events shown on the Today card.
-const UPCOMING_SHOWN: usize = 4;
+/// Events handed to the Today card (it skips untitled ones and shows four).
+const UPCOMING_SHOWN: usize = 8;
 
 /// The events that have not started yet, soonest first.
 fn upcoming(state: &Value) -> Vec<Event> {

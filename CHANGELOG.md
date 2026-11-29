@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- The calendar card reads well: the next event's title on up to two lines with its day, time and place, the following ones under small day headings with their times in a column of their own (they overlapped the titles), untitled calendar blocks left out.
+
 ## [0.18.8] - 2026-11-29
 
 - **The Today cards fill again:** the calendar is always read for its card and the day's timeline (the *reminders* switch only turns the reminders on or off; saved off, it stopped the reading too), the limits card reads the limits itself instead of waiting for the Claude tab and says when they cannot be read, the calendar card says when its connector is not connected, and the Jira card says that Jira is checked in work hours when it has not been checked yet.
