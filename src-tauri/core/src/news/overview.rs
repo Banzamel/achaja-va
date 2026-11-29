@@ -34,6 +34,8 @@ pub struct Overview {
     pub open_issues: Vec<Issue>,
     /// When the quiet hours start ("22:00"), empty when there are none - for the day's timeline.
     pub quiet_from: String,
+    /// The hours the news are checked in ("07:00-19:00", empty = always): the cards say when.
+    pub work_hours: String,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -86,6 +88,7 @@ pub fn from(config: &Config, state: &Value) -> Overview {
         last_check: state["last_check"].as_f64().unwrap_or(0.0),
         recent,
         quiet_from: quiet_from(config),
+        work_hours: config.str_or("news.work_hours", "07:00-19:00"),
         open_issues: state["jira_open"]
             .as_array()
             .cloned()

@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **The Today cards fill again:** the calendar is always read for its card and the day's timeline (the *reminders* switch only turns the reminders on or off; saved off, it stopped the reading too), the limits card reads the limits itself instead of waiting for the Claude tab and says when they cannot be read, the calendar card says when its connector is not connected, and the Jira card says that Jira is checked in work hours when it has not been checked yet.
+
 ## [0.18.7] - 2026-11-29
 
 - Quick commands under the input are icons only, each with its name in a tooltip; they always fit in one row.

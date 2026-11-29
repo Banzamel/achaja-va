@@ -14,6 +14,8 @@ import { Store } from '../../shared/lib/Store.ts';
 
 export interface TodayState {
   usage: UsageWindow[];
+  // the last reading of the limits failed (no login, no network): the card says so
+  usageFailed: boolean;
   stats: TokenStats | null;
   plan: PlanRow[];
   phone: PhoneOverview | null;
@@ -27,6 +29,7 @@ export interface TodayState {
 export class TodayService {
   readonly store = new Store<TodayState>({
     usage: [],
+    usageFailed: false,
     stats: null,
     plan: [],
     phone: null,
@@ -38,8 +41,13 @@ export class TodayService {
 
   async refresh() {
     this.store.set({ loadedAt: Date.now() });
-    const [usage, stats, plan, phone, news, connectors, agents] = await Promise.all([
-      commands.claudeUsage(true).catch(() => this.store.get().usage),
+    // a fresh reading (kept a minute on the native side), not only the one the Claude tab saved
+    const reading = commands
+      .claudeUsage(false)
+      .then((usage) => ({ usage, usageFailed: false }))
+      .catch(() => ({ usage: this.store.get().usage, usageFailed: true }));
+    const [{ usage, usageFailed }, stats, plan, phone, news, connectors, agents] = await Promise.all([
+      reading,
       commands.claudeStats().catch(() => this.store.get().stats),
       commands.planItems().catch(() => this.store.get().plan),
       commands.phoneOverview().catch(() => this.store.get().phone),
@@ -47,6 +55,6 @@ export class TodayService {
       commands.phoneConnectors(false).catch(() => this.store.get().connectors),
       commands.agentsList().catch(() => this.store.get().agents),
     ]);
-    this.store.set({ usage, stats, plan, phone, news, connectors, agents });
+    this.store.set({ usage, usageFailed, stats, plan, phone, news, connectors, agents });
   }
 }

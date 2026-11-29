@@ -132,6 +132,7 @@ export interface NewsOverview {
   recent: NewsRecent[];
   open_issues: { key: string; title: string; due: string }[];
   quiet_from: string;
+  work_hours: string;
 }
 export interface Devices {
   input: string[];

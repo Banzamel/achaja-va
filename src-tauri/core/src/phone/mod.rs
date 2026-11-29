@@ -55,7 +55,8 @@ pub struct Settings {
     pub media_stream: String,
     /// Gmail through the claude.ai connector.
     pub gmail: bool,
-    /// Reminders before Google Calendar events (connector only), calendar_minutes before.
+    /// Reminders before Google Calendar events (connector only), calendar_minutes before; the
+    /// calendar is read for the Today card either way.
     pub calendar: bool,
     pub calendar_minutes: f64,
 }
@@ -79,11 +80,6 @@ pub fn settings(config: &Config) -> Settings {
 }
 
 impl Settings {
-    /// The checks run for the Today cards (calendar, important mail) even without a phone.
-    pub fn runs(&self) -> bool {
-        self.enabled || self.gmail || self.calendar || self.imap
-    }
-
     /// A phone to send to: Home Assistant's notify service is set.
     pub fn to_phone(&self) -> bool {
         self.enabled && !self.service.is_empty()

@@ -5,6 +5,12 @@ import { TodayCard } from './TodayCard.tsx';
 
 const SHOWN = 3;
 
+// Not checked yet (switched on outside the work hours) is not the same as nothing open.
+function emptyText(t: ReturnType<typeof useT>, news: NewsOverview | null): string {
+  if (news?.enabled && !news.last_check && news.work_hours) return t('today.jira_later', { hours: news.work_hours });
+  return t('today.jira_none');
+}
+
 export function JiraCard({ news }: { news: NewsOverview | null }) {
   const t = useT();
   const count = news?.open_issues.length ?? 0;
@@ -20,7 +26,7 @@ export function JiraCard({ news }: { news: NewsOverview | null }) {
           ))}
         </ul>
       ) : (
-        <span className="today-sub">{t('today.jira_none')}</span>
+        <span className="today-sub">{emptyText(t, news)}</span>
       )}
     </TodayCard>
   );

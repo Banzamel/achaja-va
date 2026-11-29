@@ -5,12 +5,24 @@ import { useT } from '../../../shared/i18n/useT.ts';
 import { clockTime } from '../clock.ts';
 import { TodayCard } from './TodayCard.tsx';
 
-export function LimitsCard({ five, week }: { five?: UsageWindow; week?: UsageWindow }) {
+interface Props {
+  five?: UsageWindow;
+  week?: UsageWindow;
+  failed: boolean;
+}
+
+function lineOf(t: ReturnType<typeof useT>, props: Props): string {
+  if (props.five) {
+    return t('today.limit_line', { five: Math.round(props.five.percent), week: Math.round(props.week?.percent ?? 0) });
+  }
+  return props.failed ? t('today.limits_none') : t('claude.loading');
+}
+
+export function LimitsCard(props: Props) {
+  const { five } = props;
   const t = useT();
   const resetAt = five?.resets_at ? t('today.until', { at: clockTime(new Date(five.resets_at)) }) : undefined;
-  const line = five
-    ? t('today.limit_line', { five: Math.round(five.percent), week: Math.round(week?.percent ?? 0) })
-    : t('claude.loading');
+  const line = lineOf(t, props);
   return (
     <TodayCard title={t('today.limits')} pill={resetAt} tone="off" wide>
       <div className="today-meter">

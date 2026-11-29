@@ -167,6 +167,10 @@ fn calendar_round(paths: &Paths, settings: &Settings, state: &mut Value, lang: &
         .into_iter()
         .cloned()
         .collect();
+    // the reminders are the switch; reading the calendar for the Today card is not
+    if !settings.calendar {
+        return;
+    }
     for event in &due {
         reminded.insert(0, calendar::key(event));
     }
@@ -238,9 +242,7 @@ async fn round(paths: &Paths, config: &Config, settings: &Settings, force_mail: 
     if force_mail || now() >= next_mail {
         mail_round(paths, config, settings, &mut state, lang).await;
     }
-    if settings.calendar {
-        calendar_round(paths, settings, &mut state, lang);
-    }
+    calendar_round(paths, settings, &mut state, lang);
     let _ = write_json(&file, &state); // saved before sending: a crash never repeats sent alerts forever
     deliver(paths, settings, &mut state, lang).await;
     let _ = write_json(&file, &state);
@@ -262,10 +264,6 @@ pub fn run_loop(paths: &Paths) -> i32 {
     loop {
         let config = crate::config::load_or_default(paths);
         let settings = super::settings(&config);
-        if !settings.runs() {
-            log(paths, "Kalendarz, Gmail i konta poczty wylaczone - koncze.");
-            return 0;
-        }
         runtime.block_on(round(paths, &config, &settings, false));
         std::thread::sleep(LOOP_PAUSE);
     }

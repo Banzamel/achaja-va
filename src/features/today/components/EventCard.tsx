@@ -15,7 +15,8 @@ function sameDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString();
 }
 
-export function EventCard({ events, now }: { events: CalendarEvent[]; now: Date }) {
+// status: the calendar connector as the last reading saw it ("connected", "needs-auth", ...)
+export function EventCard({ events, status, now }: { events: CalendarEvent[]; status: string; now: Date }) {
   const t = useT();
   const { lang } = useTranslator();
   const locale = lang === 'en' ? 'en-GB' : 'pl-PL';
@@ -60,7 +61,7 @@ export function EventCard({ events, now }: { events: CalendarEvent[]; now: Date 
           ) : null}
         </>
       ) : (
-        <span className="today-sub">{t('today.no_event')}</span>
+        <span className="today-sub">{status && status !== 'connected' ? t('today.cal_off') : t('today.no_event')}</span>
       )}
     </TodayCard>
   );
