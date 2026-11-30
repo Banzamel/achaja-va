@@ -6,6 +6,11 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Details on click:** a calendar event (on the calendar card) or a point on the day's timeline opens a window with what is known: the day and the time from–to, the place, who comes, what it is for or what to prepare, and *Join the meeting* when it has a Meet, Teams or Zoom link; plan items, deadlines, the morning review, the limit's renewal and the quiet hours say what they are.
+- **New things as short lines in the conversation:** important mail, a meeting about to start (with its time, place and what to prepare) and work news each come as one line with an icon (✉️ 📅 🧩 💬) — also when the phone alerts are set up.
+- **Desktop notifications when Achaja is away:** while the window is minimized, hidden, behind another app or on another desktop (macOS), each of those lines also comes as a macOS notification / Windows toast, and nothing is read aloud; with the window in front only the line appears (work news may still be spoken, as set).
+- **Clear wallpaper** (Settings → General → Look): the desktop wallpaper without blur or sky, with a *Background dim* slider (also for the blurred wallpaper and an own image). The Look section is back in the settings, and the desktop wallpaper is read on macOS too (macOS asks once).
+
 ## [0.18.10] - 2026-11-29
 
 - The calendar card reads only your own calendar: calendars of others you added showed their meetings as *(private)* blocks; hidden and untitled blocks are left out.

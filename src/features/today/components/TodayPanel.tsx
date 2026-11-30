@@ -7,6 +7,7 @@ import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { usePoll } from '../../../shared/hooks/usePoll.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { isoDay } from '../clock.ts';
+import { useDetails } from '../hooks/useDetails.ts';
 import { TodayService, type TodayState } from '../TodayService.ts';
 import { EventCard } from './EventCard.tsx';
 import { JiraCard } from './JiraCard.tsx';
@@ -56,6 +57,12 @@ export function TodayPanel() {
 
   const now = new Date();
   const day = useDayTimeline(today, now);
+  const details = useDetails();
+  const sources = {
+    events: today.phone?.events_today ?? [],
+    plan: todayPlan(today.plan, now),
+    due: (today.news?.open_issues ?? []).filter((issue) => issue.due === isoDay(now)),
+  };
   const five = today.usage.find((usage) => usage.key === 'five_hour');
   const week = today.usage.find((usage) => usage.key === 'seven_day');
   const working = today.agents.filter((agent) => agent.working);
@@ -67,8 +74,13 @@ export function TodayPanel() {
   return (
     <aside className="shell-today" aria-label={t('today.title')}>
       <NewsCard news={today.news} />
-      <EventCard events={today.phone?.upcoming ?? []} status={today.phone?.calendar_status ?? ''} now={now} />
-      <TimelineCard items={day} />
+      <EventCard
+        events={today.phone?.upcoming ?? []}
+        status={today.phone?.calendar_status ?? ''}
+        now={now}
+        onOpen={(event) => void details.showEvent(event)}
+      />
+      <TimelineCard items={day} onOpen={(item) => details.showPoint(item, sources)} />
       <JiraCard news={today.news} />
       <LimitsCard five={five} week={week} failed={today.usageFailed} read={today.usageRead} />
       <TodayCard title={t('today.mail')} pill={important ? t('today.important', { count: important }) : undefined} wide>

@@ -136,3 +136,8 @@
   max-width: 240px;
   justify-content: flex-end;
 }
+/* a slider in a settings row (the background dim) */
+.set-control .range {
+  width: 160px;
+  accent-color: var(--c-accent);
+}

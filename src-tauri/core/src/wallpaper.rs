@@ -8,12 +8,12 @@ use std::path::PathBuf;
 
 use crate::config::Config;
 
-pub const MODES: &[&str] = &["space", "wallpaper", "image", "solid"];
+pub const MODES: &[&str] = &["space", "wallpaper", "clear", "image", "solid"];
 /// A wallpaper is a few MB; anything far bigger is not worth sending to the window.
 const MAX_BYTES: u64 = 40 * 1024 * 1024;
 
-/// "space" (the design's sky), "wallpaper" (the desktop's), "image" (app.background_image) or
-/// "solid".
+/// "space" (the design's sky), "wallpaper" (the desktop's, blurred), "clear" (the desktop's as it
+/// is), "image" (app.background_image) or "solid".
 pub fn mode(config: &Config) -> String {
     let chosen = config.str_or("app.background", "space");
     if MODES.contains(&chosen.as_str()) {
@@ -42,7 +42,37 @@ fn desktop() -> Option<PathBuf> {
     })
 }
 
-#[cfg(not(windows))]
+/// macOS: System Events knows the current desktop's picture (macOS asks once whether Achaja may
+/// ask it). Kept a few minutes: the window asks every minute.
+#[cfg(target_os = "macos")]
+fn desktop() -> Option<PathBuf> {
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+    const KEEP: Duration = Duration::from_secs(300);
+    static LAST: Mutex<Option<(Instant, Option<PathBuf>)>> = Mutex::new(None);
+    if let Ok(last) = LAST.lock() {
+        if let Some((_, path)) = last.as_ref().filter(|(at, _)| at.elapsed() < KEEP) {
+            return path.clone();
+        }
+    }
+    let path = std::process::Command::new("osascript")
+        .args([
+            "-e",
+            "tell application \"System Events\" to get picture of current desktop",
+        ])
+        .stdin(std::process::Stdio::null())
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .map(|output| PathBuf::from(String::from_utf8_lossy(&output.stdout).trim()))
+        .filter(|path| path.is_file());
+    if let Ok(mut last) = LAST.lock() {
+        *last = Some((Instant::now(), path.clone()));
+    }
+    path
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn desktop() -> Option<PathBuf> {
     None
 }
@@ -51,7 +81,7 @@ fn desktop() -> Option<PathBuf> {
 pub fn current(config: &Config) -> Option<PathBuf> {
     match mode(config).as_str() {
         "image" => Some(PathBuf::from(config.str_or("app.background_image", ""))).filter(|path| path.is_file()),
-        "wallpaper" => desktop(),
+        "wallpaper" | "clear" => desktop(),
         _ => None,
     }
 }
@@ -86,6 +116,7 @@ mod tests {
         assert_eq!(bytes(&config), Some(b"jpg".to_vec()));
         assert_eq!(current(&Config::new(json!({"app": {"background": "solid"}}))), None);
         assert_eq!(mode(&Config::new(json!({"app": {"background": "neon"}}))), "space");
+        assert_eq!(mode(&Config::new(json!({"app": {"background": "clear"}}))), "clear");
         assert_eq!(current(&Config::new(json!({}))), None, "the sky needs no file");
     }
 }

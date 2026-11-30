@@ -71,3 +71,40 @@
 .today-events .today-time {
   width: 3.2em;
 }
+
+/* points and events open their details: buttons that look like the text they are */
+.today-open,
+.today-row {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.today-open {
+  flex-direction: column;
+  gap: 2px;
+}
+.today-row {
+  gap: 9px;
+  align-items: baseline;
+}
+.tl-text.today-row {
+  flex-direction: column;
+  gap: 0;
+}
+.today-open:hover .today-big,
+.today-row:hover > :not(.today-time) {
+  color: var(--c-accent-text);
+}
+
+/* the clear wallpaper: as it is on the desktop, no blur */
+.backdrop-picture.sharp {
+  filter: none;
+  transform: none;
+}

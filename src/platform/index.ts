@@ -8,6 +8,7 @@ export type {
   NewsOverview,
   NewsRecent,
   PhoneOverview,
+  CalendarEvent,
   Project,
   Session,
   Speaker,

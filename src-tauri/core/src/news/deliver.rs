@@ -1,6 +1,7 @@
-//! Where news goes. Always: a note in the conversation and a desktop notification. When the user
-//! wants it: said aloud here (inside news.voice_hours and never while they talk to Achaja - then
-//! the note is enough) and pushed to the phone through Home Assistant (when phone alerts are set
+//! Where news goes. Always: a line in the conversation; a desktop notification while Achaja's
+//! window is not on the screen (notice.rs). When the user wants it: said aloud, only while the
+//! window is on the screen (inside news.voice_hours and never while they talk to Achaja - then
+//! the line is enough), and pushed to the phone through Home Assistant (when phone alerts are set
 //! up). At most five at once; the rest is one summary.
 
 use serde_json::{json, Value};
@@ -50,17 +51,14 @@ pub async fn deliver(
         list.push(summary(alerts.len() - MAX_AT_ONCE, lang));
     }
     for alert in &alerts {
-        let note = format!(
-            "{} — {}",
-            alert["title"].as_str().unwrap_or(""),
-            alert["text"].as_str().unwrap_or("")
-        );
-        crate::chat::append(paths, "note", &note);
+        crate::notice::note(paths, alert);
     }
     for alert in &list {
-        super::toast::show(alert);
+        crate::notice::push(paths, alert);
     }
+    // away from the window nothing is read aloud: the notifications say it
     let speak_now = settings.voice
+        && crate::notice::window_on_screen(paths)
         && (settings.voice_hours.trim().is_empty()
             || crate::mail::watch::announce::inside(&settings.voice_hours, chrono::Local::now().time()))
         && !crate::state::user_busy(paths);

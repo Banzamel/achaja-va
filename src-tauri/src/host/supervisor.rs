@@ -39,6 +39,8 @@ struct Memory {
     /// Achaja's own account is signed in (true when it uses the terminal's account).
     logged_in: bool,
     next_login_check: f64,
+    /// What the window last told the background processes (notice.rs): in front or not.
+    in_front: Option<bool>,
 }
 
 pub fn spawn(app: AppHandle, app_state: Arc<AppState>) {
@@ -53,6 +55,7 @@ pub fn spawn(app: AppHandle, app_state: Arc<AppState>) {
             next_call_check: 0.0,
             logged_in: !achaja_core::claude::account_dir::in_use(&app_state.paths),
             next_login_check: 0.0,
+            in_front: None,
         };
         while !app_state.quitting() {
             tick(&app, &app_state, &mut memory);
@@ -195,6 +198,11 @@ fn tick(app: &AppHandle, app_state: &Arc<AppState>, memory: &mut Memory) {
     app_state
         .visible
         .store(crate::window::main_window::is_visible(app), Ordering::Relaxed);
+    let in_front = crate::window::main_window::is_in_front(app);
+    if memory.in_front != Some(in_front) {
+        memory.in_front = Some(in_front);
+        achaja_core::notice::set_on_screen(&app_state.paths, in_front);
+    }
 }
 
 /// Settings turn mail on or off: the watcher follows.

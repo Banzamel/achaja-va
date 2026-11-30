@@ -1,5 +1,5 @@
 // General, in two columns on one screen: Achaja (language, model, answer speed) and the program
-// (start with the system, update by itself, Achaja's own Claude account) on the left; the voice (microphone, speaker, speech rate,
+// (start with the system, update by itself, Achaja's own Claude account) and the background on the left; the voice (microphone, speaker, speech rate,
 // a Google Cast speaker found with one click) and the project folders on the right.
 import type { SettingsForm } from '../../../core/settings/types.ts';
 import { EFFORTS, LANGUAGES, MODELS } from '../../../core/settings/types.ts';
@@ -8,6 +8,7 @@ import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { Toggle } from '../../../shared/ui/Toggle.tsx';
+import { LookSection } from '../components/LookSection.tsx';
 import { SelectBox } from '../components/SelectBox.tsx';
 import { SetRow } from '../components/SetRow.tsx';
 import { SetSection } from '../components/SetSection.tsx';
@@ -85,6 +86,7 @@ export function GeneralPage() {
             <Toggle label={t('gen.own_account')} checked={form.app.own_claude_account} onChange={setOwnAccount} />
           </SetRow>
         </SetSection>
+        <LookSection />
       </div>
       <div className="set-column">
         <VoiceSection />

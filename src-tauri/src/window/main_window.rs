@@ -136,7 +136,17 @@ pub fn hide(app: &AppHandle) {
     }
 }
 
-pub fn is_visible(app: &AppHandle) -> bool {
+/// In front of the user: shown and focused. Behind another app, on another desktop (macOS) or
+/// minimized, notices come as desktop notifications instead of being spoken.
+pub fn is_in_front(app: &AppHandle) -> bool {
     app.get_webview_window(LABEL)
-        .is_some_and(|window| window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false))
+        .is_some_and(|window| is_shown(&window) && window.is_focused().unwrap_or(false))
+}
+
+fn is_shown(window: &WebviewWindow) -> bool {
+    window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
+}
+
+pub fn is_visible(app: &AppHandle) -> bool {
+    app.get_webview_window(LABEL).is_some_and(|window| is_shown(&window))
 }

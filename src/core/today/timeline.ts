@@ -12,11 +12,17 @@ export interface TimelineInput {
   quietFrom: string;
 }
 
+export type TimelineKind = 'morning' | 'event' | 'plan' | 'due' | 'limit' | 'quiet' | 'now';
+
 export interface TimelineItem {
   time: string;
   title: string;
   sub: string;
   now: boolean;
+  // what the point is, and for events, plan items and deadlines its place in the input (the
+  // details window looks it up there)
+  kind: TimelineKind;
+  ref: number;
 }
 
 const hourMinute = (date: Date) =>
@@ -45,15 +51,15 @@ export interface TimelineWords {
 
 export function timeline(input: TimelineInput, words: TimelineWords, limit = 8): TimelineItem[] {
   const items: TimelineItem[] = [];
-  const add = (time: string | null, title: string, sub = '') =>
-    time && validTime(time) && title && items.push({ time, title, sub, now: false });
-  if (input.morningAt) add(input.morningAt, words.morning);
-  for (const event of input.events) add(timeToday(event.start, input.now), event.title, event.location);
-  for (const item of input.plan) add(item.time, item.label);
-  for (const issue of input.dueToday) add(END_OF_DAY, `${issue.key} ${issue.title}`, words.due);
-  if (input.limitReset) add(timeToday(input.limitReset, input.now), words.limit);
-  if (validTime(input.quietFrom)) add(input.quietFrom, words.quiet);
-  items.push({ time: hourMinute(input.now), title: words.now, sub: '', now: true });
+  const add = (time: string | null, title: string, kind: TimelineKind, ref = 0, sub = '') =>
+    time && validTime(time) && title && items.push({ time, title, sub, now: false, kind, ref });
+  if (input.morningAt) add(input.morningAt, words.morning, 'morning');
+  input.events.forEach((event, i) => add(timeToday(event.start, input.now), event.title, 'event', i, event.location));
+  input.plan.forEach((item, i) => add(item.time, item.label, 'plan', i));
+  input.dueToday.forEach((issue, i) => add(END_OF_DAY, `${issue.key} ${issue.title}`, 'due', i, words.due));
+  if (input.limitReset) add(timeToday(input.limitReset, input.now), words.limit, 'limit');
+  if (validTime(input.quietFrom)) add(input.quietFrom, words.quiet, 'quiet');
+  items.push({ time: hourMinute(input.now), title: words.now, sub: '', now: true, kind: 'now', ref: 0 });
   items.sort((a, b) => (a.time === b.time ? Number(b.now) - Number(a.now) : a.time.localeCompare(b.time)));
   // keep the hour around "now": a few past items and what is still to come
   const nowIndex = items.findIndex((item) => item.now);

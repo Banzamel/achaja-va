@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- macOS: merged by Tauri into the app's Info.plist. Without the reason macOS refuses the
-     microphone (the wake word and Claude's dictation). -->
+<!-- macOS: merged by Tauri into the app's Info.plist. Without the reasons macOS refuses the
+     microphone (the wake word and Claude's dictation) and the question to System Events (the
+     desktop picture behind the window). -->
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>Achaja listens for its wake word and passes your speech to Claude.</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>Achaja reads which picture is on your desktop to show it behind its window.</string>
 </dict>
 </plist>

@@ -136,10 +136,26 @@ async fn mail_round(paths: &Paths, config: &Config, settings: &Settings, state: 
     state["last_check"] = json!(started);
     state["ok"] = json!(true);
     log(paths, &format!("Sprawdzono poczte: waznych {}", alerts.len()));
-    push_pending(state, alerts);
+    push_pending(paths, state, alerts, "mail");
 }
 
-fn push_pending(state: &mut Value, alerts: Vec<Value>) {
+/// New alerts: a line in the conversation and, away from the window, a desktop notification at
+/// once (at most five a round, the rest only in the conversation); kept for the phone, if any.
+fn push_pending(paths: &Paths, state: &mut Value, alerts: Vec<Value>, source: &str) {
+    let alerts: Vec<Value> = alerts
+        .into_iter()
+        .map(|mut alert| {
+            alert["source"] = json!(source);
+            alert
+        })
+        .collect();
+    for (i, alert) in alerts.iter().enumerate() {
+        if i < MAX_ALERTS {
+            crate::notice::post(paths, alert);
+        } else {
+            crate::notice::note(paths, alert);
+        }
+    }
     let mut pending: Vec<Value> = state["pending"].as_array().cloned().unwrap_or_default();
     pending.extend(alerts);
     state["pending"] = json!(pending);
@@ -180,22 +196,14 @@ fn calendar_round(paths: &Paths, settings: &Settings, state: &mut Value, lang: &
         .iter()
         .map(|event| calendar::alert(event, local_now, lang))
         .collect();
-    push_pending(state, alerts);
-}
-
-/// Without a phone the waiting alerts become desktop notifications (at most five a round).
-fn show_on_desktop(state: &mut Value) {
-    let pending: Vec<Value> = state["pending"].as_array().cloned().unwrap_or_default();
-    for alert in pending.iter().take(MAX_ALERTS) {
-        crate::news::toast::show(alert);
-    }
-    state["pending"] = json!([]);
+    push_pending(paths, state, alerts, "calendar");
 }
 
 /// Sends the waiting alerts (at most five, then one summary push).
 async fn deliver(paths: &Paths, settings: &Settings, state: &mut Value, lang: &str) {
+    // the conversation and the desktop have them already; the waiting ones are for the phone
     if !settings.to_phone() {
-        show_on_desktop(state);
+        state["pending"] = json!([]);
         return;
     }
     let mut pending: Vec<Value> = state["pending"].as_array().cloned().unwrap_or_default();
@@ -267,39 +275,4 @@ pub fn run_loop(paths: &Paths) -> i32 {
         runtime.block_on(round(paths, &config, &settings, false));
         std::thread::sleep(LOOP_PAUSE);
     }
-}
-
-pub fn print_status(paths: &Paths, settings: &Settings) {
-    let state: Value = read_json(&dir(paths).join("state.json"), json!({}));
-    let hours = if settings.voice_hours.is_empty() {
-        "zawsze".to_string()
-    } else {
-        settings.voice_hours.clone()
-    };
-    let service = if settings.service.is_empty() {
-        "(brak)".to_string()
-    } else {
-        settings.service.clone()
-    };
-    println!(
-        "wlaczone: {} | co {} min | telefon: {service} | glos: {} ({hours}) | push: {}",
-        settings.enabled, settings.interval, settings.voice, settings.push
-    );
-    println!(
-        "Gmail (konektor): {} [{}] | konta z ustawien: {} | kalendarz: {} co {} min przed [{}]",
-        settings.gmail,
-        state["connector"].as_str().unwrap_or("?"),
-        settings.imap,
-        settings.calendar,
-        settings.calendar_minutes,
-        state["calendar_connector"].as_str().unwrap_or("?")
-    );
-    let when = state["last_check"]
-        .as_f64()
-        .map(|ts| crate::plan::schedule::from_ts(ts).format("%Y-%m-%d %H:%M").to_string())
-        .unwrap_or_else(|| "nigdy".into());
-    println!(
-        "ostatnie sprawdzenie poczty: {when} | w kolejce: {}",
-        state["pending"].as_array().map_or(0, Vec::len)
-    );
 }

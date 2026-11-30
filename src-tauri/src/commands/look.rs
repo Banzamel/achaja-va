@@ -17,6 +17,7 @@ pub struct Look {
     pub background: String,
     /// Empty when there is no picture to show.
     pub stamp: String,
+    pub background_dim: u32,
     pub ui_scale: String,
     pub fullscreen: bool,
     pub quick_actions: Vec<QuickAction>,
@@ -32,6 +33,7 @@ pub fn look_info(app_state: StateRef) -> Look {
     Look {
         background: form.background,
         stamp,
+        background_dim: form.background_dim,
         ui_scale: form.ui_scale,
         fullscreen: form.fullscreen,
         quick_actions: form.quick_actions,

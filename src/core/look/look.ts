@@ -8,9 +8,16 @@ export interface QuickAction {
   text: string;
 }
 
+export type Background = 'space' | 'wallpaper' | 'clear' | 'image' | 'solid';
+export const BACKGROUNDS: Background[] = ['space', 'wallpaper', 'clear', 'image', 'solid'];
+// Modes that show a picture behind the panels (the dim applies to them).
+export const PICTURE_BACKGROUNDS: Background[] = ['wallpaper', 'clear', 'image'];
+
 export interface Look {
-  background: 'space' | 'wallpaper' | 'image' | 'solid';
+  background: Background;
   stamp: string;
+  // 0-80: how much the picture is darkened (lightened in the light theme)
+  background_dim: number;
   ui_scale: string;
   fullscreen: boolean;
   quick_actions: QuickAction[];

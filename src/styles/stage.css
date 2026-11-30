@@ -18,10 +18,12 @@
 .backdrop-veil {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--c-bg) 42%, transparent);
+  /* its strength is the opacity the window sets from the settings (45 % by default) */
+  background: var(--c-bg);
+  opacity: 0.45;
 }
 :root[data-theme='dark'] .backdrop-veil {
-  background: color-mix(in srgb, #08080c 46%, transparent);
+  background: #08080c;
 }
 /* the questions over the window stay fixed in the middle, out of the column */
 .window > *:not(.backdrop):not(.modal-backdrop) {

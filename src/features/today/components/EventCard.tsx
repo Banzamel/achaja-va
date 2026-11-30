@@ -1,5 +1,6 @@
 // The calendar on the Today column: the next event big (title, time, place, in how many minutes
-// when it is soon), then the following ones of the next days with their day and time.
+// when it is soon), then the following ones of the next days with their day and time; a click
+// opens an event's details.
 import type { PhoneOverview } from '../../../platform/index.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { TodayCard } from './TodayCard.tsx';
@@ -25,8 +26,15 @@ function titled(event: CalendarEvent): boolean {
   return title !== '' && !UNTITLED.test(title);
 }
 
-// status: the calendar connector as the last reading saw it ("connected", "needs-auth", ...)
-export function EventCard({ events, status, now }: { events: CalendarEvent[]; status: string; now: Date }) {
+interface Props {
+  events: CalendarEvent[];
+  // the calendar connector as the last reading saw it ("connected", "needs-auth", ...)
+  status: string;
+  now: Date;
+  onOpen: (event: CalendarEvent) => void;
+}
+
+export function EventCard({ events, status, now, onOpen }: Props) {
   const t = useT();
   const { lang } = useTranslator();
   const locale = lang === 'en' ? 'en-GB' : 'pl-PL';
@@ -57,11 +65,13 @@ export function EventCard({ events, status, now }: { events: CalendarEvent[]; st
   let shownDay = start.toDateString();
   return (
     <TodayCard title={t('today.calendar')} pill={pill} tone="warn">
-      <div className="today-big today-two-lines">{next.title}</div>
-      <div className="today-sub">
-        {day(start)}, {time(start)}
-        {next.location ? ` · ${next.location}` : ''}
-      </div>
+      <button type="button" className="today-open" onClick={() => onOpen(next)}>
+        <span className="today-big today-two-lines">{next.title}</span>
+        <span className="today-sub">
+          {day(start)}, {time(start)}
+          {next.location ? ` · ${next.location}` : ''}
+        </span>
+      </button>
       {later.length ? (
         <ul className="today-list today-events">
           {later.flatMap((event) => {
@@ -78,8 +88,10 @@ export function EventCard({ events, status, now }: { events: CalendarEvent[]; st
             return [
               ...heading,
               <li key={event.start + event.title}>
-                <span className="today-time">{time(at)}</span>
-                <span className="ellipsis">{event.title}</span>
+                <button type="button" className="today-row" onClick={() => onOpen(event)}>
+                  <span className="today-time">{time(at)}</span>
+                  <span className="ellipsis">{event.title}</span>
+                </button>
               </li>,
             ];
           })}

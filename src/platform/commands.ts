@@ -99,6 +99,16 @@ export interface TokenStats {
   top: StatTop[];
   retries: number;
 }
+// One calendar event; end, about, people and link fill the details window (empty when unknown).
+export interface CalendarEvent {
+  title: string;
+  start: string;
+  location: string;
+  end: string;
+  about: string;
+  people: string;
+  link: string;
+}
 export interface PhoneOverview {
   enabled: boolean;
   gmail: boolean;
@@ -109,9 +119,9 @@ export interface PhoneOverview {
   calendar_status: string;
   last_check: number;
   pending: number;
-  next_event: { title: string; start: string; location: string } | null;
-  upcoming: { title: string; start: string; location: string }[];
-  events_today: { title: string; start: string; location: string }[];
+  next_event: CalendarEvent | null;
+  upcoming: CalendarEvent[];
+  events_today: CalendarEvent[];
   mail_important: number;
 }
 export interface NewsRecent {

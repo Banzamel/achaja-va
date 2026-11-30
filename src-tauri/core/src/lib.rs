@@ -23,6 +23,7 @@ pub mod listener;
 pub mod logfile;
 pub mod mail;
 pub mod news;
+pub mod notice;
 pub mod paths;
 pub mod phone;
 pub mod plan;

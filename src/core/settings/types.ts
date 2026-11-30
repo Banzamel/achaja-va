@@ -1,4 +1,4 @@
-import type { QuickAction } from '../look/look.ts';
+import type { Background, QuickAction } from '../look/look.ts';
 
 // The settings form as the native side reads and writes it (passwords and the HA token are never
 // sent to the window: has_password / has_token say one is saved; an empty field keeps it).
@@ -74,8 +74,9 @@ export interface SettingsForm {
 
 // The window's look (config.json app.background, background_image, ui_scale, quick_actions).
 export interface LookForm {
-  background: 'space' | 'wallpaper' | 'image' | 'solid';
+  background: Background;
   background_image: string;
+  background_dim: number;
   ui_scale: string;
   fullscreen: boolean;
   quick_actions: QuickAction[];

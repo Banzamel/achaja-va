@@ -10,6 +10,7 @@ mod check;
 mod gmail;
 mod inbox;
 pub mod overview;
+mod status;
 
 use clap::Subcommand;
 use serde_json::{json, Value};
@@ -174,7 +175,7 @@ pub fn cli(paths: &Paths, cmd: PhoneCmd) -> Result<i32> {
     let config = crate::config::load(paths)?;
     let settings = settings(&config);
     match cmd {
-        PhoneCmd::Status => check::print_status(paths, &settings),
+        PhoneCmd::Status => status::print_status(paths, &settings),
         PhoneCmd::Test {
             text,
             voice_only,
@@ -186,7 +187,7 @@ pub fn cli(paths: &Paths, cmd: PhoneCmd) -> Result<i32> {
         }
         PhoneCmd::Once => {
             crate::runtime::block_on(async { Ok(check(paths, &config, &settings).await) })?;
-            check::print_status(paths, &settings);
+            status::print_status(paths, &settings);
         }
 
         PhoneCmd::Run => return Ok(run_loop(paths)),

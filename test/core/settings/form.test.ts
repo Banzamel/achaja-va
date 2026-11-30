@@ -74,7 +74,14 @@ const form = (): SettingsForm => ({
     morning: false,
     morning_at: '08:00',
   },
-  look: { background: 'space', background_image: '', ui_scale: 'auto', fullscreen: true, quick_actions: [] },
+  look: {
+    background: 'space',
+    background_image: '',
+    background_dim: 45,
+    ui_scale: 'auto',
+    fullscreen: true,
+    quick_actions: [],
+  },
   autostart: false,
   editing: false,
 });

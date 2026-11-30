@@ -39,6 +39,8 @@ describe('timeline', () => {
     ]);
     expect(items[1].now).toBe(true);
     expect(items[2].sub).toBe('Meet');
+    expect([items[2].kind, items[2].ref]).toEqual(['event', 0]);
+    expect(items[1].kind).toBe('now');
     expect(items.at(-1)?.time).toBe('—');
   });
 

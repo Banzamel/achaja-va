@@ -27,6 +27,9 @@ pub struct QuickAction {
 pub struct LookForm {
     pub background: String,
     pub background_image: String,
+    /// How much a picture behind the panels is darkened (or lightened in the light theme), 0-80 %.
+    #[serde(default = "default_dim")]
+    pub background_dim: u32,
     /// "auto" or a factor such as "1.25".
     pub ui_scale: String,
     /// The window fills the screen (F11 switches).
@@ -34,11 +37,20 @@ pub struct LookForm {
     pub quick_actions: Vec<QuickAction>,
 }
 
+/// The veil over a picture: the old fixed one by default; more than 80 % would hide the picture.
+const DEFAULT_DIM: u32 = 45;
+const MAX_DIM: u32 = 80;
+
+fn default_dim() -> u32 {
+    DEFAULT_DIM
+}
+
 impl Default for LookForm {
     fn default() -> Self {
         LookForm {
             background: "space".into(),
             background_image: String::new(),
+            background_dim: DEFAULT_DIM,
             ui_scale: "auto".into(),
             fullscreen: true,
             quick_actions: defaults("pl"),
@@ -102,6 +114,7 @@ pub fn load(config: &Config) -> LookForm {
     LookForm {
         background: crate::wallpaper::mode(config),
         background_image: config.str_or("app.background_image", ""),
+        background_dim: (config.f64_or("app.background_dim", f64::from(DEFAULT_DIM)) as u32).min(MAX_DIM),
         ui_scale: config.str_or("app.ui_scale", "auto"),
         fullscreen: config.bool_or("app.fullscreen", true),
         quick_actions: quick.unwrap_or_else(|| defaults(config.lang2())),
@@ -124,6 +137,7 @@ pub fn apply(config: &mut Value, form: &LookForm) {
     app.insert("background".into(), json!(background));
     app.insert("fullscreen".into(), json!(form.fullscreen));
     app.insert("background_image".into(), json!(form.background_image.trim()));
+    app.insert("background_dim".into(), json!(form.background_dim.min(MAX_DIM)));
     app.insert("ui_scale".into(), json!(scale));
     app.insert("quick_actions".into(), json!(clean(form.quick_actions.clone())));
     config["app"] = Value::Object(app);

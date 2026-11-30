@@ -35,6 +35,11 @@ pub struct Event {
     pub title: String,
     pub start: String,
     pub location: String,
+    /// The details window: the end, what it is for, who comes and the call link (may be empty).
+    pub end: String,
+    pub about: String,
+    pub people: String,
+    pub link: String,
 }
 
 type Start = chrono::DateTime<chrono::FixedOffset>;
@@ -54,6 +59,10 @@ fn starts(state: &Value) -> Vec<(Start, Event)> {
                 title: text(&event["title"]),
                 start: text(&event["start"]),
                 location: text(&event["location"]),
+                end: text(&event["end"]),
+                about: text(&event["about"]),
+                people: text(&event["people"]),
+                link: text(&event["link"]),
             };
             Some((start, event))
         })
