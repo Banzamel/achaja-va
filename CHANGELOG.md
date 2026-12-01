@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.19.4] - 2026-12-01
+
 - **macOS: the minimize button really hides Achaja as Cmd+H does** — the button hid the window by itself and never reached the fix of 0.19.2–0.19.3, which is why a black window stayed.
 - **The wallpaper is looked for off the window's main thread** (on macOS that runs osascript, sips or Quick Look), so the window never waits for it.
 
@@ -425,7 +427,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.3...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.4...HEAD
+[0.19.4]: https://github.com/Banzamel/achaja-va/compare/v0.19.3...v0.19.4
 [0.19.3]: https://github.com/Banzamel/achaja-va/compare/v0.19.2...v0.19.3
 [0.19.2]: https://github.com/Banzamel/achaja-va/compare/v0.19.1...v0.19.2
 [0.19.1]: https://github.com/Banzamel/achaja-va/compare/v0.19.0...v0.19.1
