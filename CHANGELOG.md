@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.19.6] - 2026-12-01
+
 - **macOS: minimize to the Dock:** the minimize button leaves full screen first (a full-screen window is a desktop of its own and only switched desktops) and then puts the window in the Dock; back from there it goes full screen again.
 - **macOS: system wallpapers:** a wallpaper of the system (Sequoia, Sonoma, Tahoe...) names no file in the wallpaper store and System Events answers "missing value" for it: its picture is now found by its name among the system's pictures, or asked from AppKit. The Log line "Tapeta: …" also lists the kinds of wallpaper the store names.
 
@@ -434,7 +436,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.5...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.6...HEAD
+[0.19.6]: https://github.com/Banzamel/achaja-va/compare/v0.19.5...v0.19.6
 [0.19.5]: https://github.com/Banzamel/achaja-va/compare/v0.19.4...v0.19.5
 [0.19.4]: https://github.com/Banzamel/achaja-va/compare/v0.19.3...v0.19.4
 [0.19.3]: https://github.com/Banzamel/achaja-va/compare/v0.19.2...v0.19.3
