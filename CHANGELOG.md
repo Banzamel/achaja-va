@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-01
+
 - **macOS: the clear wallpaper shows the real wallpaper:** it is read from macOS's own wallpaper settings first (System Events only after that); a HEIC picture is turned into PNG and a moving (aerial) wallpaper — the sea, the mountains — gives one still frame, kept in `state/wallpaper`.
 - **Figma and web pages:** Figma is one of the connectors on Settings → Integrations; by voice Achaja makes a web page from a description (one file, opened in the browser, changed by voice like an artifact), builds a page from a Figma design link, and puts a page into Figma when the connector can (only after a yes).
 - **Voice on/off** (the speaker button at the top, next to *Busy*): with the voice off Achaja says nothing aloud — not the answers, not the reply to its name, not the reminders; everything stays in the conversation. *Busy* got a moon icon of its own.
@@ -411,7 +413,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.1...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.2...HEAD
+[0.19.2]: https://github.com/Banzamel/achaja-va/compare/v0.19.1...v0.19.2
 [0.19.1]: https://github.com/Banzamel/achaja-va/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/Banzamel/achaja-va/compare/v0.18.10...v0.19.0
 [0.18.10]: https://github.com/Banzamel/achaja-va/compare/v0.18.9...v0.18.10
