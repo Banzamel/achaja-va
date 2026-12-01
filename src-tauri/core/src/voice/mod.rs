@@ -6,6 +6,7 @@ pub mod calls;
 pub mod capture;
 pub mod clip;
 pub mod devices;
+pub mod muted;
 pub mod outputs;
 pub mod playback;
 pub mod speak;

@@ -59,6 +59,8 @@ pub struct Tick {
     tray: bool,
     /// [busy, set by the call detector]
     busy: (bool, bool),
+    /// The voice is off: nothing is said aloud.
+    muted: bool,
 }
 
 #[tauri::command]
@@ -111,6 +113,7 @@ pub fn tick(app: AppHandle, app_state: StateRef, feed_after: u64, chat_offset: u
             let (on, auto, _) = achaja_core::voice::busy::status(&app_state.paths);
             (on, auto)
         },
+        muted: achaja_core::voice::muted::is_muted(&app_state.paths),
         feed: app_state
             .feed
             .lock()
@@ -174,6 +177,12 @@ pub fn toggle_console(app: AppHandle, app_state: StateRef) {
 #[tauri::command]
 pub fn set_busy(app_state: StateRef, on: bool) {
     achaja_core::voice::busy::set(&app_state.paths, on);
+}
+
+/// The "Voice" switch of the window: off, Achaja says nothing aloud.
+#[tauri::command]
+pub fn set_muted(app_state: StateRef, muted: bool) {
+    achaja_core::voice::muted::set(&app_state.paths, muted);
 }
 
 #[tauri::command]

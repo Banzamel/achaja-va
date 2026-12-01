@@ -32,6 +32,7 @@ export function TopBar() {
   const { connectors } = useStore(useService(TodayService).store);
   const { tick } = useStore(assistant.store);
   const [busy, auto] = tick?.busy ?? [false, false];
+  const muted = tick?.muted ?? false;
   const { time, date } = useClock(lang);
   const chip = (label: string, status: string | undefined) => {
     const ok = status === 'connected';
@@ -74,7 +75,17 @@ export function TopBar() {
           aria-label={t('busy.toggle')}
           title={busy ? t(auto ? 'busy.on_call' : 'busy.on') : t('busy.toggle')}
         >
-          <Icon name="mute" />
+          <Icon name="moon" />
+        </button>
+        <button
+          type="button"
+          className={`top-btn glass ${muted ? 'busy' : ''}`}
+          onClick={() => assistant.toggleVoice()}
+          aria-label={t(muted ? 'voice.off' : 'voice.on')}
+          aria-pressed={muted}
+          title={t(muted ? 'voice.off' : 'voice.on')}
+        >
+          <Icon name={muted ? 'mute' : 'voice'} />
         </button>
         <button
           type="button"

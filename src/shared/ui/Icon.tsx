@@ -23,7 +23,9 @@ export type IconName =
   | 'home'
   | 'slack'
   | 'jira'
-  | 'mute';
+  | 'mute'
+  | 'voice'
+  | 'moon';
 
 const SHAPES: Record<IconName, ReactNode> = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -143,6 +145,14 @@ const SHAPES: Record<IconName, ReactNode> = {
       <line x1="16" y1="9" x2="22" y2="15" />
     </>
   ),
+  voice: (
+    <>
+      <path d="M11 5 6 9H2v6h4l5 4z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+    </>
+  ),
+  moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
 };
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {

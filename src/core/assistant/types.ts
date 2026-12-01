@@ -47,6 +47,8 @@ export interface Tick {
   tray: boolean;
   // [busy, set by the call detector]
   busy: [boolean, boolean];
+  // the voice is off: nothing is said aloud
+  muted: boolean;
 }
 
 export type StateKey =

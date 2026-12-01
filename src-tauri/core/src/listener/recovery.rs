@@ -11,6 +11,14 @@ const REASON_CHARS: usize = 240;
 /// Lines of the last screen that say nothing (Claude Code's frame and hints).
 const NOISE: [&str; 3] = ["─", "? for shortcuts", "esc to"];
 
+/// Claude Code's own words when its npm package lost its program (an update without scripts).
+const BROKEN_INSTALL: [&str; 2] = ["install.cjs", "postinstall"];
+
+/// True when the session ended because Claude Code itself is broken, not Achaja's start.
+pub fn broken_install(ending: &str) -> bool {
+    BROKEN_INSTALL.iter().any(|mark| ending.contains(mark))
+}
+
 /// The start level after `quick_ends` sessions in a row ended at once.
 pub fn level(quick_ends: u32) -> u8 {
     quick_ends.min(u32::from(PLAIN)) as u8
@@ -35,6 +43,14 @@ pub fn reason(ending: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn knows_a_broken_claude_code() {
+        assert!(broken_install(
+            "Run the postinstall manually: node node_modules/x/install.cjs"
+        ));
+        assert!(!broken_install("Error: Remote Control is disabled"));
+    }
 
     #[test]
     fn gets_more_careful_and_stops_there() {

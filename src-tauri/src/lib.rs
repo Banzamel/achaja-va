@@ -26,6 +26,7 @@ pub fn run(args: &[String]) {
             assistant::request,
             assistant::set_paused,
             assistant::set_busy,
+            assistant::set_muted,
             assistant::chat_history,
             assistant::toggle_console,
             assistant::repeat_last,

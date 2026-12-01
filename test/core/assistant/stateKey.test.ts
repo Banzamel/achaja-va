@@ -27,6 +27,7 @@ const tick = (patch: Partial<Tick> = {}): Tick => ({
   update: { phase: '', version: '', pct: 0, error: '', manual: false },
   tray: true,
   busy: [false, false],
+  muted: false,
   ...patch,
 });
 

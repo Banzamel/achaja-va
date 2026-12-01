@@ -120,6 +120,11 @@ export class AssistantService {
     void commands.setBusy(!busy);
   }
 
+  toggleVoice() {
+    const muted = this.store.get().tick?.muted ?? false;
+    void commands.setMuted(!muted);
+  }
+
   togglePause() {
     const paused = this.store.get().tick?.paused ?? false;
     void commands.setPaused(!paused);

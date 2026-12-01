@@ -17,7 +17,7 @@ function tileIcons(actions: QuickAction[], paused: boolean): IconName[] {
   let said = 0;
   return actions.map((action) => {
     if (action.kind === 'pause') return paused ? 'mic' : 'pause';
-    if (action.kind === 'busy') return 'mute';
+    if (action.kind === 'busy') return 'moon';
     if (action.kind === 'console') return 'terminal';
     return SAY_ICONS[said++ % SAY_ICONS.length];
   });

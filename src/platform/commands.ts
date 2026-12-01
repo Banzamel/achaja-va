@@ -169,6 +169,7 @@ export const commands = {
   request: (action: string) => invoke<void>('request', { action }),
   setPaused: (paused: boolean) => invoke<void>('set_paused', { paused }),
   setBusy: (on: boolean) => invoke<void>('set_busy', { on }),
+  setMuted: (muted: boolean) => invoke<void>('set_muted', { muted }),
   setTerminalOpen: (open: boolean) => invoke<void>('set_terminal_open', { open }),
   toggleConsole: () => invoke<void>('toggle_console'),
   repeatLast: () => invoke<void>('repeat_last'),

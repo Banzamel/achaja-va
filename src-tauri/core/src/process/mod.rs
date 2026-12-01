@@ -96,9 +96,21 @@ pub(crate) fn reap(child: Child) {
     drop(child);
 }
 
-/// The claude command from PATH (claude.exe of the native installer or claude.cmd of npm).
+/// Where the native installer puts claude, under the home folder.
+const NATIVE_CLAUDE: &[&str] = if cfg!(windows) {
+    &[".local/bin/claude.exe"]
+} else {
+    &[".local/bin/claude", ".claude/local/claude"]
+};
+
+/// The claude command: the native installer's when there is one (an npm install can be left
+/// without its program after an update), otherwise the one from PATH (claude.cmd of npm).
 pub fn find_claude() -> Option<PathBuf> {
-    which::which("claude").ok()
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
+    home.into_iter()
+        .flat_map(|home| NATIVE_CLAUDE.iter().map(move |place| home.join(place)))
+        .find(|path| path.is_file())
+        .or_else(|| which::which("claude").ok())
 }
 
 /// Shows a folder in Explorer or Finder.

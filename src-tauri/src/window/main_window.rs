@@ -131,9 +131,35 @@ pub fn show(app: &AppHandle) {
 }
 
 pub fn hide(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(LABEL) {
-        let _ = window.hide();
+    let Some(window) = app.get_webview_window(LABEL) else {
+        return;
+    };
+    #[cfg(target_os = "macos")]
+    if window.is_fullscreen().unwrap_or(false) {
+        return leave_full_screen_and_hide(window);
     }
+    let _ = window.hide();
+}
+
+/// macOS: hidden in full screen, the window would leave a black desktop behind; hidden only after
+/// the animation out of full screen has ended.
+#[cfg(target_os = "macos")]
+fn leave_full_screen_and_hide(window: WebviewWindow) {
+    const WAIT_STEP: std::time::Duration = std::time::Duration::from_millis(100);
+    const WAIT_STEPS: u32 = 20;
+    // the animation's end, after the window reports it left full screen
+    const SETTLE: std::time::Duration = std::time::Duration::from_millis(300);
+    let _ = window.set_fullscreen(false);
+    std::thread::spawn(move || {
+        for _ in 0..WAIT_STEPS {
+            if !window.is_fullscreen().unwrap_or(false) {
+                break;
+            }
+            std::thread::sleep(WAIT_STEP);
+        }
+        std::thread::sleep(SETTLE);
+        let _ = window.hide();
+    });
 }
 
 /// In front of the user: shown and focused. Behind another app, on another desktop (macOS) or

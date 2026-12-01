@@ -45,7 +45,7 @@ pub fn stopped(paths: &Paths, since: f64) -> bool {
 /// (reminders, mail reports, work news, "still working"): while the user is busy it becomes a
 /// note instead (voice/busy.rs).
 pub fn say(paths: &Paths, text: &str) {
-    if crate::voice::busy::is_busy(paths) {
+    if crate::voice::busy::is_busy(paths) || crate::voice::muted::is_muted(paths) {
         return crate::voice::busy::note(paths, text);
     }
     say_now(paths, text);
@@ -120,6 +120,10 @@ pub fn play(paths: &Paths, config: &Config, mp3: &[u8], since: f64) -> Result<()
 
 /// The command itself.
 pub fn run(paths: &Paths, text: &str) -> Result<()> {
+    // the voice is off: the text is in the conversation already (answers) or noted by say()
+    if crate::voice::muted::is_muted(paths) {
+        return Ok(());
+    }
     let since = now();
     let config = config::load_or_default(paths);
     let text = clean(text, config.f64_or("voice.max_chars", 4000.0) as usize);

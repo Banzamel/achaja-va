@@ -11,6 +11,8 @@ use crate::paths::Paths;
 
 const FOLDER: &str = "claude-account";
 const VARIABLE: &str = "CLAUDE_CONFIG_DIR";
+/// Claude Code updates itself from the terminal's account only (see adopt).
+const NO_UPDATES: &str = "DISABLE_AUTOUPDATER";
 
 pub fn folder(paths: &Paths) -> PathBuf {
     paths.data.join(FOLDER)
@@ -37,8 +39,12 @@ pub fn adopt(paths: &Paths, config: &Config) {
     if wanted(config) {
         let _ = std::fs::create_dir_all(&own);
         std::env::set_var(VARIABLE, &own);
+        // its updater does not know how Claude Code was installed here (that is written in the
+        // terminal's account) and may reinstall it the wrong way: updates stay with the terminal
+        std::env::set_var(NO_UPDATES, "1");
     } else if in_use(paths) {
         std::env::remove_var(VARIABLE);
+        std::env::remove_var(NO_UPDATES);
     }
 }
 

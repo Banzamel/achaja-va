@@ -43,6 +43,8 @@ struct Memory {
     in_front: Option<bool>,
     /// Sessions in a row that ended right after their start (listener::recovery).
     quick_ends: u32,
+    /// The last reason shown for a closed session: said once, not on every restart.
+    last_reason: String,
 }
 
 pub fn spawn(app: AppHandle, app_state: Arc<AppState>) {
@@ -59,6 +61,7 @@ pub fn spawn(app: AppHandle, app_state: Arc<AppState>) {
             next_login_check: 0.0,
             in_front: None,
             quick_ends: 0,
+            last_reason: String::new(),
         };
         while !app_state.quitting() {
             tick(&app, &app_state, &mut memory);
@@ -146,14 +149,21 @@ fn restart_closed(app_state: &Arc<AppState>, bridge: &Bridge, memory: &mut Memor
         0
     };
     let level = recovery::level(memory.quick_ends);
-    app_state.note(match level {
-        0 => "@st_closed",
-        recovery::NEW_CONVERSATION => "@st_closed_new",
-        _ => "@st_closed_plain",
-    });
     let reason = recovery::reason(&ending);
-    if level > 0 && !reason.is_empty() {
-        app_state.note(&format!("Claude: {reason}"));
+    if reason != memory.last_reason || reason.is_empty() {
+        memory.last_reason = reason.clone();
+        if recovery::broken_install(&ending) {
+            app_state.note("@claude_broken");
+        } else {
+            app_state.note(match level {
+                0 => "@st_closed",
+                recovery::NEW_CONVERSATION => "@st_closed_new",
+                _ => "@st_closed_plain",
+            });
+            if level > 0 && !reason.is_empty() {
+                app_state.note(&format!("Claude: {reason}"));
+            }
+        }
     }
     super::listener::start_at(app_state, true, level);
 }

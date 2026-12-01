@@ -54,6 +54,9 @@ pub fn prepare(paths: &Paths, config: &Config, log: super::Sink, phrases: Vec<St
 
 /// Says the reply and waits for its end: the clip on a local output, otherwise `achaja speak`.
 pub fn reply(paths: &Paths, config: &Config, bridge: &Bridge, phrases: &[String], clips: &Clips) {
+    if crate::voice::muted::is_muted(paths) {
+        return;
+    }
     let out = crate::voice::outputs::current(paths, config);
     let clip = clips
         .lock()
