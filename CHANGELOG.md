@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-01
+
 - **A Claude session that keeps ending comes back:** when it ends right after its start, the next start begins a new conversation, and if it ends again, a start without Claude in Chrome and remote control (what an organization's policy may refuse); the conversation shows what Claude's screen said last.
 - **Work news and Jira issues open on click:** an item of *Work · news* or *Jira · my issues* opens its details (where and when it came from, what it says, the due date) with *Ask Achaja*, which puts a question about it into the conversation.
 
@@ -403,7 +405,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.1...HEAD
+[0.19.1]: https://github.com/Banzamel/achaja-va/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/Banzamel/achaja-va/compare/v0.18.10...v0.19.0
 [0.18.10]: https://github.com/Banzamel/achaja-va/compare/v0.18.9...v0.18.10
 [0.18.9]: https://github.com/Banzamel/achaja-va/compare/v0.18.8...v0.18.9
