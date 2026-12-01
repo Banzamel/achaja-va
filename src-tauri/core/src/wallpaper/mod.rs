@@ -2,7 +2,8 @@
 //! (drawn by the window, no file), the desktop wallpaper (read, never changed) or an image the
 //! user picked. The window draws it shifted by its own place on the screen, so it looks
 //! like the desktop shows through - without the icons and windows a real transparency would show
-//! (Windows 10 has no Mica). Only the file the settings point at can be read through here.
+//! (Windows 10 has no Mica). Only the file the settings point at can be read through here; on
+//! macOS a HEIC picture or a moving wallpaper is read as a still (mac.rs).
 
 use std::path::PathBuf;
 
@@ -42,35 +43,13 @@ fn desktop() -> Option<PathBuf> {
     })
 }
 
-/// macOS: System Events knows the current desktop's picture (macOS asks once whether Achaja may
-/// ask it). Kept a few minutes: the window asks every minute.
 #[cfg(target_os = "macos")]
-fn desktop() -> Option<PathBuf> {
-    use std::sync::Mutex;
-    use std::time::{Duration, Instant};
-    const KEEP: Duration = Duration::from_secs(300);
-    static LAST: Mutex<Option<(Instant, Option<PathBuf>)>> = Mutex::new(None);
-    if let Ok(last) = LAST.lock() {
-        if let Some((_, path)) = last.as_ref().filter(|(at, _)| at.elapsed() < KEEP) {
-            return path.clone();
-        }
-    }
-    let path = std::process::Command::new("osascript")
-        .args([
-            "-e",
-            "tell application \"System Events\" to get picture of current desktop",
-        ])
-        .stdin(std::process::Stdio::null())
-        .output()
-        .ok()
-        .filter(|output| output.status.success())
-        .map(|output| PathBuf::from(String::from_utf8_lossy(&output.stdout).trim()))
-        .filter(|path| path.is_file());
-    if let Ok(mut last) = LAST.lock() {
-        *last = Some((Instant::now(), path.clone()));
-    }
-    path
-}
+mod mac;
+// read on macOS only; its tests run everywhere
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod store;
+#[cfg(target_os = "macos")]
+use mac::desktop;
 
 #[cfg(not(any(windows, target_os = "macos")))]
 fn desktop() -> Option<PathBuf> {

@@ -6,6 +6,7 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **macOS: the clear wallpaper shows the real wallpaper:** it is read from macOS's own wallpaper settings first (System Events only after that); a HEIC picture is turned into PNG and a moving (aerial) wallpaper — the sea, the mountains — gives one still frame, kept in `state/wallpaper`.
 - **Figma and web pages:** Figma is one of the connectors on Settings → Integrations; by voice Achaja makes a web page from a description (one file, opened in the browser, changed by voice like an artifact), builds a page from a Figma design link, and puts a page into Figma when the connector can (only after a yes).
 - **Voice on/off** (the speaker button at the top, next to *Busy*): with the voice off Achaja says nothing aloud — not the answers, not the reply to its name, not the reminders; everything stays in the conversation. *Busy* got a moon icon of its own.
 - **macOS: minimizing in full screen** no longer leaves a black desktop: the window leaves full screen first, and comes back to it when shown.
