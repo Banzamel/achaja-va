@@ -1,5 +1,5 @@
 // Quick commands under the conversation: a spoken command as a button (sent to Achaja as if said),
-// pausing the listener and showing the console (the set is edited in Settings → Look). Icons only,
+// pausing the listener, Mute and showing the console (the set is edited in Settings → Look). Icons only,
 // the name in the tooltip. Different from the sections on the left: those are views, these act.
 import { quickRequest, type QuickAction } from '../../../core/look/look.ts';
 import { commands } from '../../../platform/index.ts';
@@ -13,11 +13,11 @@ import { LookService } from '../../look/index.ts';
 const SAY_ICONS: IconName[] = ['agents', 'sun', 'tasks', 'chat', 'mail', 'calendar', 'plan', 'claude'];
 
 // One icon per tile; `paused` swaps the pause tile's icon for the mic (it resumes).
-function tileIcons(actions: QuickAction[], paused: boolean): IconName[] {
+function tileIcons(actions: QuickAction[], paused: boolean, muted: boolean): IconName[] {
   let said = 0;
   return actions.map((action) => {
     if (action.kind === 'pause') return paused ? 'mic' : 'pause';
-    if (action.kind === 'busy') return 'moon';
+    if (action.kind === 'busy') return muted ? 'mute' : 'voice';
     if (action.kind === 'console') return 'terminal';
     return SAY_ICONS[said++ % SAY_ICONS.length];
   });
@@ -30,12 +30,13 @@ export function QuickTiles() {
   const { look } = useStore(useService(LookService).store);
   const actions = look?.quick_actions ?? [];
   const paused = !!tick?.paused;
-  const busy = tick?.busy?.[0] ?? false;
-  const icons = tileIcons(actions, paused);
+  const muted = !!tick?.muted;
+  const icons = tileIcons(actions, paused, muted);
 
   const run = (action: QuickAction) => {
     if (action.kind === 'pause') return service.togglePause();
-    if (action.kind === 'busy') return service.toggleBusy();
+    // the tile once called Busy is Mute now (the same place in the settings)
+    if (action.kind === 'busy') return service.toggleVoice();
     if (action.kind === 'console') return void commands.toggleConsole();
     const request = quickRequest(action);
     if (request) service.request(request);
@@ -43,7 +44,7 @@ export function QuickTiles() {
 
   const labelOf = (action: QuickAction): string => {
     if (action.kind === 'pause' && paused) return t('btn.resume');
-    if (action.kind === 'busy' && busy) return t('busy.off');
+    if (action.kind === 'busy') return t(muted ? 'voice.off' : 'voice.on');
     return action.label;
   };
 

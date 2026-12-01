@@ -38,6 +38,8 @@ mail-parser = "0.11"
 lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "ring", "webpki-roots", "hostname"] }
 mdns-sd = "0.13"
 html-escape = "0.2"
+# the macOS wallpaper store (read on macOS, tested everywhere)
+plist = { version = "1", default-features = false }
 
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 cpal = "0.18"

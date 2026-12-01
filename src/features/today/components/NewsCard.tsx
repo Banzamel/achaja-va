@@ -1,5 +1,7 @@
 // Work news of the Today column: the newest Jira and Slack items with their time, or why there
-// are none (nothing new, or the news turned off); a click opens an item's details.
+// are none (nothing new, or the news turned off), in the order of the day; a click opens an item's
+// details.
+import { newsInOrder } from '../../../core/today/news.ts';
 import type { NewsOverview, NewsRecent } from '../../../platform/index.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { clockTime } from '../clock.ts';
@@ -20,7 +22,7 @@ export function NewsCard({ news, onOpen }: Props) {
     <TodayCard title={t('today.news')} pill={count ? String(count) : undefined}>
       {news && count ? (
         <ul className="today-list">
-          {news.recent.slice(0, SHOWN).map((item) => (
+          {newsInOrder(news.recent, SHOWN).map((item) => (
             <li key={`${item.at}${item.title}`}>
               <button type="button" className="today-row" onClick={() => onOpen(item)}>
                 <span className="today-time">{clockTime(new Date(item.at * 1000))}</span>

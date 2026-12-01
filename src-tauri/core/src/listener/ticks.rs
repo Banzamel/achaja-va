@@ -62,7 +62,7 @@ pub fn tick(ctl: &mut Ctl, timers: &mut Timers) {
     sync_with_screen(ctl, timers, now);
     stop_on_silence(ctl, now);
     let auto_listen = ctl.config.bool_or("wake.auto_listen_after_question", true);
-    if ctl.mode == Mode::Idle && auto_listen && !ctl.bridge.paused() && followup_ready(ctl) {
+    if ctl.mode == Mode::Idle && auto_listen && !ctl.bridge.not_listening() && followup_ready(ctl) {
         ctl.start_recording("Achaja zadala pytanie - slucham odpowiedzi.");
     }
     remind_working(ctl, timers, now);

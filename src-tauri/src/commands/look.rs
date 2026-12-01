@@ -30,6 +30,10 @@ pub fn look_info(app_state: StateRef) -> Look {
     let stamp = achaja_core::wallpaper::current(&config)
         .map(|path| achaja_core::wallpaper::stamp(&path))
         .unwrap_or_default();
+    // where the desktop picture was looked for (macOS): a line only when the outcome changes
+    if let Some(note) = achaja_core::wallpaper::take_note() {
+        app_state.log(&note);
+    }
     Look {
         background: form.background,
         stamp,

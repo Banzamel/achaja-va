@@ -180,7 +180,7 @@ impl Listener<'_> {
     /// recording from the button during a pause opens it for a while.
     fn sync_microphone(&mut self) {
         let idle = self.ctl.mode == Mode::Idle;
-        let need_mic = !self.bridge.paused() || !idle;
+        let need_mic = !self.bridge.not_listening() || !idle;
         if idle && self.mic.device_changed() {
             self.mic.close(); // reopened below on the wanted microphone, or the default without it
             self.bridge.log("Zmiana mikrofonu - przelaczam.");
@@ -226,7 +226,7 @@ impl Listener<'_> {
     }
 
     fn on_idle_block(&mut self, chunk: &[i16]) {
-        if self.bridge.paused() || !self.wake.accept(chunk) {
+        if self.bridge.not_listening() || !self.wake.accept(chunk) {
             return;
         }
         let result = json(&self.wake.result());

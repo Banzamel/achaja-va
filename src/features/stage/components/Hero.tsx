@@ -9,7 +9,7 @@ import { ThemeService } from '../../../shared/lib/ThemeService.ts';
 import { AssistantService, HintChip } from '../../assistant/index.ts';
 
 const ACTIVE: StateKey[] = ['rec', 'wake', 'speak'];
-const DIM: StateKey[] = ['paused', 'off', 'closed', 'error'];
+const DIM: StateKey[] = ['muted', 'paused', 'off', 'closed', 'error'];
 const BAR_COUNT = 7;
 const BARS = Array.from({ length: BAR_COUNT }, (_, i) => i);
 

@@ -1,17 +1,17 @@
 /* Last layout rules, kept after everything else: the columns never grow past the screen and
-   Today cards that do not fit are clipped away whole. */
+   a Today column taller than the screen scrolls. */
 /* the columns never grow past the screen: a long Today column must not push the stage's input down */
 .shell {
   grid-template-rows: minmax(0, 1fr);
 }
-/* cards that do not fit wrap into a second column that is clipped away: a card is shown whole or
-   not at all (the last ones - mail, agents - go first on short screens) */
+/* cards that do not fit are scrolled to, never cut off (the scrollbar shows only on demand) */
 .shell-today {
   display: flex;
-  flex-flow: column wrap;
-  align-content: flex-start;
-  gap: 16px 40px;
-  overflow: hidden;
+  flex-flow: column nowrap;
+  gap: 16px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   min-height: 0;
   height: 100%;
 }
@@ -107,4 +107,22 @@
 .backdrop-picture.sharp {
   filter: none;
   transform: none;
+}
+
+/* the column under the orb is as wide as the name: what is heard or said under it wraps (at most
+   three lines) instead of widening the column, so the status tiles on both sides never move -
+   only the screen size moves them */
+.hero > :not(.hero-orb):not(.hero-name) {
+  width: 0;
+  min-width: 100%;
+  overflow-wrap: anywhere;
+}
+.hero-status {
+  justify-content: center;
+}
+.hero-live {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }

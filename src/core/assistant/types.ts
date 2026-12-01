@@ -47,12 +47,24 @@ export interface Tick {
   tray: boolean;
   // [busy, set by the call detector]
   busy: [boolean, boolean];
-  // the voice is off: nothing is said aloud
+  // Mute: nothing is said aloud and the wake word is not listened for
   muted: boolean;
 }
 
 export type StateKey =
-  'idle' | 'wake' | 'rec' | 'busy' | 'wait' | 'dialog' | 'speak' | 'paused' | 'start' | 'closed' | 'error' | 'off';
+  | 'idle'
+  | 'wake'
+  | 'rec'
+  | 'busy'
+  | 'wait'
+  | 'dialog'
+  | 'speak'
+  | 'muted'
+  | 'paused'
+  | 'start'
+  | 'closed'
+  | 'error'
+  | 'off';
 
 // The palette colour of each state (avatar, band, status line).
 export const STATE_COLORS: Record<StateKey, string> = {
@@ -63,6 +75,7 @@ export const STATE_COLORS: Record<StateKey, string> = {
   wait: 'orange',
   dialog: 'orange',
   speak: 'cyan',
+  muted: 'grey',
   paused: 'grey',
   start: 'grey',
   closed: 'grey',

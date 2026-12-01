@@ -34,6 +34,8 @@ pub type Sink = std::sync::Arc<dyn Fn(String) + Send + Sync>;
 pub struct Bridge {
     pub stop: AtomicBool,
     pub paused: AtomicBool,
+    /// Mute (voice/muted.rs): the wake word is not listened for either.
+    pub muted: AtomicBool,
     pub hidden: bool,
     pub pid: AtomicU32,
     /// "start", "idle", "recording", "wake", "closed", "error".
@@ -56,6 +58,7 @@ impl Bridge {
         Bridge {
             stop: AtomicBool::new(false),
             paused: AtomicBool::new(paused),
+            muted: AtomicBool::new(false),
             hidden,
             pid: AtomicU32::new(0),
             state: Mutex::new("start".into()),
@@ -141,6 +144,12 @@ impl Bridge {
 
     pub fn paused(&self) -> bool {
         self.paused.load(Ordering::Relaxed)
+    }
+
+    /// Paused or muted: the microphone is closed and the wake word is not listened for (a
+    /// recording started from the button still works).
+    pub fn not_listening(&self) -> bool {
+        self.paused() || self.muted.load(Ordering::Relaxed)
     }
 
     pub fn pid(&self) -> u32 {

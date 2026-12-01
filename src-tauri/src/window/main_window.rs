@@ -120,46 +120,31 @@ pub fn save_geometry(app: &AppHandle, app_state: &AppState) {
 }
 
 pub fn show(app: &AppHandle) {
+    // macOS: the app comes back from Hide first (its window stays on its full-screen desktop)
+    #[cfg(target_os = "macos")]
+    let _ = app.show();
     if let Some(window) = app.get_webview_window(LABEL) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
-        // macOS: a hidden window leaves its full-screen desktop
+        // macOS: a window that started hidden goes full screen only once shown
         #[cfg(target_os = "macos")]
         let _ = window.set_fullscreen(true);
     }
 }
 
+/// Windows: the window goes to the tray. macOS: the whole app hides as Cmd+H does - the system
+/// then leaves the full-screen desktop cleanly; hiding the window itself (or leaving full screen
+/// first) left a black desktop or a black window behind.
 pub fn hide(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(LABEL) else {
-        return;
-    };
     #[cfg(target_os = "macos")]
-    if window.is_fullscreen().unwrap_or(false) {
-        return leave_full_screen_and_hide(window);
+    {
+        let _ = app.hide();
     }
-    let _ = window.hide();
-}
-
-/// macOS: hidden in full screen, the window would leave a black desktop behind; hidden only after
-/// the animation out of full screen has ended.
-#[cfg(target_os = "macos")]
-fn leave_full_screen_and_hide(window: WebviewWindow) {
-    const WAIT_STEP: std::time::Duration = std::time::Duration::from_millis(100);
-    const WAIT_STEPS: u32 = 20;
-    // the animation's end, after the window reports it left full screen
-    const SETTLE: std::time::Duration = std::time::Duration::from_millis(300);
-    let _ = window.set_fullscreen(false);
-    std::thread::spawn(move || {
-        for _ in 0..WAIT_STEPS {
-            if !window.is_fullscreen().unwrap_or(false) {
-                break;
-            }
-            std::thread::sleep(WAIT_STEP);
-        }
-        std::thread::sleep(SETTLE);
+    #[cfg(not(target_os = "macos"))]
+    if let Some(window) = app.get_webview_window(LABEL) {
         let _ = window.hide();
-    });
+    }
 }
 
 /// In front of the user: shown and focused. Behind another app, on another desktop (macOS) or

@@ -6,6 +6,7 @@
 //! macOS a HEIC picture or a moving wallpaper is read as a still (mac.rs).
 
 use std::path::PathBuf;
+use std::sync::Mutex;
 
 use crate::config::Config;
 
@@ -75,9 +76,32 @@ pub fn stamp(path: &std::path::Path) -> String {
 pub fn bytes(config: &Config) -> Option<Vec<u8>> {
     let path = current(config)?;
     if std::fs::metadata(&path).ok()?.len() > MAX_BYTES {
+        note(format!("Tapeta: {} ma ponad 40 MB", path.display()));
         return None;
     }
-    std::fs::read(path).ok()
+    std::fs::read(&path)
+        .inspect_err(|error| note(format!("Tapeta: brak dostepu do {} ({error})", path.display())))
+        .ok()
+}
+
+/// The last note about the search, and whether the Log tab has had it: the window asks every
+/// minute, the log gets a line only when the outcome changes.
+static NOTE: Mutex<(String, bool)> = Mutex::new((String::new(), true));
+
+fn note(text: String) {
+    if let Ok(mut last) = NOTE.lock() {
+        if last.0 != text {
+            *last = (text, false);
+        }
+    }
+}
+
+/// A note the Log tab has not had yet.
+pub fn take_note() -> Option<String> {
+    let mut last = NOTE.lock().ok()?;
+    let fresh = !last.1;
+    last.1 = true;
+    fresh.then(|| last.0.clone())
 }
 
 #[cfg(test)]

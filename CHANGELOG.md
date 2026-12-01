@@ -6,6 +6,13 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Mute, one switch for meetings:** the speaker button at the top (and the quick tile that was *Busy*) is now *Mute* — Achaja says nothing aloud and does not listen for its name, so saying "Achaja" in a meeting starts nothing; typing and the mic button still work. *Busy* as a button is gone (the call detector still keeps Achaja quiet during calls).
+- **macOS: minimizing hides Achaja as Cmd+H does**, so no black desktop or black window stays behind.
+- **macOS wallpaper:** the wallpaper store is read as a plist, including the settings packed inside it and names with Polish letters; HEIC and aerial stills are JPEG now (a 5K PNG could pass the size limit). Where the picture was looked for and why it was not found goes to the Log tab.
+- **The Today column scrolls** when its cards do not fit, instead of cutting off the last ones.
+- **Work news in the order of the day**, as the timeline: earlier above, later below.
+- **The tiles beside the orb stay put:** a long line heard or said under *ACHAJA* wraps (at most three lines) instead of pushing the tiles aside.
+
 ## [0.19.2] - 2026-12-01
 
 - **macOS: the clear wallpaper shows the real wallpaper:** it is read from macOS's own wallpaper settings first (System Events only after that); a HEIC picture is turned into PNG and a moving (aerial) wallpaper — the sea, the mountains — gives one still frame, kept in `state/wallpaper`.

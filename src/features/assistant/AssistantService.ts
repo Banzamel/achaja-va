@@ -115,11 +115,6 @@ export class AssistantService {
     this.request(this.store.get().tick?.state === 'recording' ? 'send' : 'record');
   }
 
-  toggleBusy() {
-    const busy = this.store.get().tick?.busy?.[0] ?? false;
-    void commands.setBusy(!busy);
-  }
-
   toggleVoice() {
     const muted = this.store.get().tick?.muted ?? false;
     void commands.setMuted(!muted);

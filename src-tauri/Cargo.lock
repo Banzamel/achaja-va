@@ -37,6 +37,7 @@ dependencies = [
  "libloading 0.9.0",
  "mail-parser",
  "mdns-sd",
+ "plist",
  "portable-pty",
  "rand",
  "regex",

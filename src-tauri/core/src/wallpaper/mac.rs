@@ -1,7 +1,8 @@
 //! macOS: the desktop's picture. First the wallpaper store of macOS 14+ (a picture file, or an
 //! aerial - a moving wallpaper such as the sea - of which one still frame is taken), then System
 //! Events (macOS asks once whether Achaja may ask it). What WebKit may not draw (HEIC, a video) is
-//! turned into a PNG in state\wallpaper with the system's own tools.
+//! turned into a JPEG in state\wallpaper with the system's own tools. Each search is described
+//! for the Log tab (super::note), as it can only be checked on the user's Mac.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -15,8 +16,11 @@ const STORE: &str = "Library/Application Support/com.apple.wallpaper/Store/Index
 /// Where macOS keeps the aerials' videos (one folder per quality).
 const AERIALS: &str = "/Library/Application Support/com.apple.idleassetsd/Customer";
 const DRAWN_AS_IS: [&str; 3] = ["jpg", "jpeg", "png"];
-/// Width of the still made from a video or HEIC (a 5K screen).
+/// Width of the still made from a video or HEIC (a 5K screen), as a JPEG a few MB big.
 const STILL_PIXELS: &str = "5120";
+const STILL_QUALITY: &str = "88";
+/// File names the log shows of those the store names.
+const LISTED: usize = 3;
 
 pub fn desktop() -> Option<PathBuf> {
     static LAST: Mutex<Option<(Instant, Option<PathBuf>)>> = Mutex::new(None);
@@ -28,20 +32,48 @@ pub fn desktop() -> Option<PathBuf> {
             }
         }
     }
-    let path = from_store()
-        .or_else(from_system_events)
-        .and_then(|source| drawable(&source));
+    let mut steps = Vec::new();
+    let path = from_store(&mut steps)
+        .or_else(|| from_system_events(&mut steps))
+        .and_then(|source| drawable(&source, &mut steps));
+    super::note(format!("Tapeta: {}", steps.join(" · ")));
     if let Ok(mut last) = LAST.lock() {
         *last = Some((Instant::now(), path.clone()));
     }
     path
 }
 
-fn from_store() -> Option<PathBuf> {
-    let home = PathBuf::from(std::env::var_os("HOME")?);
-    let choice = super::store::read(&std::fs::read(home.join(STORE)).ok()?);
+fn from_store(steps: &mut Vec<String>) -> Option<PathBuf> {
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+        steps.push("brak HOME".into());
+        return None;
+    };
+    let bytes = match std::fs::read(home.join(STORE)) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            steps.push(format!("magazyn macOS nieczytelny ({error})"));
+            return None;
+        }
+    };
+    let choice = super::store::read(&bytes);
     let picture = choice.files.iter().map(PathBuf::from).find(|path| path.is_file());
-    picture.or_else(|| choice.aerials.iter().find_map(|id| aerial_video(id)))
+    let found = picture.or_else(|| choice.aerials.iter().find_map(|id| aerial_video(id)));
+    match &found {
+        Some(path) => steps.push(format!("magazyn macOS: {}", path.display())),
+        None => steps.push(format!(
+            "magazyn macOS bez pliku (pliki: {}; identyfikatory: {})",
+            listed(&choice.files),
+            choice.aerials.len()
+        )),
+    }
+    found
+}
+
+fn listed(files: &[String]) -> String {
+    if files.is_empty() {
+        return "0".into();
+    }
+    files.iter().take(LISTED).cloned().collect::<Vec<_>>().join(", ")
 }
 
 fn aerial_video(id: &str) -> Option<PathBuf> {
@@ -52,28 +84,40 @@ fn aerial_video(id: &str) -> Option<PathBuf> {
         .find(|video| video.is_file())
 }
 
-fn from_system_events() -> Option<PathBuf> {
+fn from_system_events(steps: &mut Vec<String>) -> Option<PathBuf> {
     let output = Command::new("osascript")
         .args([
             "-e",
             "tell application \"System Events\" to get picture of current desktop",
         ])
         .stdin(Stdio::null())
-        .output()
-        .ok()
-        .filter(|output| output.status.success())?;
-    Some(PathBuf::from(String::from_utf8_lossy(&output.stdout).trim())).filter(|path| path.is_file())
+        .output();
+    let output = match output {
+        Ok(output) if output.status.success() => output,
+        Ok(output) => {
+            let error = String::from_utf8_lossy(&output.stderr).trim().to_string();
+            steps.push(format!("System Events: {error}"));
+            return None;
+        }
+        Err(error) => {
+            steps.push(format!("System Events: {error}"));
+            return None;
+        }
+    };
+    let path = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim());
+    steps.push(format!("System Events: {}", path.display()));
+    path.is_file().then_some(path)
 }
 
-/// The picture as the window can draw it: as it is, or a PNG still made once per version.
-fn drawable(source: &Path) -> Option<PathBuf> {
+/// The picture as the window can draw it: as it is, or a JPEG still made once per version.
+fn drawable(source: &Path, steps: &mut Vec<String>) -> Option<PathBuf> {
     let extension = source.extension()?.to_string_lossy().to_lowercase();
     if DRAWN_AS_IS.contains(&extension.as_str()) {
         return Some(source.to_path_buf());
     }
     let folder = crate::paths::paths().state_file("wallpaper");
     let name = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(super::stamp(source).as_bytes()));
-    let still = folder.join(format!("{}.png", &name[..16]));
+    let still = folder.join(format!("{}.jpg", &name[..16]));
     if still.is_file() {
         return Some(still);
     }
@@ -84,12 +128,24 @@ fn drawable(source: &Path) -> Option<PathBuf> {
     } else {
         picture_still(source, &still)
     };
+    if !made {
+        steps.push(format!("nie udalo sie zrobic obrazu z {}", source.display()));
+    }
     made.then_some(still)
 }
 
 fn picture_still(source: &Path, still: &Path) -> bool {
     Command::new("sips")
-        .args(["-s", "format", "png", "-Z", STILL_PIXELS])
+        .args([
+            "-s",
+            "format",
+            "jpeg",
+            "-s",
+            "formatOptions",
+            STILL_QUALITY,
+            "-Z",
+            STILL_PIXELS,
+        ])
         .arg(source)
         .arg("--out")
         .arg(still)
@@ -101,7 +157,7 @@ fn picture_still(source: &Path, still: &Path) -> bool {
         && still.is_file()
 }
 
-/// Quick Look makes a still of a video as <file name>.png in the folder.
+/// Quick Look makes a still of a video as <file name>.png in the folder; it becomes the JPEG.
 fn video_still(source: &Path, folder: &Path, still: &Path) -> bool {
     let done = Command::new("qlmanage")
         .args(["-t", "-s", STILL_PIXELS, "-o"])
@@ -112,8 +168,13 @@ fn video_still(source: &Path, folder: &Path, still: &Path) -> bool {
         .stderr(Stdio::null())
         .status()
         .is_ok_and(|status| status.success());
-    let made = source
+    let Some(made) = source
         .file_name()
-        .map(|name| folder.join(format!("{}.png", name.to_string_lossy())));
-    done && made.is_some_and(|made| std::fs::rename(made, still).is_ok())
+        .map(|name| folder.join(format!("{}.png", name.to_string_lossy())))
+    else {
+        return false;
+    };
+    let converted = done && made.is_file() && picture_still(&made, still);
+    let _ = std::fs::remove_file(&made);
+    converted
 }

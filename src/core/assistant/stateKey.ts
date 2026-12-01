@@ -16,6 +16,7 @@ export function stateKey(tick: Tick): StateKey {
   if (screen && screen.dialog) return 'dialog';
   if (tick.speaking) return 'speak';
   if (tick.work === 'busy' || (screen && screen.busy)) return 'busy';
+  if (tick.muted) return 'muted';
   if (tick.paused || state === 'paused') return 'paused';
   return 'idle';
 }
@@ -36,10 +37,10 @@ export function liveText(key: StateKey, tick: Tick): { kind: 'dictation' | 'acti
 }
 
 // Which voice commands the hint chip shows now.
-export function hintKind(key: StateKey): 'rec' | 'dialog' | 'paused' | 'start' | 'error' | 'off' | 'idle' {
+export function hintKind(key: StateKey): 'rec' | 'dialog' | 'muted' | 'paused' | 'start' | 'error' | 'off' | 'idle' {
   if (key === 'rec' || key === 'wake') return 'rec';
   if (key === 'wait' || key === 'dialog') return 'dialog';
-  if (key === 'paused') return 'paused';
+  if (key === 'muted' || key === 'paused') return key;
   if (key === 'error' || key === 'off') return key;
   if (key === 'start' || key === 'closed') return 'start';
   return 'idle';

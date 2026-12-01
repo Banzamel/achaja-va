@@ -31,6 +31,8 @@ pub fn start_at(app_state: &Arc<AppState>, resume: bool, level: u8) {
         Arc::new(move |line: String| feed.log_line(line)),
     ));
     bridge.level.store(level, Ordering::Relaxed);
+    let muted = achaja_core::voice::muted::is_muted(&app_state.paths);
+    bridge.muted.store(muted, Ordering::Relaxed);
     if let Ok(mut current) = app_state.bridge.write() {
         *current = Some(bridge.clone());
     }

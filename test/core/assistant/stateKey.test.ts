@@ -41,6 +41,8 @@ describe('stateKey', () => {
     expect(stateKey(tick({ speaking: true, work: 'busy' }))).toBe('speak');
     expect(stateKey(tick({ work: 'busy' }))).toBe('busy');
     expect(stateKey(tick({ paused: true }))).toBe('paused');
+    expect(stateKey(tick({ muted: true, paused: true }))).toBe('muted');
+    expect(hintKind('muted')).toBe('muted');
     expect(stateKey(tick())).toBe('idle');
   });
 

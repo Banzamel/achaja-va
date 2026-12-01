@@ -173,16 +173,13 @@ pub fn toggle_console(app: AppHandle, app_state: StateRef) {
     }
 }
 
-/// The "Busy" switch of the window (the user's own choice, not the call detector's).
-#[tauri::command]
-pub fn set_busy(app_state: StateRef, on: bool) {
-    achaja_core::voice::busy::set(&app_state.paths, on);
-}
-
-/// The "Voice" switch of the window: off, Achaja says nothing aloud.
+/// The window's Mute: nothing said aloud and no listening for the wake word.
 #[tauri::command]
 pub fn set_muted(app_state: StateRef, muted: bool) {
     achaja_core::voice::muted::set(&app_state.paths, muted);
+    if let Some(bridge) = app_state.bridge() {
+        bridge.muted.store(muted, Ordering::Relaxed);
+    }
 }
 
 #[tauri::command]
