@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.19.3] - 2026-12-01
+
 - **Mute, one switch for meetings:** the speaker button at the top (and the quick tile that was *Busy*) is now *Mute* — Achaja says nothing aloud and does not listen for its name, so saying "Achaja" in a meeting starts nothing; typing and the mic button still work. *Busy* as a button is gone (the call detector still keeps Achaja quiet during calls).
 - **macOS: minimizing hides Achaja as Cmd+H does**, so no black desktop or black window stays behind.
 - **macOS wallpaper:** the wallpaper store is read as a plist, including the settings packed inside it and names with Polish letters; HEIC and aerial stills are JPEG now (a 5K PNG could pass the size limit). Where the picture was looked for and why it was not found goes to the Log tab.
@@ -420,7 +422,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.2...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.3...HEAD
+[0.19.3]: https://github.com/Banzamel/achaja-va/compare/v0.19.2...v0.19.3
 [0.19.2]: https://github.com/Banzamel/achaja-va/compare/v0.19.1...v0.19.2
 [0.19.1]: https://github.com/Banzamel/achaja-va/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/Banzamel/achaja-va/compare/v0.18.10...v0.19.0
