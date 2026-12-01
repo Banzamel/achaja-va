@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
 - **Details on click:** a calendar event (on the calendar card) or a point on the day's timeline opens a window with what is known: the day and the time from–to, the place, who comes, what it is for or what to prepare, and *Join the meeting* when it has a Meet, Teams or Zoom link; plan items, deadlines, the morning review, the limit's renewal and the quiet hours say what they are.
 - **New things as short lines in the conversation:** important mail, a meeting about to start (with its time, place and what to prepare) and work news each come as one line with an icon (✉️ 📅 🧩 💬) — also when the phone alerts are set up.
 - **Desktop notifications when Achaja is away:** while the window is minimized, hidden, behind another app or on another desktop (macOS), each of those lines also comes as a macOS notification / Windows toast, and nothing is read aloud; with the window in front only the line appears (work news may still be spoken, as set).
@@ -398,7 +400,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.18.10...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/Banzamel/achaja-va/compare/v0.18.10...v0.19.0
 [0.18.10]: https://github.com/Banzamel/achaja-va/compare/v0.18.9...v0.18.10
 [0.18.9]: https://github.com/Banzamel/achaja-va/compare/v0.18.8...v0.18.9
 [0.18.8]: https://github.com/Banzamel/achaja-va/compare/v0.18.7...v0.18.8
