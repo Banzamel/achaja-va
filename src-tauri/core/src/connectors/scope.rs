@@ -90,6 +90,7 @@ fn fallback_name(key: &str) -> &'static str {
         known::CALENDAR => "Google Calendar",
         known::ATLASSIAN => "Atlassian MCP",
         known::SLACK => "Slack",
+        known::FIGMA => "Figma",
         _ => "",
     }
 }

@@ -318,6 +318,7 @@
   "int.uses_calendar": "przypomnienia o wydarzeniach",
   "int.uses_atlassian": "zadania z Jiry, wiedza z Confluence",
   "int.uses_slack": "wiadomości i wzmianki, odpowiedzi głosem",
+  "int.uses_figma": "strony według projektów, strony od zera głosem",
   "int.connect": "Połącz",
   "int.login": "Zaloguj",
   "int.login_hint": "W sesji otwarło się okno /mcp — dokończ logowanie w zakładce Terminal.",

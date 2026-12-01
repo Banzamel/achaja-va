@@ -318,6 +318,7 @@
   "int.uses_calendar": "event reminders",
   "int.uses_atlassian": "Jira tasks, Confluence knowledge",
   "int.uses_slack": "messages and mentions, spoken replies",
+  "int.uses_figma": "pages from designs, new pages by voice",
   "int.connect": "Connect",
   "int.login": "Log in",
   "int.login_hint": "The /mcp dialog opened in the session — finish logging in on the Terminal tab.",

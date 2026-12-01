@@ -8,6 +8,7 @@ export const KNOWN = [
   { key: 'calendar', label: 'Google Calendar' },
   { key: 'atlassian', label: 'Jira · Confluence' },
   { key: 'slack', label: 'Slack' },
+  { key: 'figma', label: 'Figma' },
 ] as const;
 
 export type State = 'ok' | 'auth' | 'off' | 'error' | 'absent';

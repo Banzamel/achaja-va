@@ -51,7 +51,7 @@ const data = (): Integrations => ({
 describe('integrations rows', () => {
   it('lists every known connector, a connected server winning', () => {
     const rows = knownRows(data().inventory.servers);
-    expect(rows.map((r) => r.key)).toEqual(['gmail', 'calendar', 'atlassian', 'slack']);
+    expect(rows.map((r) => r.key)).toEqual(['gmail', 'calendar', 'atlassian', 'slack', 'figma']);
     expect(rows.find((r) => r.key === 'atlassian')).toMatchObject({ state: 'ok', tools: 2 });
     expect(rows.find((r) => r.key === 'slack')?.state).toBe('absent');
     expect(connected(data(), 'atlassian')).toBe(true);

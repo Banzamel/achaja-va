@@ -19,6 +19,7 @@ pub const GMAIL: &str = "gmail";
 pub const CALENDAR: &str = "calendar";
 pub const ATLASSIAN: &str = "atlassian";
 pub const SLACK: &str = "slack";
+pub const FIGMA: &str = "figma";
 
 pub const ALL: &[Known] = &[
     Known {
@@ -56,6 +57,17 @@ pub const ALL: &[Known] = &[
             "slack_read_thread",
             "slack_search_users",
             "slack_read_user_profile",
+        ],
+    },
+    Known {
+        key: FIGMA,
+        label: "Figma",
+        needle: "figma",
+        fallback: &[
+            "get_design_context",
+            "get_screenshot",
+            "get_metadata",
+            "get_variable_defs",
         ],
     },
     Known {
@@ -105,6 +117,7 @@ mod tests {
         assert_eq!(key_of("claude.ai Atlassian MCP"), Some(ATLASSIAN));
         assert_eq!(key_of("claude.ai Google Calendar"), Some(CALENDAR));
         assert_eq!(key_of("claude.ai Slack"), Some(SLACK));
+        assert_eq!(key_of("claude.ai Figma"), Some(FIGMA));
         assert_eq!(key_of("slack"), None, "a local server is not the claude.ai connector");
         assert!(reads_only("searchJiraIssuesUsingJql") && reads_only("slack_read_thread") && reads_only("executeRead"));
         assert!(!reads_only("slack_send_message") && !reads_only("createJiraIssue") && !reads_only("executeWrite"));

@@ -11,7 +11,13 @@ import { Button } from '../../../shared/ui/Button.tsx';
 import type { IconName } from '../../../shared/ui/Icon.tsx';
 import { IntegrationTile } from './IntegrationTile.tsx';
 
-const ICONS: Record<string, IconName> = { gmail: 'mail', calendar: 'calendar', atlassian: 'jira', slack: 'slack' };
+const ICONS: Record<string, IconName> = {
+  gmail: 'mail',
+  calendar: 'calendar',
+  atlassian: 'jira',
+  slack: 'slack',
+  figma: 'figma',
+};
 
 interface Props {
   data: Integrations;

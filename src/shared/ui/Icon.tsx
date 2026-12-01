@@ -25,7 +25,8 @@ export type IconName =
   | 'jira'
   | 'mute'
   | 'voice'
-  | 'moon';
+  | 'moon'
+  | 'figma';
 
 const SHAPES: Record<IconName, ReactNode> = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -153,6 +154,13 @@ const SHAPES: Record<IconName, ReactNode> = {
     </>
   ),
   moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
+  figma: (
+    <>
+      <path d="M12 2H8.5a3.5 3.5 0 0 0 0 7H12zM12 9H8.5a3.5 3.5 0 0 0 0 7H12zM12 16H8.5A3.5 3.5 0 1 0 12 19.5z" />
+      <path d="M12 2h3.5a3.5 3.5 0 0 1 0 7H12z" />
+      <circle cx="15.5" cy="12.5" r="3.5" />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
