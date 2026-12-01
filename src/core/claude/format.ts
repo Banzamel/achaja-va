@@ -12,11 +12,28 @@ export function human(bytes: number): string {
   return `${value.toFixed(1)} GB`;
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+// The usage window of a plan billed by money instead of time.
+export const MONTHLY_SPEND = 'monthly_spend';
+
+// "$5.04", as claude.ai shows the spend.
+export function money(dollars: number): string {
+  return `$${dollars.toFixed(2)}`;
+}
+
+// "1.01": the day a monthly limit renews.
+export function renewDay(iso: string): string {
+  const when = new Date(iso);
+  return `${when.getDate()}.${pad2(when.getMonth() + 1)}`;
+}
+
 export function windowLabel(key: string, lang: string): string {
   const pl = lang === 'pl';
   const names: [string, string][] = [
     ['five_hour', pl ? '5 godzin' : '5 hours'],
     ['seven_day', pl ? '7 dni' : '7 days'],
+    [MONTHLY_SPEND, pl ? 'limit miesięczny' : 'monthly limit'],
   ];
   for (const [prefix, name] of names) {
     if (key === prefix) return name;
@@ -34,8 +51,6 @@ const DAYS = {
 };
 
 const DAY_SECONDS = 24 * 3600;
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
 
 // Within a day: how long until the reset; later: the weekday and the hour.
 export function resetText(iso: string | null | undefined, lang: string, now: Date): string {

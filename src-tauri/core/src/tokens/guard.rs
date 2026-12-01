@@ -12,7 +12,7 @@ use crate::paths::Paths;
 use crate::state;
 
 const WARNED: &str = "limits_warned.json"; // {window key: resets_at already warned about}
-const MAIN: &[&str] = &["five_hour", "seven_day"];
+const MAIN: &[&str] = &["five_hour", "seven_day", crate::claude::spend::KEY];
 /// Percent of a usage window used, for both the warning and the jobs pause.
 const DEFAULT_THRESHOLD: f64 = 95.0;
 
@@ -103,6 +103,7 @@ mod tests {
             key: key.into(),
             percent,
             resets_at: Some(reset.into()),
+            ..UsageWindow::default()
         }
     }
 

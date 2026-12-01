@@ -14,6 +14,7 @@ pub fn window_label(key: &str, lang: &str) -> String {
     for (prefix, name) in [
         ("five_hour", if pl { "5 godzin" } else { "5 hours" }),
         ("seven_day", if pl { "7 dni" } else { "7 days" }),
+        (super::spend::KEY, if pl { "limit miesięczny" } else { "monthly limit" }),
     ] {
         if key == prefix {
             return name.to_string();

@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Limits of plans billed by money:** an account with a monthly spend limit instead of the 5-hour and weekly windows (an Enterprise seat: "$5.04 of $75.00, resets Jan 1") shows the month's spend on the *Claude limits* card and in the Claude section, warns near the limit and pauses background jobs past it, as with the time windows.
+
 ## [0.19.4] - 2026-12-01
 
 - **macOS: the minimize button really hides Achaja as Cmd+H does** — the button hid the window by itself and never reached the fix of 0.19.2–0.19.3, which is why a black window stayed.

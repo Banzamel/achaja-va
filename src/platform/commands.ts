@@ -34,6 +34,9 @@ export interface UsageWindow {
   key: string;
   percent: number;
   resets_at: string | null;
+  // dollars spent and the monthly limit, on a plan billed by money (key monthly_spend)
+  spent?: number | null;
+  limit?: number | null;
 }
 export interface Project {
   id: string;

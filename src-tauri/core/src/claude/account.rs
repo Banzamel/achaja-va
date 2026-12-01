@@ -25,11 +25,16 @@ pub struct Account {
     pub own: bool,
 }
 
-#[derive(Debug, Clone, Serialize, serde::Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, serde::Deserialize, PartialEq)]
 pub struct UsageWindow {
     pub key: String,
     pub percent: f64,
     pub resets_at: Option<String>,
+    /// Dollars spent and the monthly limit, for plans billed by money (spend.rs).
+    #[serde(default)]
+    pub spent: Option<f64>,
+    #[serde(default)]
+    pub limit: Option<f64>,
 }
 
 /// .credentials.json on Windows; on macOS the login keychain (the file is a fallback there).
@@ -98,6 +103,7 @@ pub fn parse_usage(raw: &Value) -> Vec<UsageWindow> {
                     key: k.clone(),
                     percent: v["utilization"].as_f64().unwrap_or(0.0),
                     resets_at: v["resets_at"].as_str().map(str::to_string),
+                    ..UsageWindow::default()
                 })
                 .collect()
         })
@@ -112,6 +118,7 @@ pub fn parse_usage(raw: &Value) -> Vec<UsageWindow> {
         }
     };
     windows.sort_by(|a, b| (order(&a.key), &a.key).cmp(&(order(&b.key), &b.key)));
+    windows.extend(super::spend::monthly(raw));
     windows
 }
 
@@ -150,7 +157,10 @@ pub async fn usage(paths: &Paths, force: bool) -> Result<Vec<UsageWindow>> {
             response.status().as_u16()
         )));
     }
-    let windows = parse_usage(&response.json::<Value>().await?);
+    let raw = response.json::<Value>().await?;
+    let windows = parse_usage(&raw);
+    // the answer as it came (no token in it): plans differ in what they carry
+    let _ = write_json(&paths.state_file("claude_usage_raw.json"), &raw);
     let _ = write_json(&cache_file, &json!({ "at": now(), "windows": windows }));
     Ok(windows)
 }

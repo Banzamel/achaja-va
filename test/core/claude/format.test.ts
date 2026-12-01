@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { baseName, human, resetText, usageColor, windowLabel } from '../../../src/core/claude/format';
+import {
+  baseName,
+  human,
+  money,
+  MONTHLY_SPEND,
+  renewDay,
+  resetText,
+  usageColor,
+  windowLabel,
+} from '../../../src/core/claude/format';
 
 describe('claude format', () => {
   it('formats sizes', () => {
@@ -24,5 +33,13 @@ describe('claude format', () => {
   it('colours usage and takes folder names', () => {
     expect([usageColor(10), usageColor(80), usageColor(95)]).toEqual(['green', 'orange', 'red']);
     expect(baseName('C:\\projekty\\sklep\\')).toBe('sklep');
+  });
+});
+
+describe('monthly spend', () => {
+  it('shows dollars and the renewal day', () => {
+    expect(money(5.04)).toBe('$5.04');
+    expect(renewDay('2027-01-01T00:00:00+01:00')).toMatch(/^(1\.01|31\.12)$/);
+    expect(windowLabel(MONTHLY_SPEND, 'pl')).toBe('limit miesięczny');
   });
 });

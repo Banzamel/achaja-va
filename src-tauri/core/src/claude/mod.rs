@@ -10,5 +10,6 @@ pub mod keychain;
 pub mod labels;
 pub mod launch;
 pub mod sessions;
+pub mod spend;
 pub mod trust;
 pub mod workspace;

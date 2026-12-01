@@ -1,6 +1,7 @@
 // The Today column, laid out as in the approved design: work news, the next calendar event and
 // the day's timeline (plan, events, deadlines, limits, quiet hours) always; on wide screens also
 // my Jira issues, the Claude limit, important mail and the agents at work (two columns).
+import { MONTHLY_SPEND } from '../../../core/claude/format.ts';
 import { timeline } from '../../../core/today/timeline.ts';
 import { todayPlan } from '../../../core/today/today.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
@@ -65,6 +66,7 @@ export function TodayPanel() {
   };
   const five = today.usage.find((usage) => usage.key === 'five_hour');
   const week = today.usage.find((usage) => usage.key === 'seven_day');
+  const spend = today.usage.find((usage) => usage.key === MONTHLY_SPEND);
   const working = today.agents.filter((agent) => agent.working);
   const important = today.phone?.mail_important ?? 0;
   const agentsText = working.length
@@ -82,7 +84,7 @@ export function TodayPanel() {
       />
       <TimelineCard items={day} onOpen={(item) => details.showPoint(item, sources)} />
       <JiraCard news={today.news} onOpen={details.showIssue} />
-      <LimitsCard five={five} week={week} failed={today.usageFailed} read={today.usageRead} />
+      <LimitsCard five={five} week={week} spend={spend} failed={today.usageFailed} read={today.usageRead} />
       <TodayCard title={t('today.mail')} pill={important ? t('today.important', { count: important }) : undefined} wide>
         <span className="today-sub">{important ? t('today.mail_some') : t('today.mail_none')}</span>
       </TodayCard>
