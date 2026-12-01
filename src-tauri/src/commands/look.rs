@@ -23,7 +23,8 @@ pub struct Look {
     pub quick_actions: Vec<QuickAction>,
 }
 
-#[tauri::command]
+/// Off the main thread: on macOS finding the picture may run osascript, sips or Quick Look.
+#[tauri::command(async)]
 pub fn look_info(app_state: StateRef) -> Look {
     let config = achaja_core::config::load_or_default(&app_state.paths);
     let form = look_form::load(&config);
@@ -45,7 +46,7 @@ pub fn look_info(app_state: StateRef) -> Look {
 }
 
 /// The current picture as raw bytes (an ArrayBuffer in the window), empty when there is none.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn wallpaper_bytes(app_state: StateRef) -> Response {
     let config = achaja_core::config::load_or_default(&app_state.paths);
     Response::new(achaja_core::wallpaper::bytes(&config).unwrap_or_default())

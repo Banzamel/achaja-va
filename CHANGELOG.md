@@ -6,6 +6,9 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **macOS: the minimize button really hides Achaja as Cmd+H does** — the button hid the window by itself and never reached the fix of 0.19.2–0.19.3, which is why a black window stayed.
+- **The wallpaper is looked for off the window's main thread** (on macOS that runs osascript, sips or Quick Look), so the window never waits for it.
+
 ## [0.19.3] - 2026-12-01
 
 - **Mute, one switch for meetings:** the speaker button at the top (and the quick tile that was *Busy*) is now *Mute* — Achaja says nothing aloud and does not listen for its name, so saying "Achaja" in a meeting starts nothing; typing and the mic button still work. *Busy* as a button is gone (the call detector still keeps Achaja quiet during calls).
