@@ -1,6 +1,7 @@
 //! What macOS 14+ keeps about the current wallpaper (com.apple.wallpaper/Store/Index.plist): a
 //! binary plist whose choice sits inside as more plists packed into data. Every text in it is
-//! looked at: the picture files it names and the ids of aerial (moving) wallpapers.
+//! looked at: the picture files it names, the ids of aerial (moving) wallpapers and the names of
+//! the system's own wallpapers (com.apple.wallpaper.choice.<name>), which name no file.
 
 use regex::bytes::Regex;
 
@@ -15,6 +16,8 @@ pub struct Choice {
     pub files: Vec<String>,
     /// Ids of aerial wallpapers (their videos are named after them).
     pub aerials: Vec<String>,
+    /// The kinds of wallpaper chosen ("com.apple.wallpaper.choice.sequoia").
+    pub providers: Vec<String>,
 }
 
 pub fn read(plist: &[u8]) -> Choice {
@@ -49,26 +52,36 @@ fn collect(value: &plist::Value, texts: &mut Vec<Vec<u8>>, depth: u32) {
     }
 }
 
+fn add(list: &mut Vec<String>, item: String) {
+    if !list.contains(&item) {
+        list.push(item);
+    }
+}
+
 fn scan(text: &[u8], choice: &mut Choice) {
-    let mut add_file = |path: String| {
-        if !choice.files.contains(&path) {
-            choice.files.push(path);
-        }
-    };
     if let Ok(links) = Regex::new(r"(?-u)file://([^\x00-\x1f\x7f-\xff<>]+)") {
         for found in links.captures_iter(text) {
-            add_file(decode(&String::from_utf8_lossy(&found[1])));
+            add(&mut choice.files, decode(&String::from_utf8_lossy(&found[1])));
         }
     }
     if let Some(path) = plain_path(text) {
-        add_file(path);
+        add(&mut choice.files, path);
     }
-    if let Ok(ids) = Regex::new(r"[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}") {
+    // ids are upper case in older stores, lower case in some newer ones
+    if let Ok(ids) = Regex::new(r"(?i)[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}") {
         for found in ids.find_iter(text) {
-            let id = String::from_utf8_lossy(found.as_bytes()).into_owned();
-            if !choice.aerials.contains(&id) {
-                choice.aerials.push(id);
-            }
+            add(
+                &mut choice.aerials,
+                String::from_utf8_lossy(found.as_bytes()).to_uppercase(),
+            );
+        }
+    }
+    if let Ok(providers) = Regex::new(r"com\.apple\.wallpaper\.choice\.[A-Za-z0-9_.-]+") {
+        for found in providers.find_iter(text) {
+            add(
+                &mut choice.providers,
+                String::from_utf8_lossy(found.as_bytes()).into_owned(),
+            );
         }
     }
 }
@@ -119,10 +132,12 @@ mod tests {
     fn finds_pictures_and_aerials_in_raw_bytes() {
         let mut plist = b"bplist00\x01\x02Choice\x00".to_vec();
         plist.extend_from_slice(b"file:///Users/a/Pictures/Morze%20B%C5%82%C4%99kitne.heic\x00\x10");
-        plist.extend_from_slice(b"assetID\x5f\x10\x24B2FC91ED-6891-4DEB-85A1-268B2B4160B6\x00");
+        plist.extend_from_slice(b"assetID\x5f\x10\x24b2fc91ed-6891-4deb-85a1-268b2b4160b6\x00");
+        plist.extend_from_slice(b"Provider\x5fcom.apple.wallpaper.choice.sequoia\x00");
         let choice = read(&plist);
         assert_eq!(choice.files, ["/Users/a/Pictures/Morze Błękitne.heic"]);
         assert_eq!(choice.aerials, ["B2FC91ED-6891-4DEB-85A1-268B2B4160B6"]);
+        assert_eq!(choice.providers, ["com.apple.wallpaper.choice.sequoia"]);
         assert_eq!(read(b"nothing"), Choice::default());
     }
 

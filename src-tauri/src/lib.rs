@@ -33,6 +33,7 @@ pub fn run(args: &[String]) {
             assistant::set_terminal_open,
             assistant::quit,
             assistant::hide_window,
+            assistant::minimize_window,
             assistant::tray_texts,
             agents::agents_list,
             agents::agent_log,

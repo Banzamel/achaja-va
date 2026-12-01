@@ -200,6 +200,11 @@ pub fn hide_window(app: AppHandle) {
 }
 
 #[tauri::command]
+pub fn minimize_window(app: AppHandle) {
+    crate::window::main_window::minimize(&app);
+}
+
+#[tauri::command]
 pub fn tray_texts(app: AppHandle, app_state: StateRef, texts: crate::tray::Texts) {
     crate::tray::set_texts(&app, &texts, app_state.bridge().is_some_and(|bridge| bridge.paused()));
 }

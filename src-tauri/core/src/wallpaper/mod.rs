@@ -49,6 +49,8 @@ mod mac;
 // read on macOS only; its tests run everywhere
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod store;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod system;
 #[cfg(target_os = "macos")]
 use mac::desktop;
 

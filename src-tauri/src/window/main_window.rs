@@ -58,7 +58,7 @@ fn fill_screen(window: &WebviewWindow) {
 }
 
 /// macOS: full screen on a desktop of its own, as other apps do. A hidden window cannot go
-/// full screen, so it waits until the page has shown it (or show() does it later).
+/// full screen, so it waits until the page has shown it (or show() brings it back from the Dock).
 #[cfg(target_os = "macos")]
 fn fill_screen(window: &WebviewWindow) {
     const WAIT_STEP: std::time::Duration = std::time::Duration::from_millis(100);
@@ -66,7 +66,8 @@ fn fill_screen(window: &WebviewWindow) {
     let window = window.clone();
     std::thread::spawn(move || {
         for _ in 0..WAIT_STEPS {
-            if window.is_visible().unwrap_or(false) {
+            let shown = window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false);
+            if shown {
                 let _ = window.set_fullscreen(true);
                 return;
             }
@@ -127,10 +128,58 @@ pub fn show(app: &AppHandle) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
-        // macOS: a window that started hidden goes full screen only once shown
+        // macOS: full screen again once the window is back from the Dock (or first shown)
         #[cfg(target_os = "macos")]
-        let _ = window.set_fullscreen(true);
+        fill_screen(&window);
     }
+}
+
+/// The minimize button. Windows: as hide(). macOS: full screen is a desktop of its own and such a
+/// window cannot go to the Dock, so it leaves full screen first (the animation takes a moment)
+/// and is minimized after; show() puts it back in full screen.
+pub fn minimize(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    if let Some(window) = app.get_webview_window(LABEL) {
+        std::thread::spawn(move || minimize_from_full_screen(&window));
+    }
+    #[cfg(not(target_os = "macos"))]
+    hide(app);
+}
+
+/// Set while the window is in the Dock after leaving full screen: back from there (a click on it in
+/// the Dock gives no Reopen event, only focus) it goes full screen again.
+#[cfg(target_os = "macos")]
+static LEFT_FULL_SCREEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// macOS: the window got focus - back to full screen when the minimize button took it out.
+#[cfg(target_os = "macos")]
+pub fn on_focus(app: &AppHandle) {
+    if !LEFT_FULL_SCREEN.swap(false, std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    if let Some(window) = app.get_webview_window(LABEL) {
+        fill_screen(&window);
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn minimize_from_full_screen(window: &WebviewWindow) {
+    const WAIT_STEP: std::time::Duration = std::time::Duration::from_millis(100);
+    const WAIT_STEPS: u32 = 30;
+    /// The system still animates for a while after the window reports it left full screen.
+    const SETTLE: std::time::Duration = std::time::Duration::from_millis(700);
+    if window.is_fullscreen().unwrap_or(false) {
+        let _ = window.set_fullscreen(false);
+        for _ in 0..WAIT_STEPS {
+            if !window.is_fullscreen().unwrap_or(false) {
+                break;
+            }
+            std::thread::sleep(WAIT_STEP);
+        }
+        std::thread::sleep(SETTLE);
+    }
+    LEFT_FULL_SCREEN.store(true, std::sync::atomic::Ordering::Relaxed);
+    let _ = window.minimize();
 }
 
 /// Windows: the window goes to the tray. macOS: the whole app hides as Cmd+H does - the system

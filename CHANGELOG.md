@@ -6,6 +6,9 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **macOS: minimize to the Dock:** the minimize button leaves full screen first (a full-screen window is a desktop of its own and only switched desktops) and then puts the window in the Dock; back from there it goes full screen again.
+- **macOS: system wallpapers:** a wallpaper of the system (Sequoia, Sonoma, Tahoe...) names no file in the wallpaper store and System Events answers "missing value" for it: its picture is now found by its name among the system's pictures, or asked from AppKit. The Log line "Tapeta: …" also lists the kinds of wallpaper the store names.
+
 ## [0.19.5] - 2026-12-01
 
 - **Limits of plans billed by money:** an account with a monthly spend limit instead of the 5-hour and weekly windows (an Enterprise seat: "$5.04 of $75.00, resets Jan 1") shows the month's spend on the *Claude limits* card and in the Claude section, warns near the limit and pauses background jobs past it, as with the time windows.

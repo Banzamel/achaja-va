@@ -41,6 +41,10 @@ pub fn on_event(window: &Window, event: &WindowEvent) {
             api.prevent_close();
             quit(app, &app_state);
         }
+        #[cfg(target_os = "macos")]
+        WindowEvent::Focused(true) => main_window::on_focus(app),
+        // macOS minimizes to the Dock (main_window::minimize); only Windows moves it to the tray
+        #[cfg(not(target_os = "macos"))]
         WindowEvent::Resized(_) => {
             let minimized = window.is_minimized().unwrap_or(false);
             if minimized && app.tray_by_id(crate::tray::ID).is_some() {

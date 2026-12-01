@@ -1,6 +1,7 @@
-//! macOS: the desktop's picture. First the wallpaper store of macOS 14+ (a picture file, or an
-//! aerial - a moving wallpaper such as the sea - of which one still frame is taken), then System
-//! Events (macOS asks once whether Achaja may ask it). What WebKit may not draw (HEIC, a video) is
+//! macOS: the desktop's picture. First the wallpaper store of macOS 14+ (a picture file, an
+//! aerial - a moving wallpaper such as the sea - of which one still frame is taken, or a system
+//! wallpaper by its name), then AppKit's own answer, then System Events (macOS asks once whether
+//! Achaja may ask it). What WebKit may not draw (HEIC, a video) is
 //! turned into a JPEG in state\wallpaper with the system's own tools. Each search is described
 //! for the Log tab (super::note), as it can only be checked on the user's Mac.
 
@@ -15,11 +16,15 @@ const RETRY: Duration = Duration::from_secs(30);
 const STORE: &str = "Library/Application Support/com.apple.wallpaper/Store/Index.plist";
 /// Where macOS keeps the aerials' videos (one folder per quality).
 const AERIALS: &str = "/Library/Application Support/com.apple.idleassetsd/Customer";
+const SYSTEM_PICTURES: &str = "/System/Library/Desktop Pictures";
+/// AppKit's desktop picture of the main screen, asked through JavaScript for Automation.
+const APPKIT_ASK: &str =
+    "ObjC.import('AppKit'); $.NSWorkspace.sharedWorkspace.desktopImageURLForScreen($.NSScreen.mainScreen).path.js";
 const DRAWN_AS_IS: [&str; 3] = ["jpg", "jpeg", "png"];
 /// Width of the still made from a video or HEIC (a 5K screen), as a JPEG a few MB big.
 const STILL_PIXELS: &str = "5120";
 const STILL_QUALITY: &str = "88";
-/// File names the log shows of those the store names.
+/// Names the log shows of those the store has.
 const LISTED: usize = 3;
 
 pub fn desktop() -> Option<PathBuf> {
@@ -34,6 +39,7 @@ pub fn desktop() -> Option<PathBuf> {
     }
     let mut steps = Vec::new();
     let path = from_store(&mut steps)
+        .or_else(|| from_appkit(&mut steps))
         .or_else(|| from_system_events(&mut steps))
         .and_then(|source| drawable(&source, &mut steps));
     super::note(format!("Tapeta: {}", steps.join(" · ")));
@@ -57,23 +63,54 @@ fn from_store(steps: &mut Vec<String>) -> Option<PathBuf> {
     };
     let choice = super::store::read(&bytes);
     let picture = choice.files.iter().map(PathBuf::from).find(|path| path.is_file());
-    let found = picture.or_else(|| choice.aerials.iter().find_map(|id| aerial_video(id)));
+    let found = picture
+        .or_else(|| choice.aerials.iter().find_map(|id| aerial_video(id)))
+        .or_else(|| system_picture(&choice.providers));
     match &found {
         Some(path) => steps.push(format!("magazyn macOS: {}", path.display())),
         None => steps.push(format!(
-            "magazyn macOS bez pliku (pliki: {}; identyfikatory: {})",
+            "magazyn macOS bez pliku (pliki: {}; identyfikatory: {}; rodzaje: {})",
             listed(&choice.files),
-            choice.aerials.len()
+            choice.aerials.len(),
+            listed(&choice.providers)
         )),
     }
     found
 }
 
-fn listed(files: &[String]) -> String {
-    if files.is_empty() {
+/// A system wallpaper named in the store, found by its name among the system's pictures.
+fn system_picture(providers: &[String]) -> Option<PathBuf> {
+    let names: Vec<String> = std::fs::read_dir(SYSTEM_PICTURES)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    let name = super::system::picture_named(providers, &names)?;
+    Some(Path::new(SYSTEM_PICTURES).join(name)).filter(|path| path.is_file())
+}
+
+/// What AppKit says the main screen shows (no permission needed, unlike System Events).
+fn from_appkit(steps: &mut Vec<String>) -> Option<PathBuf> {
+    let output = Command::new("osascript")
+        .args(["-l", "JavaScript", "-e", APPKIT_ASK])
+        .stdin(Stdio::null())
+        .output();
+    let answer = match output {
+        Ok(output) if output.status.success() => String::from_utf8_lossy(&output.stdout).trim().to_string(),
+        Ok(output) => String::from_utf8_lossy(&output.stderr).trim().to_string(),
+        Err(error) => error.to_string(),
+    };
+    let path = PathBuf::from(&answer);
+    let found = path.is_file().then_some(path);
+    steps.push(format!("AppKit: {answer}"));
+    found
+}
+
+fn listed(items: &[String]) -> String {
+    if items.is_empty() {
         return "0".into();
     }
-    files.iter().take(LISTED).cloned().collect::<Vec<_>>().join(", ")
+    items.iter().take(LISTED).cloned().collect::<Vec<_>>().join(", ")
 }
 
 fn aerial_video(id: &str) -> Option<PathBuf> {

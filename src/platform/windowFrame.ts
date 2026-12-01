@@ -3,12 +3,12 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
-// A full-screen window on macOS cannot be minimized, and hiding the window itself leaves a black
-// one behind: the app hides as Cmd+H does (main_window::hide; the Dock icon brings it back).
+// A full-screen window on macOS is a desktop of its own and cannot be minimized: the app leaves
+// full screen first and then goes to the Dock (main_window::minimize).
 const MAC = navigator.userAgent.includes('Mac');
 
 export const windowFrame = {
-  minimize: () => (MAC ? invoke<void>('hide_window') : getCurrentWindow().minimize()),
+  minimize: () => (MAC ? invoke<void>('minimize_window') : getCurrentWindow().minimize()),
   toggleMaximize: () => getCurrentWindow().toggleMaximize(),
   close: () => getCurrentWindow().close(),
   async measure() {
