@@ -1,4 +1,5 @@
-// My open Jira issues on the Today column (wide screens only): the key and title of the first few.
+// My open Jira issues on the Today column (wide screens only): the key and title of the first few;
+// a click opens an issue's details.
 import type { NewsOverview } from '../../../platform/index.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { TodayCard } from './TodayCard.tsx';
@@ -11,7 +12,14 @@ function emptyText(t: ReturnType<typeof useT>, news: NewsOverview | null): strin
   return t('today.jira_none');
 }
 
-export function JiraCard({ news }: { news: NewsOverview | null }) {
+type Issue = NewsOverview['open_issues'][number];
+
+interface Props {
+  news: NewsOverview | null;
+  onOpen: (issue: Issue) => void;
+}
+
+export function JiraCard({ news, onOpen }: Props) {
   const t = useT();
   const count = news?.open_issues.length ?? 0;
   return (
@@ -20,8 +28,10 @@ export function JiraCard({ news }: { news: NewsOverview | null }) {
         <ul className="today-list">
           {news.open_issues.slice(0, SHOWN).map((issue) => (
             <li key={issue.key}>
-              <span className="today-time today-key">{issue.key}</span>
-              <span className="ellipsis">{issue.title}</span>
+              <button type="button" className="today-row" onClick={() => onOpen(issue)}>
+                <span className="today-time today-key">{issue.key}</span>
+                <span className="ellipsis">{issue.title}</span>
+              </button>
             </li>
           ))}
         </ul>

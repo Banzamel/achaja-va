@@ -13,6 +13,11 @@ use super::state::AppState;
 const STOP_WAIT: Duration = Duration::from_secs(3);
 
 pub fn start(app_state: &Arc<AppState>, resume: bool) {
+    start_at(app_state, resume, 0);
+}
+
+/// Starts the listener with the session start level of listener::recovery.
+pub fn start_at(app_state: &Arc<AppState>, resume: bool, level: u8) {
     if app_state.no_listener {
         app_state.log("Nasluch wylaczony (ACHAJA_NO_LISTENER).");
         return;
@@ -25,6 +30,7 @@ pub fn start(app_state: &Arc<AppState>, resume: bool) {
         paused,
         Arc::new(move |line: String| feed.log_line(line)),
     ));
+    bridge.level.store(level, Ordering::Relaxed);
     if let Ok(mut current) = app_state.bridge.write() {
         *current = Some(bridge.clone());
     }

@@ -41,6 +41,8 @@ struct Memory {
     next_login_check: f64,
     /// What the window last told the background processes (notice.rs): in front or not.
     in_front: Option<bool>,
+    /// Sessions in a row that ended right after their start (listener::recovery).
+    quick_ends: u32,
 }
 
 pub fn spawn(app: AppHandle, app_state: Arc<AppState>) {
@@ -56,6 +58,7 @@ pub fn spawn(app: AppHandle, app_state: Arc<AppState>) {
             logged_in: !achaja_core::claude::account_dir::in_use(&app_state.paths),
             next_login_check: 0.0,
             in_front: None,
+            quick_ends: 0,
         };
         while !app_state.quitting() {
             tick(&app, &app_state, &mut memory);
@@ -132,6 +135,29 @@ fn follow_login(app_state: &Arc<AppState>, memory: &mut Memory) {
     super::listener::restart_session(app_state);
 }
 
+/// A closed session comes back; one that keeps ending at once comes back more carefully (a new
+/// conversation, then without the extras), and the chat says what its screen said last.
+fn restart_closed(app_state: &Arc<AppState>, bridge: &Bridge, memory: &mut Memory) {
+    use achaja_core::listener::recovery;
+    let (lived, ending) = bridge.ended().unwrap_or((f64::MAX, String::new()));
+    memory.quick_ends = if lived < recovery::QUICK_END {
+        memory.quick_ends + 1
+    } else {
+        0
+    };
+    let level = recovery::level(memory.quick_ends);
+    app_state.note(match level {
+        0 => "@st_closed",
+        recovery::NEW_CONVERSATION => "@st_closed_new",
+        _ => "@st_closed_plain",
+    });
+    let reason = recovery::reason(&ending);
+    if level > 0 && !reason.is_empty() {
+        app_state.note(&format!("Claude: {reason}"));
+    }
+    super::listener::start_at(app_state, true, level);
+}
+
 /// Shows Claude's console while it waits for an approval (when the settings ask for it), hides
 /// it again after.
 fn follow_console(app_state: &AppState, bridge: &Bridge, pid: u32, config: &Config, memory: &mut Memory) {
@@ -190,8 +216,9 @@ fn tick(app: &AppHandle, app_state: &Arc<AppState>, memory: &mut Memory) {
     let closed = bridge.as_ref().is_some_and(|bridge| bridge.state() == "closed");
     let since_start = now() - app_state.last_start.lock().map(|at| *at).unwrap_or(0.0);
     if closed && config.bool_or("app.restart_closed_session", true) && since_start > RESTART_GAP {
-        app_state.note("@st_closed");
-        super::listener::start(app_state, true);
+        if let Some(bridge) = bridge.as_ref() {
+            restart_closed(app_state, bridge, memory);
+        }
     }
 
     follow_updates(app, app_state, &config, memory);

@@ -42,6 +42,18 @@ pub fn attach_or_launch(paths: &Paths, config: &Config, bridge: &Bridge, mut res
         }
     }
     if pid == 0 {
+        let level = bridge.level();
+        let careful;
+        let config = if level >= super::recovery::PLAIN {
+            careful = crate::claude::args::plain(config);
+            bridge.log("Sesja konczyla sie zaraz po starcie - nowa rozmowa bez Chrome i zdalnego sterowania.");
+            &careful
+        } else {
+            config
+        };
+        if level >= super::recovery::NEW_CONVERSATION {
+            resume = false;
+        }
         if let Err(e) = workspace::prepare(paths, config) {
             bridge.log(&format!("BLAD przygotowania folderu Achai: {e}"));
         }

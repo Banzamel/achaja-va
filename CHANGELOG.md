@@ -6,6 +6,9 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **A Claude session that keeps ending comes back:** when it ends right after its start, the next start begins a new conversation, and if it ends again, a start without Claude in Chrome and remote control (what an organization's policy may refuse); the conversation shows what Claude's screen said last.
+- **Work news and Jira issues open on click:** an item of *Work · news* or *Jira · my issues* opens its details (where and when it came from, what it says, the due date) with *Ask Achaja*, which puts a question about it into the conversation.
+
 ## [0.19.0] - 2026-12-01
 
 - **Details on click:** a calendar event (on the calendar card) or a point on the day's timeline opens a window with what is known: the day and the time from–to, the place, who comes, what it is for or what to prepare, and *Join the meeting* when it has a Meet, Teams or Zoom link; plan items, deadlines, the morning review, the limit's renewal and the quiet hours say what they are.

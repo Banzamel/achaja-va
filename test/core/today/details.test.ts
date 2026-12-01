@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callLink, eventLines } from '../../../src/core/today/details';
+import { callLink, eventLines, issueLines, newsLines } from '../../../src/core/today/details';
 
 const clock = {
   day: () => 'jutro',
@@ -37,5 +37,24 @@ describe('event details', () => {
     expect(callLink('http://meet.google.com/x')).toBeNull();
     expect(callLink('https://meet.google.com.evil.example/x')).toBeNull();
     expect(callLink('nie link')).toBeNull();
+  });
+});
+
+describe('news and issue details', () => {
+  it('says where and when a piece of news came from', () => {
+    const news = { source: 'slack', title: 'Slack: Marek #dev', text: 'Pyta o wdrożenie.' };
+    expect(newsLines(news, new Date(2026, 11, 2, 10, 42), clock)).toEqual([
+      'Slack: Marek #dev',
+      'jutro, 10:42 · Slack',
+      'Pyta o wdrożenie.',
+    ]);
+  });
+
+  it('shows the due date only when there is one', () => {
+    expect(issueLines({ key: 'ABC-1', title: 'Login', due: '' }, 'Termin')).toEqual(['ABC-1 Login']);
+    expect(issueLines({ key: 'ABC-1', title: 'Login', due: '2026-12-02' }, 'Termin')).toEqual([
+      'ABC-1 Login',
+      'Termin: 2026-12-02',
+    ]);
   });
 });

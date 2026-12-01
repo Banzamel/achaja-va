@@ -1,13 +1,17 @@
-// Opens the details window of a calendar event or a timeline point (the shared question window):
-// for an event its time, place, people and what it is for, with "Join" when it has a call link.
-import { callLink, eventLines } from '../../../core/today/details.ts';
+// Opens the details window of a calendar event, a timeline point, work news or a Jira issue (the
+// shared question window): an event with "Join" when it has a call link, news and issues with
+// "Ask Achaja", which puts the question into the conversation.
+import { callLink, eventLines, issueLines, newsLines } from '../../../core/today/details.ts';
 import type { TimelineItem } from '../../../core/today/timeline.ts';
-import { commands, type CalendarEvent } from '../../../platform/index.ts';
+import { commands, type CalendarEvent, type NewsOverview, type NewsRecent } from '../../../platform/index.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { ModalService } from '../../../shared/ui/modal/ModalService.ts';
 
 const DAY_MS = 24 * 60 * 60_000;
+const SECOND_MS = 1000;
+
+type Issue = NewsOverview['open_issues'][number];
 
 // What the timeline's points other than events point back to.
 export interface TimelineSources {
@@ -64,5 +68,21 @@ export function useDetails() {
     void modal.alert(pointText(item, sources), t('btn.close'));
   };
 
-  return { showEvent, showPoint };
+  // the window's text; on "Ask Achaja" the question goes to the session as if typed
+  const showAsking = async (text: string, question: string) => {
+    if (await modal.confirm(text, t('det.ask'), t('btn.close'))) void commands.request(`type:${question}`);
+  };
+
+  const showNews = (news: NewsRecent) => {
+    const lines = newsLines(news, new Date(news.at * SECOND_MS), clock);
+    const what = [lines[0], ...lines.slice(2)].join(' — ');
+    void showAsking(lines.join('\n'), t('det.ask_news', { news: what }));
+  };
+
+  const showIssue = (issue: Issue) => {
+    const lines = issueLines(issue, t('det.due'));
+    void showAsking(lines.join('\n'), t('det.ask_issue', { key: issue.key }));
+  };
+
+  return { showEvent, showPoint, showNews, showIssue };
 }

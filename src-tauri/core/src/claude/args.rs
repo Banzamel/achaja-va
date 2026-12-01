@@ -34,6 +34,19 @@ pub fn session_args(config: &Config, resume: bool) -> Vec<String> {
     args
 }
 
+/// The settings for a careful start after the session kept ending at once: without the extras an
+/// organization's policy or a missing extension can refuse (Chrome, remote control).
+pub fn plain(config: &Config) -> Config {
+    let mut raw = config.raw.clone();
+    for (section, key) in [("agents", "chrome"), ("achaja", "remote_control")] {
+        if !raw.get(section).is_some_and(|value| value.is_object()) {
+            raw[section] = serde_json::json!({});
+        }
+        raw[section][key] = serde_json::Value::Bool(false);
+    }
+    Config::new(raw)
+}
+
 /// One argument quoted the way the C runtime splits command lines.
 pub fn quote(arg: &str) -> String {
     if !arg.is_empty() && !arg.contains([' ', '\t', '\n', '"']) {
@@ -82,6 +95,15 @@ pub fn command_line(program: &Path, args: &[String]) -> (Option<String>, String)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_plain_start_has_no_extras() {
+        let config = Config::new(serde_json::json!({"achaja": {"model": "opus"}}));
+        let args = session_args(&plain(&config), false);
+        assert!(!args.contains(&"--chrome".to_string()));
+        assert!(!args.contains(&"--remote-control".to_string()));
+        assert!(args.contains(&"opus".to_string()));
+    }
 
     #[test]
     fn quotes_like_the_c_runtime() {

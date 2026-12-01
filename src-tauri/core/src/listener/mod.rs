@@ -5,6 +5,7 @@
 
 mod control;
 mod dictation;
+pub mod recovery;
 mod replies;
 mod run;
 mod session;
@@ -12,7 +13,7 @@ mod ticks;
 pub mod wake;
 
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
 use std::sync::Mutex;
 
 pub use run::run;
@@ -41,6 +42,11 @@ pub struct Bridge {
     pub heard: Mutex<String>,
     /// "dialog" / "rec_failed": the window then shows the Terminal tab.
     pub problem: Mutex<Option<String>>,
+    /// How carefully the session is started after it kept ending (recovery.rs).
+    pub level: AtomicU8,
+    started: f64,
+    /// The session ended: seconds after this listener started, and why (its last screen).
+    ended: Mutex<Option<(f64, String)>>,
     requests: Mutex<VecDeque<Request>>,
     sink: Sink,
 }
@@ -55,6 +61,9 @@ impl Bridge {
             state: Mutex::new("start".into()),
             heard: Mutex::new(String::new()),
             problem: Mutex::new(None),
+            level: AtomicU8::new(0),
+            started: crate::json::now(),
+            ended: Mutex::new(None),
             requests: Mutex::new(VecDeque::new()),
             sink,
         }
@@ -110,6 +119,20 @@ impl Bridge {
 
     pub fn take_problem(&self) -> Option<String> {
         self.problem.lock().ok().and_then(|mut slot| slot.take())
+    }
+
+    pub fn set_ended(&self, reason: &str) {
+        if let Ok(mut slot) = self.ended.lock() {
+            *slot = Some((crate::json::now() - self.started, reason.to_string()));
+        }
+    }
+
+    pub fn ended(&self) -> Option<(f64, String)> {
+        self.ended.lock().ok().and_then(|slot| slot.clone())
+    }
+
+    pub fn level(&self) -> u8 {
+        self.level.load(Ordering::Relaxed)
     }
 
     pub fn stopped(&self) -> bool {

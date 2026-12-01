@@ -73,7 +73,7 @@ export function TodayPanel() {
 
   return (
     <aside className="shell-today" aria-label={t('today.title')}>
-      <NewsCard news={today.news} />
+      <NewsCard news={today.news} onOpen={details.showNews} />
       <EventCard
         events={today.phone?.upcoming ?? []}
         status={today.phone?.calendar_status ?? ''}
@@ -81,7 +81,7 @@ export function TodayPanel() {
         onOpen={(event) => void details.showEvent(event)}
       />
       <TimelineCard items={day} onOpen={(item) => details.showPoint(item, sources)} />
-      <JiraCard news={today.news} />
+      <JiraCard news={today.news} onOpen={details.showIssue} />
       <LimitsCard five={five} week={week} failed={today.usageFailed} read={today.usageRead} />
       <TodayCard title={t('today.mail')} pill={important ? t('today.important', { count: important }) : undefined} wide>
         <span className="today-sub">{important ? t('today.mail_some') : t('today.mail_none')}</span>

@@ -152,9 +152,11 @@ impl Listener<'_> {
             let chunk = self.audio.recv_timeout(BLOCK_WAIT).ok();
             if !pid_alive(pid) {
                 self.bridge.log("Okno Achai zostalo zamkniete - koncze nasluch.");
-                if let Some(ending) = crate::console::ending(pid) {
+                let ending = crate::console::ending(pid).unwrap_or_default();
+                if !ending.is_empty() {
                     self.bridge.log(&format!("Sesja Claude zakonczyla sie: {ending}"));
                 }
+                self.bridge.set_ended(&ending);
                 return Ok("closed");
             }
             self.sync_microphone();
