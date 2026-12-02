@@ -109,10 +109,13 @@
   transform: none;
 }
 
-/* the column under the orb is as wide as the name: what is heard or said under it wraps (at most
+/* the column under the orb has a width of its own: what is heard or said under it wraps (at most
    three lines) instead of widening the column, so the status tiles on both sides never move -
    only the screen size moves them */
-.hero > :not(.hero-orb):not(.hero-name) {
+.hero {
+  width: clamp(220px, 24vw, 340px);
+}
+.hero > :not(.hero-orb) {
   width: 0;
   min-width: 100%;
   overflow-wrap: anywhere;

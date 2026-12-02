@@ -186,14 +186,6 @@
     height: 100%;
   }
 }
-.hero-name {
-  margin: 4px 0 0;
-  font:
-    700 52px/1 'Segoe UI Variable Display',
-    'Segoe UI',
-    sans-serif;
-  letter-spacing: 0.16em;
-}
 .hero-status {
   display: flex;
   align-items: center;

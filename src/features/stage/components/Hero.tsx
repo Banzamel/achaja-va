@@ -1,6 +1,6 @@
 // The centre of the stage: the big mic orb with the voice's bars (click = Talk, or Send while
-// recording), ACHAJA, the state and the hint of voice commands, and what is being dictated or
-// done right now.
+// recording), the state and the hint of voice commands, and what is being dictated or done right
+// now. The name is not repeated here: the sidebar shows it with the logo.
 import { busyFor, liveText } from '../../../core/assistant/stateKey.ts';
 import { STATE_COLORS, type StateKey } from '../../../core/assistant/types.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
@@ -52,7 +52,6 @@ export function Hero() {
           ))}
         </span>
       </button>
-      <h1 className="hero-name">ACHAJA</h1>
       <div className="hero-status">
         <span className="state-dot" style={{ background: color }} />
         <b>{status}</b>

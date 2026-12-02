@@ -221,9 +221,6 @@
     width: 120px;
     height: 120px;
   }
-  .hero-name {
-    font-size: 38px;
-  }
   .quick-tile {
     padding: 8px 6px;
     flex-direction: row;

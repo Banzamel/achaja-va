@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **No name under the orb:** the big ACHAJA under the voice orb is gone - the sidebar already shows the name with the logo; the column under the orb keeps its own width, so the tiles beside it stay where they were.
+
 ## [0.19.6] - 2026-12-01
 
 - **macOS: minimize to the Dock:** the minimize button leaves full screen first (a full-screen window is a desktop of its own and only switched desktops) and then puts the window in the Dock; back from there it goes full screen again.
