@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.19.7] - 2026-12-02
+
 - **No name under the orb:** the big ACHAJA under the voice orb is gone - the sidebar already shows the name with the logo; the column under the orb keeps its own width, so the tiles beside it stay where they were.
 
 ## [0.19.6] - 2026-12-01
@@ -438,7 +440,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.6...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.7...HEAD
+[0.19.7]: https://github.com/Banzamel/achaja-va/compare/v0.19.6...v0.19.7
 [0.19.6]: https://github.com/Banzamel/achaja-va/compare/v0.19.5...v0.19.6
 [0.19.5]: https://github.com/Banzamel/achaja-va/compare/v0.19.4...v0.19.5
 [0.19.4]: https://github.com/Banzamel/achaja-va/compare/v0.19.3...v0.19.4
