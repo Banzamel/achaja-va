@@ -4,7 +4,7 @@
 use serde_json::{json, Value};
 
 use super::check::{fresh, log, strings};
-use super::{alert, both, jira, slack, Settings};
+use super::{alert, both, jira, mentions, slack, Settings};
 use crate::connectors::Statuses;
 use crate::json::now;
 use crate::paths::Paths;
@@ -29,10 +29,17 @@ fn take_jira(
     started: f64,
     status: String,
     cloud: String,
+    site: String,
     items: Option<Vec<Value>>,
     open: Option<Value>,
     lang: &str,
 ) -> Vec<Value> {
+    // the site is asked for only while unknown (site_cloud), so an empty answer keeps the old one
+    let site = if site.is_empty() {
+        string(&state["jira"]["site"])
+    } else {
+        site
+    };
     if let Some(open) = open.filter(|_| status == "connected") {
         state["jira_open"] = open; // the Today panel's "my tasks"
     }
@@ -43,7 +50,9 @@ fn take_jira(
         return Vec::new();
     };
     let (new, seen) = fresh(&items, &strings(&state["jira"]["seen"]), jira::id);
-    state["jira"] = json!({"since": started, "last": started, "status": status, "cloud_id": cloud, "seen": seen});
+    state["jira"] =
+        json!({"since": started, "last": started, "status": status, "cloud_id": cloud, "site": site, "seen": seen});
+    mentions::remember(state, &new);
     log(
         paths,
         &format!("Jira: zmienionych {}, nowych {}", items.len(), new.len()),
@@ -81,14 +90,27 @@ fn take_slack(
         .collect()
 }
 
+fn string(value: &Value) -> String {
+    value.as_str().unwrap_or("").to_string()
+}
+
+/// The remembered cloudId, or empty while the site's url is not known: then the check looks the
+/// site up (one cheap call) and learns both.
+fn site_cloud(state: &Value) -> String {
+    if string(&state["jira"]["site"]).is_empty() {
+        return String::new();
+    }
+    string(&state["jira"]["cloud_id"])
+}
+
 fn since(state: &Value, key: &str, started: f64, every: f64) -> f64 {
     state[key]["since"].as_f64().unwrap_or(started - every)
 }
 
 pub fn jira_only(paths: &Paths, settings: &Settings, state: &mut Value, lang: &str) -> Vec<Value> {
     let started = now();
-    let cloud = state["jira"]["cloud_id"].as_str().unwrap_or("").to_string();
-    let (statuses, cloud, items, open) = jira::fetch(
+    let cloud = site_cloud(state);
+    let (statuses, cloud, site, items, open) = jira::fetch(
         paths,
         settings,
         lang,
@@ -101,6 +123,7 @@ pub fn jira_only(paths: &Paths, settings: &Settings, state: &mut Value, lang: &s
         started,
         status(&statuses, "atlassian"),
         cloud,
+        site,
         items,
         open,
         lang,
@@ -122,7 +145,7 @@ pub fn slack_only(paths: &Paths, settings: &Settings, state: &mut Value, lang: &
 /// Both in one run; when that run fails, each on its own.
 pub fn together(paths: &Paths, settings: &Settings, state: &mut Value, lang: &str) -> Vec<Value> {
     let started = now();
-    let cloud = state["jira"]["cloud_id"].as_str().unwrap_or("").to_string();
+    let cloud = site_cloud(state);
     let seen = strings(&state["slack"]["seen"]);
     let Some(answer) = both::fetch(
         paths,
@@ -144,6 +167,7 @@ pub fn together(paths: &Paths, settings: &Settings, state: &mut Value, lang: &st
         started,
         status(&answer.statuses, "atlassian"),
         answer.cloud_id,
+        answer.site_url,
         answer.jira,
         answer.jira_open,
         lang,

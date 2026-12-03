@@ -10,6 +10,7 @@ mod both;
 mod check;
 mod deliver;
 mod jira;
+mod mentions;
 pub mod morning;
 pub mod overview;
 mod rounds;

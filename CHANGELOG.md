@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Jira: mentions and the issue's window:** the Jira card ("Jira · my issues and mentions") lists issues where someone mentioned me (marked @, kept two weeks) before my open issues. A click opens a short window: key and title, status and priority, the due date, who mentioned me with their comment folded under "Show the whole message", and "Open in Jira" next to "Ask Achaja". The site's address is looked up once by the next check.
+
 ## [0.20.1] - 2026-12-03
 
 - **New conversation empties the chat:** after /clear - from the button, typed as `/clear` in the command bar or the conversation panel, said by voice or typed in Claude's console - Claude confirms it through its SessionStart hook and the window's conversation starts empty (also after a restart of the window). Achaja checks that confirmation and tries once more after Esc; without it the conversation says so and the Log shows what was in Claude's input.

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useService, useStore } from '../../hooks/services.tsx';
 import { Button } from '../Button.tsx';
 import { ModalMore } from './ModalMore.tsx';
-import { ModalService } from './ModalService.ts';
+import { DISMISSED, ModalService } from './ModalService.ts';
 
 export function ModalHost() {
   const modal = useService(ModalService);
@@ -11,7 +11,7 @@ export function ModalHost() {
   useEffect(() => {
     if (!state.open) return undefined;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') modal.answer(false);
+      if (e.key === 'Escape') modal.answer(DISMISSED);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -25,7 +25,7 @@ export function ModalHost() {
         <div className="modal-buttons">
           {state.buttons.map((button) => (
             <Button
-              key={button.label}
+              key={button.value + button.label}
               variant={button.accent ? 'accent' : 'normal'}
               onClick={() => modal.answer(button.value)}
               autoFocus={button.accent}

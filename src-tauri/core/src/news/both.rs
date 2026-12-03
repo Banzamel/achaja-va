@@ -13,6 +13,7 @@ use crate::tokens::ledger::{self, Entry};
 pub struct Both {
     pub statuses: Statuses,
     pub cloud_id: String,
+    pub site_url: String,
     /// None when that part could not be checked.
     pub jira: Option<Vec<Value>>,
     pub jira_open: Option<Value>,
@@ -22,10 +23,11 @@ pub struct Both {
 fn schema() -> Value {
     json!({"type": "object", "properties": {
         "cloud_id": {"type": "string"},
+        "site_url": {"type": "string"},
         "jira": {"type": "array", "items": jira::item_schema()},
         "jira_open": jira::open_schema(),
         "slack": {"type": "array", "items": slack::item_schema()}},
-        "required": ["cloud_id", "jira", "jira_open", "slack"]})
+        "required": ["cloud_id", "site_url", "jira", "jira_open", "slack"]})
 }
 
 pub fn system(lang: &str) -> String {
@@ -68,6 +70,7 @@ pub fn fetch(
     Some(Both {
         statuses: answer.inventory.statuses(),
         cloud_id: out["cloud_id"].as_str().unwrap_or(cloud_id).to_string(),
+        site_url: out["site_url"].as_str().unwrap_or("").to_string(),
         jira: list("jira"),
         jira_open: Some(out["jira_open"].clone()).filter(Value::is_array),
         slack: list("slack"),
@@ -84,6 +87,6 @@ mod tests {
         let prompt = prompt(&settings, 0.0, "c-1", 0.0, &[]);
         assert!(prompt.contains("JIRA: Use cloudId c-1.") && prompt.contains("SLACK: Find, newest first"));
         assert!(system("pl").contains("## Jira") && system("pl").contains("## Slack"));
-        assert_eq!(schema()["required"].as_array().map(Vec::len), Some(4));
+        assert_eq!(schema()["required"].as_array().map(Vec::len), Some(5));
     }
 }

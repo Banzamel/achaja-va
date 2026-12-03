@@ -50,11 +50,14 @@ describe('news and issue details', () => {
     ]);
   });
 
-  it('shows the due date only when there is one', () => {
-    expect(issueLines({ key: 'ABC-1', title: 'Login', due: '' }, 'Termin')).toEqual(['ABC-1 Login']);
-    expect(issueLines({ key: 'ABC-1', title: 'Login', due: '2026-12-02' }, 'Termin')).toEqual([
+  it('shows the due date, the state and a mention only when there are some', () => {
+    const words = { due: 'Termin', mentioned: 'Wspomina o Tobie' };
+    expect(issueLines({ key: 'ABC-1', title: 'Login', due: '' }, words)).toEqual(['ABC-1 Login']);
+    expect(issueLines({ key: 'ABC-1', title: 'Login', due: '2026-12-02' }, words)).toEqual([
       'ABC-1 Login',
       'Termin: 2026-12-02',
     ]);
+    const mentioned = { key: 'B-7', title: 'Cudze', due: '', status: 'W toku', priority: 'High', mention_by: 'Kasia' };
+    expect(issueLines(mentioned, words)).toEqual(['B-7 Cudze', 'W toku · High', 'Wspomina o Tobie: Kasia']);
   });
 });

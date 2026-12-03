@@ -136,6 +136,18 @@ export interface NewsRecent {
   original: string;
   at: number;
 }
+export interface JiraIssue {
+  key: string;
+  title: string;
+  due: string;
+  status: string;
+  priority: string;
+  // the issue in the browser, empty while the site is not known yet
+  url: string;
+  // who mentioned me there and what they wrote; empty for one of my own open issues
+  mention_by: string;
+  mention_text: string;
+}
 export interface NewsOverview {
   enabled: boolean;
   jira: boolean;
@@ -146,7 +158,7 @@ export interface NewsOverview {
   morning_at: string;
   last_check: number;
   recent: NewsRecent[];
-  open_issues: { key: string; title: string; due: string }[];
+  open_issues: JiraIssue[];
   quiet_from: string;
   work_hours: string;
 }

@@ -1,17 +1,16 @@
 // Opens the details window of a calendar event, a timeline point, work news or a Jira issue (the
 // shared question window): an event with "Join" when it has a call link, news and issues with
-// "Ask Achaja", which puts the question into the conversation.
+// "Ask Achaja", which puts the question into the conversation; an issue also with "Open in Jira"
+// and, when someone mentioned me there, what they wrote (folded).
 import { callLink, eventLines, issueLines, newsLines } from '../../../core/today/details.ts';
 import type { TimelineItem } from '../../../core/today/timeline.ts';
-import { commands, type CalendarEvent, type NewsOverview, type NewsRecent } from '../../../platform/index.ts';
+import { commands, type CalendarEvent, type JiraIssue, type NewsRecent } from '../../../platform/index.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
-import { ModalService } from '../../../shared/ui/modal/ModalService.ts';
+import { DISMISSED, ModalService, type ModalButton } from '../../../shared/ui/modal/ModalService.ts';
 
 const DAY_MS = 24 * 60 * 60_000;
 const SECOND_MS = 1000;
-
-type Issue = NewsOverview['open_issues'][number];
 
 // What the timeline's points other than events point back to.
 export interface TimelineSources {
@@ -80,9 +79,16 @@ export function useDetails() {
     void showAsking(lines.join('\n'), t('det.ask_news', { news: what }), news.original);
   };
 
-  const showIssue = (issue: Issue) => {
-    const lines = issueLines(issue, t('det.due'));
-    void showAsking(lines.join('\n'), t('det.ask_issue', { key: issue.key }));
+  const showIssue = async (issue: JiraIssue) => {
+    const lines = issueLines(issue, { due: t('det.due'), mentioned: t('det.mentioned') });
+    const buttons: ModalButton[] = [
+      { label: t('btn.close'), value: DISMISSED },
+      { label: t('det.ask'), value: 'ask', accent: !issue.url },
+    ];
+    if (issue.url) buttons.push({ label: t('det.open_jira'), value: 'open', accent: true });
+    const choice = await modal.choose(lines.join('\n'), buttons, issue.mention_text);
+    if (choice === 'open') void commands.openUrl(issue.url);
+    if (choice === 'ask') void commands.request(`type:${t('det.ask_issue', { key: issue.key })}`);
   };
 
   return { showEvent, showPoint, showNews, showIssue };

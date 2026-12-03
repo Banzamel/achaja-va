@@ -1,6 +1,6 @@
-// My open Jira issues on the Today column (wide screens only): the key and title of the first few;
-// a click opens an issue's details.
-import type { NewsOverview } from '../../../platform/index.ts';
+// My Jira on the Today column (wide screens only): issues where someone mentioned me (marked @),
+// then my open issues, the key and title of the first few; a click opens an issue's details.
+import type { JiraIssue, NewsOverview } from '../../../platform/index.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { TodayCard } from './TodayCard.tsx';
 
@@ -12,11 +12,9 @@ function emptyText(t: ReturnType<typeof useT>, news: NewsOverview | null): strin
   return t('today.jira_none');
 }
 
-type Issue = NewsOverview['open_issues'][number];
-
 interface Props {
   news: NewsOverview | null;
-  onOpen: (issue: Issue) => void;
+  onOpen: (issue: JiraIssue) => void;
 }
 
 export function JiraCard({ news, onOpen }: Props) {
@@ -30,6 +28,11 @@ export function JiraCard({ news, onOpen }: Props) {
             <li key={issue.key}>
               <button type="button" className="today-row" onClick={() => onOpen(issue)}>
                 <span className="today-time today-key">{issue.key}</span>
+                {issue.mention_by ? (
+                  <span className="today-src" title={t('det.mentioned')}>
+                    @
+                  </span>
+                ) : null}
                 <span className="ellipsis">{issue.title}</span>
               </button>
             </li>

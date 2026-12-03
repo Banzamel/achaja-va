@@ -32,7 +32,7 @@ pub struct Overview {
     pub morning_at: String,
     pub last_check: f64,
     pub recent: Vec<Recent>,
-    /// My open Jira issues from the last check: key, title, due.
+    /// Issues where someone mentioned me (newest first), then my open Jira issues from the last check.
     pub open_issues: Vec<Issue>,
     /// When the quiet hours start ("22:00"), empty when there are none - for the day's timeline.
     pub quiet_from: String,
@@ -45,6 +45,51 @@ pub struct Issue {
     pub key: String,
     pub title: String,
     pub due: String,
+    pub status: String,
+    pub priority: String,
+    /// The issue in the browser (empty while the site is not known yet).
+    pub url: String,
+    /// Who mentioned me there and what they wrote (empty: just one of my open issues).
+    pub mention_by: String,
+    pub mention_text: String,
+}
+
+fn text(value: &Value) -> String {
+    value.as_str().unwrap_or("").to_string()
+}
+
+/// The mentions first, then my open issues; one row per issue, a mention on an open one joins it.
+fn issues(state: &Value) -> Vec<Issue> {
+    let site = text(&state["jira"]["site"]);
+    let mentions = state["jira_mentions"].as_array().cloned().unwrap_or_default();
+    let open = state["jira_open"].as_array().cloned().unwrap_or_default();
+    let mention_of = |key: &str| {
+        mentions
+            .iter()
+            .find(|mention| mention["key"].as_str() == Some(key))
+            .cloned()
+    };
+    let open_keys: Vec<String> = open.iter().map(|issue| text(&issue["key"])).collect();
+    let row = |issue: &Value, mention: Option<Value>| {
+        let key = text(&issue["key"]);
+        let mention = mention.unwrap_or(Value::Null);
+        Issue {
+            url: super::mentions::link(&site, &key),
+            key,
+            title: text(&issue["title"]),
+            due: text(&issue["due"]),
+            status: text(&issue["status"]),
+            priority: text(&issue["priority"]),
+            mention_by: text(&mention["who"]),
+            mention_text: text(&mention["original"]),
+        }
+    };
+    let lone = mentions
+        .iter()
+        .filter(|mention| !open_keys.contains(&text(&mention["key"])))
+        .map(|mention| row(mention, Some(mention.clone())));
+    let mine = open.iter().map(|issue| row(issue, mention_of(&text(&issue["key"]))));
+    lone.chain(mine).take(OPEN_SHOWN).collect()
 }
 
 /// The start of the one quiet-hours range: mail.quiet_hours, or the end of news.voice_hours.
@@ -92,18 +137,7 @@ pub fn from(config: &Config, state: &Value) -> Overview {
         recent,
         quiet_from: quiet_from(config),
         work_hours: config.str_or("news.work_hours", "07:00-19:00"),
-        open_issues: state["jira_open"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
-            .iter()
-            .take(OPEN_SHOWN)
-            .map(|issue| Issue {
-                key: string(&issue["key"]),
-                title: string(&issue["title"]),
-                due: string(&issue["due"]),
-            })
-            .collect(),
+        open_issues: issues(state),
     }
 }
 
@@ -129,5 +163,23 @@ mod tests {
             ("connected", "")
         );
         assert_eq!(overview.recent[0].title, "Slack: Marek");
+    }
+
+    #[test]
+    fn mentions_come_first_and_join_open_issues() {
+        let state = json!({
+            "jira": {"site": "https://firma.atlassian.net"},
+            "jira_open": [{"key": "A-1", "title": "Moje", "due": "", "status": "W toku", "priority": "High"}, {"key": "A-2", "title": "Drugie", "due": ""}],
+            "jira_mentions": [{"key": "B-7", "title": "Cudze", "who": "Kasia", "original": "@ty zerknij"}, {"key": "A-2", "title": "Drugie", "who": "Marek", "original": "?"}]
+        });
+        let rows = issues(&state);
+        let keys: Vec<&str> = rows.iter().map(|row| row.key.as_str()).collect();
+        assert_eq!(keys, ["B-7", "A-1", "A-2"]);
+        assert_eq!(
+            (rows[0].mention_by.as_str(), rows[0].url.as_str()),
+            ("Kasia", "https://firma.atlassian.net/browse/B-7")
+        );
+        assert_eq!((rows[1].status.as_str(), rows[1].mention_by.as_str()), ("W toku", ""));
+        assert_eq!(rows[2].mention_by, "Marek");
     }
 }

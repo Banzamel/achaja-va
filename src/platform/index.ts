@@ -5,6 +5,7 @@ export type {
   AgentRow,
   AppInfo,
   Devices,
+  JiraIssue,
   NewsOverview,
   NewsRecent,
   PhoneOverview,

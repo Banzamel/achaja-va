@@ -60,6 +60,14 @@ export interface IssueFacts {
   key: string;
   title: string;
   due: string;
+  status?: string;
+  priority?: string;
+  mention_by?: string;
+}
+
+export interface IssueWords {
+  due: string;
+  mentioned: string;
 }
 
 // "Slack: Marek #dev", "dziś, 10:42 · Slack", "Pyta o wdrożenie. Czeka na odpowiedź."
@@ -70,9 +78,12 @@ export function newsLines(news: NewsFacts, at: Date, clock: Clock): string[] {
   return lines;
 }
 
-// "ABC-12 Logowanie", "Termin: 2026-12-02".
-export function issueLines(issue: IssueFacts, dueWord: string): string[] {
+// "ABC-12 Logowanie", "W toku · High", "Termin: 2026-12-02", "Wspomina o Tobie: Kasia".
+export function issueLines(issue: IssueFacts, words: IssueWords): string[] {
   const lines = [`${issue.key} ${issue.title}`.trim()];
-  if (issue.due) lines.push(`${dueWord}: ${issue.due}`);
+  const state = [issue.status, issue.priority].filter(Boolean).join(' · ');
+  if (state) lines.push(state);
+  if (issue.due) lines.push(`${words.due}: ${issue.due}`);
+  if (issue.mention_by) lines.push(`${words.mentioned}: ${issue.mention_by}`);
   return lines;
 }
