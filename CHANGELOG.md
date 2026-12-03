@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-03
+
 - **New conversation in sight:** "+ New conversation" next to "Whole conversation" on the main screen and in the conversation panel's head clears Claude's context (/clear), so the next questions cost fewer tokens; a note in the conversation marks where the new one starts. It was only in the ☰ menu before.
 - **Work news: the whole message:** the details of a Slack or Jira item (a click in "Work · news") have "Show the whole message" under the summary, which unfolds the message as it was written (a Jira comment's text; up to 1500 characters). It is kept for the window only - never read aloud, never sent to the phone. News checked before this version have only the summary.
 - **Tasks:** a new section on the left - my main tasks on a board of three columns (to do, in progress, done), each with how far along it is (a slider in steps of 10%) and the whole board's progress on top. Add with Enter, rename with a click, move by dragging or with the arrows; 100% moves a task to done. Achaja keeps the same board by voice (`achaja tasks list|add|set|move|done|remove`): "add a task quarterly report", "the report is half done". Stored in `data\state\tasks.json`.
@@ -444,7 +446,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.19.7...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/Banzamel/achaja-va/compare/v0.19.7...v0.20.0
 [0.19.7]: https://github.com/Banzamel/achaja-va/compare/v0.19.6...v0.19.7
 [0.19.6]: https://github.com/Banzamel/achaja-va/compare/v0.19.5...v0.19.6
 [0.19.5]: https://github.com/Banzamel/achaja-va/compare/v0.19.4...v0.19.5
