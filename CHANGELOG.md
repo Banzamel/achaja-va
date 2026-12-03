@@ -6,6 +6,10 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **New conversation in sight:** "+ New conversation" next to "Whole conversation" on the main screen and in the conversation panel's head clears Claude's context (/clear), so the next questions cost fewer tokens; a note in the conversation marks where the new one starts. It was only in the ☰ menu before.
+- **Work news: the whole message:** the details of a Slack or Jira item (a click in "Work · news") have "Show the whole message" under the summary, which unfolds the message as it was written (a Jira comment's text; up to 1500 characters). It is kept for the window only - never read aloud, never sent to the phone. News checked before this version have only the summary.
+- **Tasks:** a new section on the left - my main tasks on a board of three columns (to do, in progress, done), each with how far along it is (a slider in steps of 10%) and the whole board's progress on top. Add with Enter, rename with a click, move by dragging or with the arrows; 100% moves a task to done. Achaja keeps the same board by voice (`achaja tasks list|add|set|move|done|remove`): "add a task quarterly report", "the report is half done". Stored in `data\state\tasks.json`.
+
 ## [0.19.7] - 2026-12-02
 
 - **No name under the orb:** the big ACHAJA under the voice orb is gone - the sidebar already shows the name with the logo; the column under the orb keeps its own width, so the tiles beside it stay where they were.

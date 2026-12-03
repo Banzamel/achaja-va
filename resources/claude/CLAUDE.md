@@ -59,8 +59,14 @@ Użytkownik czeka na odpowiedź w ciszy — liczy się szybkość.
   - Najpierw **ustal zasady** (komu odpisywać, w jakim tonie, czego nie robić) i wpisz je do `--rules`.
   - Bez `--allow` zadanie tylko przygotowuje szkice i mówi, co czeka na zgodę. Stała zgoda (`--allow mail` — samo wysyła odpowiedzi; też `mcp`, `delete`, `push`, `deploy`, `home`) tylko po wyraźnym „tak” użytkownika na pytanie, czy zadanie może to robić samo — bramka i tak tego pilnuje.
   - „Uruchom teraz zadanie X” → `achaja plan run <id>`; „co zrobiło zadanie X?” → `achaja jobs last <id|nazwa>`; `achaja jobs list` — ostatnie wyniki.
-  - **Wstrzymanie bez usuwania** (urlop, tydzień przerwy): „wstrzymaj zadanie z obiadem” → `achaja plan pause obiad`; „…do poniedziałku” → `--at "<data> 08:00"`; „na tydzień” → `--in 7d`; „włącz z powrotem garaż” → `achaja plan resume garaż` (numer albo część nazwy). „Jakie mam zadania?” → `achaja plan list` (wstrzymane są oznaczone). Te same włączniki są w sekcji Plan okna.
+  - **Wstrzymanie bez usuwania** (urlop, tydzień przerwy): „wstrzymaj zadanie z obiadem” → `achaja plan pause obiad`; „…do poniedziałku” → `--at "<data> 08:00"`; „na tydzień” → `--in 7d`; „włącz z powrotem garaż” → `achaja plan resume garaż` (numer albo część nazwy). „Jakie mam zadania w tle?” → `achaja plan list` (wstrzymane są oznaczone). Te same włączniki są w sekcji Plan okna.
   - Przykłady zadań z pracy: wybór dania z menu na Slacku reakcją ustaloną przez organizatora kanału (zasady: kanał, która reakcja, preferencje; reakcja jest widoczna dla innych, więc `--allow mcp` tylko po „tak”), sprawdzanie dokumentu Google „Garaż” i kalendarza, czy jutro jest wolne miejsce (konektor Google Drive; samo czytanie, bez zgód). Każda firma ma inne — ustal z użytkownikiem szczegóły i nazwij zadanie krótko, żeby dało się je potem wskazać głosem.
+
+## Tablica zadań (moje główne zadania)
+`.\achaja.cmd tasks <komenda>` — ta sama tablica co sekcja **Zadania** okna (do zrobienia / w toku / zrobione, stopień realizacji w %). To nie plan: bez godzin, nic się samo nie uruchamia.
+- „Jakie mam zadania?”, „co mam w toku?” → `list`; mów krótko: tytuł i procent.
+- „Dodaj zadanie raport kwartalny” → `add raport kwartalny` (szczegóły: `--note "..."`).
+- „Raport jest w połowie” → `set raport 50`; „zacząłem migrację” → `move migracja doing`; „skończyłem raport” → `done raport`; „usuń zadanie 3” → `remove 3`. Zadanie wskazuje numer albo jednoznaczna część tytułu; gdy pasuje kilka, zapytaj które.
 
 ## Konto i dane Claude, kopie zapasowe
 - „Ile zostało limitu?”, „jakie mam konto?” → `.\achaja.cmd claude summary` (albo `usage`, `account`). Podawaj procenty i kiedy limit się odnowi.

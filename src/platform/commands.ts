@@ -6,6 +6,7 @@ import type { PlanRow } from '../core/plan/format.ts';
 import type { Integrations, LocalServer } from '../core/integrations/types.ts';
 import type { Look } from '../core/look/look.ts';
 import type { AccountForm, SettingsForm } from '../core/settings/types.ts';
+import type { Task } from '../core/tasks/board.ts';
 
 export interface AppInfo {
   version: string;
@@ -190,6 +191,10 @@ export const commands = {
   planRemove: (id: number) => invoke<number>('plan_remove', { id }),
   planRun: (id: number) => invoke<string>('plan_run', { id }),
   planPause: (id: number, paused: boolean) => invoke<void>('plan_pause', { id, paused }),
+  tasksList: () => invoke<Task[]>('tasks_list'),
+  tasksAdd: (title: string) => invoke<Task>('tasks_add', { title }),
+  tasksUpdate: (task: Task) => invoke<Task>('tasks_update', { task }),
+  tasksRemove: (id: number) => invoke<boolean>('tasks_remove', { id }),
   claudeAccount: () => invoke<Account>('claude_account'),
   claudeLogin: () => invoke<void>('claude_login'),
   claudeUsage: (cached: boolean) => invoke<UsageWindow[]>('claude_usage', { cached }),

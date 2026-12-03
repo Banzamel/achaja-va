@@ -8,7 +8,7 @@ mod tray;
 mod updater;
 mod window;
 
-use commands::{agents, assistant, claude, integrations, look, plan, settings, system};
+use commands::{agents, assistant, claude, integrations, look, plan, settings, system, tasks};
 
 pub fn run(args: &[String]) {
     let Some(start) = launch::prepare(args) else { return };
@@ -44,6 +44,10 @@ pub fn run(args: &[String]) {
             plan::plan_remove,
             plan::plan_run,
             plan::plan_pause,
+            tasks::tasks_list,
+            tasks::tasks_add,
+            tasks::tasks_update,
+            tasks::tasks_remove,
             claude::claude_account,
             claude::claude_login,
             claude::claude_usage,

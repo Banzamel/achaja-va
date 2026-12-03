@@ -8,3 +8,4 @@ pub mod look;
 pub mod plan;
 pub mod settings;
 pub mod system;
+pub mod tasks;

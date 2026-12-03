@@ -11,6 +11,7 @@ import { Backdrop } from '../features/look/index.ts';
 import { PlanView } from '../features/plan/index.ts';
 import { SettingsView } from '../features/settings/index.ts';
 import { StageView } from '../features/stage/index.ts';
+import { TasksView } from '../features/tasks/index.ts';
 import { TerminalView } from '../features/terminal/index.ts';
 import { TodayPanel } from '../features/today/index.ts';
 import { useService, useStore } from '../shared/hooks/services.tsx';
@@ -35,6 +36,7 @@ export function MainApp() {
     term: () => (
       <TerminalView screen={state.tick?.screen ?? null} dialog={state.key === 'dialog' || state.key === 'wait'} />
     ),
+    tasks: () => <TasksView onNote={note} />,
     agents: () => <AgentsView onNote={note} />,
     plan: () => <PlanView onNote={note} />,
     claude: () => <ClaudeView onNote={note} />,
@@ -52,7 +54,7 @@ export function MainApp() {
           <StageView />
           <SectionDrawer
             title={section ? t(`tab.${section}`) : null}
-            wide={section === 'settings'}
+            wide={section === 'settings' || section === 'tasks'}
             onClose={section === 'settings' ? () => closeSettings(false) : back}
           >
             {section ? views[section]() : null}

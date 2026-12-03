@@ -33,6 +33,7 @@ pub mod runtime;
 pub mod settings;
 pub mod state;
 pub mod stt;
+pub mod tasks;
 pub mod text;
 pub mod tokens;
 pub mod tts;

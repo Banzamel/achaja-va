@@ -17,6 +17,7 @@ pub const COMMANDS: &[&str] = &[
     "phone",
     "news",
     "knowledge",
+    "tasks",
     "ha",
     "agent",
     "claude",
@@ -72,6 +73,11 @@ enum Cmd {
     Knowledge {
         #[command(subcommand)]
         command: crate::knowledge::KnowledgeCmd,
+    },
+    /// Tablica moich zadan i ich stopien realizacji
+    Tasks {
+        #[command(subcommand)]
+        command: crate::tasks::TasksCmd,
     },
     /// Nowosci z pracy: Jira i Slack
     News {
@@ -155,6 +161,7 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Cmd::Phone { command } => crate::phone::cli(paths, command),
         Cmd::News { command } => crate::news::cli(paths, command),
         Cmd::Knowledge { command } => crate::knowledge::cli(paths, command),
+        Cmd::Tasks { command } => crate::tasks::cli(paths, command),
         Cmd::Ha {
             dry_run,
             confirmed,

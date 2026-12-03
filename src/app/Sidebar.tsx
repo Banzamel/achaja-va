@@ -7,6 +7,7 @@ import { Icon, type IconName } from '../shared/ui/Icon.tsx';
 
 const TABS: [TabKey, IconName][] = [
   ['chat', 'chat'],
+  ['tasks', 'tasks'],
   ['term', 'terminal'],
   ['agents', 'agents'],
   ['plan', 'plan'],
