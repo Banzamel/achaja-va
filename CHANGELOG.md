@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-03
+
 - **New conversation empties the chat:** after /clear - from the button, typed as `/clear` in the command bar or the conversation panel, said by voice or typed in Claude's console - Claude confirms it through its SessionStart hook and the window's conversation starts empty (also after a restart of the window). Achaja checks that confirmation and tries once more after Esc; without it the conversation says so and the Log shows what was in Claude's input.
 - **Tasks without percentages:** a task's column is its state; the cards show only the title, the note and the arrows, and `achaja tasks set` is gone. The bar on top shows how many of all tasks are in progress (soft accent) and done (full accent), with both counts.
 - **Tasks: dragging works:** a card dropped on another column stays there (Tauri's own file-drop handler took every drop on Windows).
@@ -450,7 +452,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.1...HEAD
+[0.20.1]: https://github.com/Banzamel/achaja-va/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/Banzamel/achaja-va/compare/v0.19.7...v0.20.0
 [0.19.7]: https://github.com/Banzamel/achaja-va/compare/v0.19.6...v0.19.7
 [0.19.6]: https://github.com/Banzamel/achaja-va/compare/v0.19.5...v0.19.6
