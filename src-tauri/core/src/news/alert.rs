@@ -1,9 +1,24 @@
 //! One piece of news as Achaja shows and says it: {source, title, text, voice}, built here from
-//! the model's fields with links, addresses and long numbers removed (phone::clean).
+//! the model's fields with links, addresses and long numbers removed (phone::clean). The message
+//! as written goes along as "original" for the window's details only: never said or pushed.
 
 use serde_json::{json, Value};
 
 use crate::phone::clean;
+
+/// The original stays readable in the details window without growing state.json past reason.
+const ORIGINAL_CHARS: usize = 1500;
+
+/// The text as written, without control characters (line breaks stay), at most ORIGINAL_CHARS.
+fn original(item: &Value) -> String {
+    let text = item["original"].as_str().unwrap_or("");
+    let kept: String = text
+        .chars()
+        .filter(|x| *x == '\n' || !x.is_control())
+        .take(ORIGINAL_CHARS)
+        .collect();
+    kept.trim().to_string()
+}
 
 pub fn from_jira(item: &Value, lang: &str) -> Option<Value> {
     let key = clean(item["key"].as_str().unwrap_or(""), 20);
@@ -28,7 +43,9 @@ pub fn from_jira(item: &Value, lang: &str) -> Option<Value> {
         format!("{key} {title}")
     };
     let voice = format!("Jira. {}. {text}.", if title.is_empty() { &key } else { &title }).replace("..", ".");
-    Some(json!({"source": "jira", "title": format!("Jira: {head}"), "text": text, "voice": voice}))
+    Some(
+        json!({"source": "jira", "title": format!("Jira: {head}"), "text": text, "voice": voice, "original": original(item)}),
+    )
 }
 
 pub fn from_slack(item: &Value, lang: &str) -> Option<Value> {
@@ -49,7 +66,7 @@ pub fn from_slack(item: &Value, lang: &str) -> Option<Value> {
     };
     let voice = format!("Slack. {from}{at}: {matter}.{ask}");
     Some(
-        json!({"source": "slack", "title": format!("Slack: {from}{at}"), "text": format!("{matter}{ask}"), "voice": voice.replace("..", ".")}),
+        json!({"source": "slack", "title": format!("Slack: {from}{at}"), "text": format!("{matter}{ask}"), "voice": voice.replace("..", "."), "original": original(item)}),
     )
 }
 
@@ -76,5 +93,20 @@ mod tests {
             "Slack. Marek #dev: Pyta o wdrożenie. Czeka na odpowiedź."
         );
         assert!(from_slack(&json!({"from": "", "matter": ""}), "pl").is_none());
+    }
+
+    #[test]
+    fn keeps_the_original_for_the_window_only() {
+        let item = json!({"from": "Marek", "matter": "pyta o wdrożenie", "original": "Hej,\nkiedy wdrożenie?\u{7}"});
+        let slack = from_slack(&item, "pl").unwrap();
+        assert_eq!(slack["original"], "Hej,\nkiedy wdrożenie?");
+        assert!(!slack["voice"].as_str().unwrap().contains("Hej"));
+
+        let long = "x".repeat(ORIGINAL_CHARS + 10);
+        let jira = from_jira(&json!({"key": "A-1", "change": "komentarz", "original": long}), "pl").unwrap();
+        assert_eq!(
+            jira["original"].as_str().map(|x| x.chars().count()),
+            Some(ORIGINAL_CHARS)
+        );
     }
 }

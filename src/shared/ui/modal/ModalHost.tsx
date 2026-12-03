@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { useService, useStore } from '../../hooks/services.tsx';
 import { Button } from '../Button.tsx';
+import { ModalMore } from './ModalMore.tsx';
 import { ModalService } from './ModalService.ts';
 
 export function ModalHost() {
@@ -18,8 +19,9 @@ export function ModalHost() {
   if (!state.open) return null;
   return (
     <div className="modal-backdrop">
-      <div className="modal card" role="dialog">
+      <div className={`modal card ${state.more ? 'wide' : ''}`} role="dialog">
         <p className="modal-text">{state.text}</p>
+        {state.more ? <ModalMore key={state.text} text={state.more} /> : null}
         <div className="modal-buttons">
           {state.buttons.map((button) => (
             <Button

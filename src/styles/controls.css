@@ -140,6 +140,30 @@
   white-space: pre-line;
   margin: 0;
 }
+.modal-more {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.modal-more-toggle {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--c-accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.modal-more-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--c-hover);
+}
 .modal-buttons {
   display: flex;
   justify-content: flex-end;

@@ -68,15 +68,16 @@ export function useDetails() {
     void modal.alert(pointText(item, sources), t('btn.close'));
   };
 
-  // the window's text; on "Ask Achaja" the question goes to the session as if typed
-  const showAsking = async (text: string, question: string) => {
-    if (await modal.confirm(text, t('det.ask'), t('btn.close'))) void commands.request(`type:${question}`);
+  // the window's text (and a folded longer one); on "Ask Achaja" the question goes to the session as if typed
+  const showAsking = async (text: string, question: string, more = '') => {
+    if (await modal.confirm(text, t('det.ask'), t('btn.close'), more)) void commands.request(`type:${question}`);
   };
 
   const showNews = (news: NewsRecent) => {
     const lines = newsLines(news, new Date(news.at * SECOND_MS), clock);
     const what = [lines[0], ...lines.slice(2)].join(' — ');
-    void showAsking(lines.join('\n'), t('det.ask_news', { news: what }));
+    // older news have an empty original: then the summary is all there is, without the fold
+    void showAsking(lines.join('\n'), t('det.ask_news', { news: what }), news.original);
   };
 
   const showIssue = (issue: Issue) => {

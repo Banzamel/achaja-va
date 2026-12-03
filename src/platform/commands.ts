@@ -131,6 +131,8 @@ export interface NewsRecent {
   source: string;
   title: string;
   text: string;
+  // the message as written (empty for older news and changes without text)
+  original: string;
   at: number;
 }
 export interface NewsOverview {

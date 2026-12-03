@@ -16,6 +16,8 @@ pub struct Recent {
     pub source: String,
     pub title: String,
     pub text: String,
+    /// The message as written (empty for older items and changes without text).
+    pub original: String,
     pub at: f64,
 }
 
@@ -74,6 +76,7 @@ pub fn from(config: &Config, state: &Value) -> Overview {
             source: string(&alert["source"]),
             title: string(&alert["title"]),
             text: string(&alert["text"]),
+            original: string(&alert["original"]),
             at: alert["at"].as_f64().unwrap_or(0.0),
         })
         .collect();
