@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-12-03
+
 - **Jira: mentions and the issue's window:** the Jira card ("Jira · my issues and mentions") lists issues where someone mentioned me (marked @, kept two weeks) before my open issues. A click opens a short window: key and title, status and priority, the due date, who mentioned me with their comment folded under "Show the whole message", and "Open in Jira" next to "Ask Achaja". The site's address is looked up once by the next check.
 
 ## [0.20.1] - 2026-12-03
@@ -454,7 +456,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.1...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.2...HEAD
+[0.20.2]: https://github.com/Banzamel/achaja-va/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/Banzamel/achaja-va/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/Banzamel/achaja-va/compare/v0.19.7...v0.20.0
 [0.19.7]: https://github.com/Banzamel/achaja-va/compare/v0.19.6...v0.19.7
