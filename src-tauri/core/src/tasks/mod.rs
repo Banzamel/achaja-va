@@ -1,5 +1,5 @@
 //! The user's task board (store.rs) as the voice session's tool `achaja tasks`: list it, add a
-//! task, set how far along one is, move it to a column, remove it. The window's Tasks view edits
+//! task, move it to a column (in progress, done), remove it. The window's Tasks view edits
 //! the same file.
 
 pub mod store;
@@ -20,17 +20,12 @@ pub enum TasksCmd {
         note: String,
         title: Vec<String>,
     },
-    /// Stopien realizacji w procentach: set <numer|czesc tytulu> <0-100>
-    Set {
-        task: String,
-        percent: u8,
-    },
     /// Przenies: move <numer|czesc tytulu> todo|doing|done
     Move {
         task: String,
         column: String,
     },
-    /// Zrobione (100%)
+    /// Zrobione
     Done {
         task: String,
     },
@@ -53,7 +48,7 @@ fn line(task: &Task) -> String {
     } else {
         format!(" | {}", task.note)
     };
-    format!("[{}] {} - {}%{note}", task.id, task.title, task.progress)
+    format!("[{}] {}{note}", task.id, task.title)
 }
 
 fn pick(paths: &Paths, what: &str) -> Result<Task> {
@@ -96,7 +91,6 @@ pub fn cli(paths: &Paths, command: TasksCmd) -> Result<i32> {
             let task = store::add(paths, &title.join(" "), &note)?;
             println!("Dodano: {}", line(&task));
         }
-        TasksCmd::Set { task, percent } => return change(paths, &task, |task| task.progress = percent),
         TasksCmd::Move { task, column } => {
             if !store::COLUMNS.contains(&column.as_str()) {
                 return Err(AppError::msg("Kolumna: todo, doing albo done."));

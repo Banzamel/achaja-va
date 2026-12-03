@@ -1,8 +1,7 @@
-// One task on the board: its title (renamed with a click), a note when it has one, how far along
-// it is (the slider, in steps of 10%), arrows to the column on either side and delete. Cards can
-// also be dragged between the columns.
-import type { CSSProperties } from 'react';
-import { FULL, STEP, moved, neighbour, withProgress, type Task } from '../../../core/tasks/board.ts';
+// One task on the board: its title (renamed with a click), a note when it has one, arrows to the
+// column on either side and delete. Cards can also be dragged between the columns; the column is
+// the task's state.
+import { moved, neighbour, type Task } from '../../../core/tasks/board.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { TaskTitle } from './TaskTitle.tsx';
 
@@ -22,7 +21,10 @@ export function TaskCard({ task, onSave, onRemove }: Props) {
     <li
       className={`task-card ${task.column}`}
       draggable
-      onDragStart={(e) => e.dataTransfer.setData(DRAG_TYPE, String(task.id))}
+      onDragStart={(e) => {
+        e.dataTransfer.setData(DRAG_TYPE, String(task.id));
+        e.dataTransfer.effectAllowed = 'move';
+      }}
     >
       <div className="task-head">
         <TaskTitle title={task.title} onRename={(title) => onSave({ ...task, title })} />
@@ -31,19 +33,6 @@ export function TaskCard({ task, onSave, onRemove }: Props) {
         </button>
       </div>
       {task.note ? <p className="task-note">{task.note}</p> : null}
-      <div className="task-progress">
-        <input
-          type="range"
-          min={0}
-          max={FULL}
-          step={STEP}
-          value={task.progress}
-          aria-label={t('tasks.progress')}
-          style={{ '--fill': `${task.progress}%` } as CSSProperties}
-          onChange={(e) => onSave(withProgress(task, Number(e.target.value)))}
-        />
-        <span className="task-percent">{task.progress}%</span>
-      </div>
       <div className="task-moves">
         {left ? (
           <button

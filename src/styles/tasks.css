@@ -1,5 +1,5 @@
-/* The Tasks section: the board's progress on top, three columns of cards below, each card with a
-   slider for how far along it is (accent colour only, as everywhere) */
+/* The Tasks section: the board's progress on top, three columns of cards below (accent colour
+   only, as everywhere) */
 .tasks-page {
   gap: 12px;
   min-height: 0;
@@ -11,16 +11,36 @@
 }
 .tasks-bar {
   flex: 1;
+  display: flex;
   height: 6px;
   border-radius: 999px;
   background: var(--c-surface2);
   overflow: hidden;
 }
 .tasks-bar > i {
-  display: block;
   height: 100%;
-  background: var(--c-accent);
   transition: width 0.3s;
+}
+.tasks-bar > .done,
+.tasks-legend > .done {
+  background: var(--c-accent);
+}
+.tasks-bar > .doing,
+.tasks-legend > .doing {
+  background: var(--c-accent-soft);
+}
+.tasks-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+.tasks-legend > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
 }
 .tasks-board {
   flex: 1;
@@ -131,34 +151,6 @@
   color: var(--c-muted);
   font-size: 12.5px;
   white-space: pre-wrap;
-}
-.task-progress {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.task-progress input {
-  flex: 1;
-  height: 6px;
-  appearance: none;
-  border-radius: 999px;
-  background: linear-gradient(to right, var(--c-accent) var(--fill), var(--c-surface) var(--fill));
-  cursor: pointer;
-}
-.task-progress input::-webkit-slider-thumb {
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--c-accent-text);
-  border: 2px solid var(--c-surface);
-}
-.task-percent {
-  width: 38px;
-  text-align: right;
-  font-size: 12.5px;
-  color: var(--c-muted);
-  font-variant-numeric: tabular-nums;
 }
 .task-moves {
   display: flex;

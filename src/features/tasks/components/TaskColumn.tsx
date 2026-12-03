@@ -20,9 +20,11 @@ export function TaskColumn({ column, tasks, onDrop, onSave, onRemove, children }
   const accept = (e: DragEvent) => {
     if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
     e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
     setOver(true);
   };
   const drop = (e: DragEvent) => {
+    e.preventDefault();
     setOver(false);
     const id = Number(e.dataTransfer.getData(DRAG_TYPE));
     if (id) onDrop(id, column);

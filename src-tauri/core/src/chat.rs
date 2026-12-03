@@ -1,5 +1,6 @@
 //! The conversation shown in the window (state\chat.jsonl): one JSON line per message, written
-//! by the session hooks and background jobs, read incrementally by the window.
+//! by the session hooks and background jobs, read incrementally by the window. A "clear" line
+//! marks a new conversation (/clear): the window starts empty from there.
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -8,6 +9,7 @@ use crate::json::{append_line, now};
 use crate::paths::Paths;
 
 const FILE: &str = "chat.jsonl";
+pub const CLEAR: &str = "clear";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ChatLine {
@@ -22,6 +24,12 @@ pub fn append(paths: &Paths, role: &str, text: &str) {
         return;
     }
     let line = json!({ "role": role, "text": text, "at": now() }).to_string();
+    let _ = append_line(&paths.state_file(FILE), &line);
+}
+
+/// The start of a new conversation, for the window to empty its chat.
+pub fn mark_clear(paths: &Paths) {
+    let line = json!({ "role": CLEAR, "text": "", "at": now() }).to_string();
     let _ = append_line(&paths.state_file(FILE), &line);
 }
 
@@ -61,11 +69,13 @@ pub fn trim(paths: &Paths, keep: usize) {
     }
 }
 
-/// The last `count` messages (the window's start).
+/// The last `count` messages of the current conversation (after the last /clear): the window's start.
 pub fn last(paths: &Paths, count: usize) -> (Vec<ChatLine>, u64) {
     let (all, offset) = read_since(paths, 0);
-    let skip = all.len().saturating_sub(count);
-    (all.into_iter().skip(skip).collect(), offset)
+    let from = all.iter().rposition(|line| line.role == CLEAR).map_or(0, |at| at + 1);
+    let current = &all[from..];
+    let skip = current.len().saturating_sub(count);
+    (current[skip..].to_vec(), offset)
 }
 
 #[cfg(test)]
@@ -88,5 +98,16 @@ mod tests {
         let (more, next) = read_since(&paths, offset);
         assert!(more.is_empty());
         assert_eq!(next, offset);
+    }
+
+    #[test]
+    fn starts_after_the_last_clear() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::at(dir.path(), dir.path());
+        append(&paths, "user", "old");
+        mark_clear(&paths);
+        append(&paths, "user", "new");
+        let (lines, _) = last(&paths, 10);
+        assert_eq!(lines.iter().map(|line| line.text.as_str()).collect::<Vec<_>>(), ["new"]);
     }
 }

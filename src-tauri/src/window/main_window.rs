@@ -29,6 +29,9 @@ pub fn create(app: &AppHandle, app_state: &AppState, visible: bool) -> tauri::Re
         .shadow(native_frame())
         .visible(false)
         .center()
+        // the page's own drag and drop (cards on the Tasks board): Tauri's file drop handler
+        // would otherwise swallow every drop on Windows; no view takes dropped files
+        .disable_drag_drop_handler()
         .data_directory(app_state.paths.webview());
     // macOS: a frame with the title bar hidden under the page, as full screen (a desktop of its
     // own) needs one; the traffic lights show only outside full screen

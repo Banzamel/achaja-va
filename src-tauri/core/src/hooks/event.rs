@@ -2,7 +2,8 @@
 //! becomes "busy", the gate's approval for this turn is written, and a short "I'm on it" is
 //! spoken (a background task's notification only becomes busy and a note in the chat). A
 //! notification that Claude waits at the computer: it is said aloud and the state becomes
-//! "waiting" (the listener then does not say "still working").
+//! "waiting" (the listener then does not say "still working"). A new conversation (/clear, from
+//! the window, by voice or typed): the chat gets its mark and the listener its confirmation.
 
 use rand::seq::IndexedRandom;
 use serde_json::{json, Value};
@@ -32,6 +33,11 @@ pub fn handle(paths: &Paths, data: &Value) {
     let config = config::load_or_default(paths);
     match data["hook_event_name"].as_str() {
         Some("UserPromptSubmit") => on_prompt(paths, &config, data["prompt"].as_str().unwrap_or("")),
+        Some("SessionStart") if data["source"] == "clear" => {
+            state::stamp(paths, state::CLEARED);
+            state::set_work(paths, "idle", None);
+            chat::mark_clear(paths);
+        }
         Some("Notification") => {
             let kind = data["notification_type"].as_str().unwrap_or("");
             if let Some(text) = notification_text(kind, config.lang2()) {

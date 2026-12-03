@@ -1,5 +1,5 @@
 //! The task board in state\tasks.json: the user's main tasks in three columns (to do, in
-//! progress, done), each with how far along it is. The window and the voice session
+//! progress, done): the column is the task's state. The window and the voice session
 //! (`achaja tasks`) edit the same file, so every change reads it fresh and writes it whole.
 
 use serde::{Deserialize, Serialize};
@@ -14,7 +14,6 @@ pub const DONE: &str = "done";
 pub const COLUMNS: &[&str] = &[TODO, DOING, DONE];
 
 const FILE: &str = "tasks.json";
-const FULL: u8 = 100;
 const TITLE_CHARS: usize = 200;
 const NOTE_CHARS: usize = 2000;
 
@@ -25,9 +24,6 @@ pub struct Task {
     #[serde(default)]
     pub note: String,
     pub column: String,
-    /// How far along, 0-100 percent.
-    #[serde(default)]
-    pub progress: u8,
     #[serde(default)]
     pub created: f64,
     #[serde(default)]
@@ -63,23 +59,10 @@ pub fn save(paths: &Paths, board: &Board) -> Result<()> {
     write_json(&paths.state_file(FILE), board)
 }
 
-/// The column and the progress agree: done is 100%, 100% is done, started work is in progress.
-/// Moving a done task back reopens it below 100%.
-pub fn settle(task: &mut Task, column_changed: bool) {
-    task.progress = task.progress.min(FULL);
+/// An unknown column (a hand-edited file) puts the task back into "to do".
+pub fn settle(task: &mut Task) {
     if !COLUMNS.contains(&task.column.as_str()) {
         task.column = TODO.to_string();
-    }
-    let reopened = column_changed && task.column != DONE && task.progress == FULL;
-    if reopened {
-        task.progress = 0;
-    }
-    if task.column == DONE {
-        task.progress = FULL;
-    } else if task.progress == FULL {
-        task.column = DONE.to_string();
-    } else if task.column == TODO && task.progress > 0 && !column_changed {
-        task.column = DOING.to_string();
     }
 }
 
@@ -99,7 +82,6 @@ pub fn add(paths: &Paths, title: &str, note: &str) -> Result<Task> {
         title,
         note: clip(note, NOTE_CHARS),
         column: TODO.to_string(),
-        progress: 0,
         created: at,
         updated: at,
     };
@@ -109,13 +91,12 @@ pub fn add(paths: &Paths, title: &str, note: &str) -> Result<Task> {
     Ok(task)
 }
 
-/// Writes the window's edit of one task (title, note, column, progress).
+/// Writes the window's edit of one task (title, note, column).
 pub fn update(paths: &Paths, mut changed: Task) -> Result<Task> {
     let mut board = load(paths);
     let Some(task) = board.tasks.iter_mut().find(|task| task.id == changed.id) else {
         return Err(AppError::msg(format!("Nie ma zadania {}.", changed.id)));
     };
-    let column_changed = task.column != changed.column;
     changed.title = clip(&changed.title, TITLE_CHARS);
     if changed.title.is_empty() {
         changed.title = task.title.clone();
@@ -123,7 +104,7 @@ pub fn update(paths: &Paths, mut changed: Task) -> Result<Task> {
     changed.note = clip(&changed.note, NOTE_CHARS);
     changed.created = task.created;
     changed.updated = now();
-    settle(&mut changed, column_changed);
+    settle(&mut changed);
     *task = changed.clone();
     save(paths, &board)?;
     Ok(changed)
@@ -158,52 +139,40 @@ pub fn find(board: &Board, what: &str) -> Option<Task> {
 mod tests {
     use super::*;
 
-    fn task(column: &str, progress: u8) -> Task {
+    fn task(id: u64, title: &str, column: &str) -> Task {
         Task {
-            id: 1,
-            title: "Raport".into(),
+            id,
+            title: title.into(),
             note: String::new(),
             column: column.into(),
-            progress,
             created: 0.0,
             updated: 0.0,
         }
     }
 
     #[test]
-    fn column_and_progress_agree() {
-        let mut started = task(TODO, 30);
-        settle(&mut started, false);
-        assert_eq!(started.column, DOING);
-
-        let mut finished = task(DOING, 100);
-        settle(&mut finished, false);
-        assert_eq!(finished.column, DONE);
-
-        let mut moved_done = task(DONE, 40);
-        settle(&mut moved_done, true);
-        assert_eq!(moved_done.progress, 100);
-
-        let mut reopened = task(DOING, 100);
-        settle(&mut reopened, true);
-        assert_eq!((reopened.column.as_str(), reopened.progress), (DOING, 0));
-
-        let mut back = task(TODO, 50);
-        settle(&mut back, true);
-        assert_eq!(back.column, TODO);
-
-        let mut unknown = task("later", 0);
-        settle(&mut unknown, false);
+    fn unknown_columns_go_back_to_todo() {
+        let mut unknown = task(1, "Raport", "later");
+        settle(&mut unknown);
         assert_eq!(unknown.column, TODO);
+        let mut doing = task(1, "Raport", DOING);
+        settle(&mut doing);
+        assert_eq!(doing.column, DOING);
+    }
+
+    #[test]
+    fn old_files_with_progress_still_load() {
+        let board: Board = serde_json::from_str(
+            r#"{"tasks": [{"id": 1, "title": "Raport", "column": "done", "progress": 100}], "next_id": 2}"#,
+        )
+        .unwrap();
+        assert_eq!(board.tasks[0].column, DONE);
     }
 
     #[test]
     fn finds_by_number_or_unique_words() {
-        let mut second = task(TODO, 0);
-        second.id = 2;
-        second.title = "Raport kwartalny".into();
         let board = Board {
-            tasks: vec![task(TODO, 0), second],
+            tasks: vec![task(1, "Raport", TODO), task(2, "Raport kwartalny", TODO)],
             next_id: 3,
         };
         assert_eq!(find(&board, "2").map(|task| task.id), Some(2));

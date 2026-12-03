@@ -1,7 +1,9 @@
 // Chat lines from state\chat.jsonl turned into what the conversation shows: the user's prompts
 // on the right; Achaja's answers on the left, split into the text and the spoken [GŁOS] part;
-// notes (a background task ended) in between.
+// notes (a background task ended) in between. A "clear" line marks a new conversation (/clear).
 import type { ChatLine, Message } from './types.ts';
+
+export const CLEAR_ROLE = 'clear';
 
 const MARKER = /^\s*\[(?:G[ŁL]OS|VOICE)\]\s*:?\s*/gim;
 

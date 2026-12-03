@@ -15,6 +15,12 @@
         "hooks": [{ "type": "command", "command": "__ACHAJA_EXE__", "args": ["hook", "home-guard"], "timeout": 20 }]
       }
     ],
+    "SessionStart": [
+      {
+        "matcher": "clear",
+        "hooks": [{ "type": "command", "command": "__ACHAJA_EXE__", "args": ["hook", "event"], "timeout": 10 }]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [{ "type": "command", "command": "__ACHAJA_EXE__", "args": ["hook", "event"], "timeout": 10 }]

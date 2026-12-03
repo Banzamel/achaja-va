@@ -6,6 +6,10 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **New conversation empties the chat:** after /clear - from the button, typed as `/clear` in the command bar or the conversation panel, said by voice or typed in Claude's console - Claude confirms it through its SessionStart hook and the window's conversation starts empty (also after a restart of the window). Achaja checks that confirmation and tries once more after Esc; without it the conversation says so and the Log shows what was in Claude's input.
+- **Tasks without percentages:** a task's column is its state; the cards show only the title, the note and the arrows, and `achaja tasks set` is gone. The bar on top shows how many of all tasks are in progress (soft accent) and done (full accent), with both counts.
+- **Tasks: dragging works:** a card dropped on another column stays there (Tauri's own file-drop handler took every drop on Windows).
+
 ## [0.20.0] - 2026-12-03
 
 - **New conversation in sight:** "+ New conversation" next to "Whole conversation" on the main screen and in the conversation panel's head clears Claude's context (/clear), so the next questions cost fewer tokens; a note in the conversation marks where the new one starts. It was only in the ☰ menu before.

@@ -15,6 +15,7 @@ pub const SPEECH_DONE: &str = "speech_done.json";
 pub const TTS_PID: &str = "tts.pid";
 pub const TTS_STOP: &str = "tts_stop.json";
 pub const RECORDING: &str = "recording.json";
+pub const CLEARED: &str = "cleared.json"; // the session's last /clear (SessionStart hook)
 pub const VOICE_OUTPUT: &str = "voice_output.json";
 pub const LAST_VOICE: &str = "last_voice.txt";
 pub const LISTENER: &str = "listener.json";

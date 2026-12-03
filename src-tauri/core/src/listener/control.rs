@@ -8,7 +8,7 @@ use crate::config::Config;
 use crate::console::screen::{markers, parse, Markers, Screen};
 use crate::json::now;
 use crate::paths::Paths;
-use crate::state::{self, RECORDING};
+use crate::state::{self, CLEARED, RECORDING};
 use crate::voice::playback::beep;
 
 #[derive(PartialEq, Clone, Copy)]
@@ -38,6 +38,9 @@ const BEEP_PROBLEM: (u32, u32) = (330, 300);
 const BEEP_SENT: (u32, u32) = (1175, 120);
 const BEEP_CANCELLED: (u32, u32) = (440, 300);
 const BEEP_CLEARED: (u32, u32) = (660, 120);
+/// How long Claude has to confirm /clear through its hook, and how often it is tried.
+const CLEAR_WAIT: Duration = Duration::from_secs(5);
+const CLEAR_ATTEMPTS: u32 = 2;
 /// Claude needs a moment to show REC after Space.
 const REC_WAIT: Duration = Duration::from_millis(2500);
 /// Lines of the screen quoted in the log when recording did not start.
@@ -233,14 +236,39 @@ impl<'a> Ctl<'a> {
         }
     }
 
+    /// /clear in the session, checked: Claude's SessionStart hook (source "clear") stamps
+    /// state\cleared.json and marks the chat; without that stamp it is tried once more after Esc
+    /// (a menu or a half-typed line may have taken the keys).
     pub fn new_conversation(&mut self) {
-        if self.recording_now() != Some(false) {
-            self.press(&["esc"]);
-            sleep(400);
+        let asked = now();
+        for attempt in 1..=CLEAR_ATTEMPTS {
+            if attempt > 1 || self.recording_now() != Some(false) {
+                self.press(&["esc"]);
+                sleep(400);
+            }
+            self.submit("/clear");
+            if self.cleared_since(asked) {
+                self.beep(BEEP_CLEARED);
+                self.beep(BEEP_START);
+                return self.to_idle("Nowa rozmowa (/clear).");
+            }
+            let input = self.screen().map(|screen| screen.input).unwrap_or_default();
+            self.bridge.log(&format!(
+                "/clear bez potwierdzenia (proba {attempt}), pole Claude: \"{input}\""
+            ));
         }
-        self.submit("/clear");
-        self.beep(BEEP_CLEARED);
-        self.beep(BEEP_START);
-        self.to_idle("Nowa rozmowa (/clear).");
+        self.beep(BEEP_PROBLEM);
+        self.to_idle("BLAD: Claude nie wyczyscil rozmowy (/clear).");
+    }
+
+    fn cleared_since(&self, asked: f64) -> bool {
+        let until = Instant::now() + CLEAR_WAIT;
+        while Instant::now() < until {
+            if state::at(self.paths, CLEARED) >= asked {
+                return true;
+            }
+            sleep(250);
+        }
+        false
     }
 }

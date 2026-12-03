@@ -1,8 +1,9 @@
 // The main window's assistant state: polls the native side every 300 ms (the listener, the Claude
 // console, the session's work, new log lines, notes and chat messages), turns it into the shown
 // state, and opens the Terminal tab (with a note and a spoken hint) when Claude waits for a choice.
-// Settings are a view of this window too: the first run and `--settings` start on it.
-import { appendMessages, toMessage } from '../../core/assistant/messages.ts';
+// Settings are a view of this window too: the first run and `--settings` start on it. A new
+// conversation (/clear, however it was asked for) empties the chat once Claude confirms it.
+import { CLEAR_ROLE, appendMessages, toMessage } from '../../core/assistant/messages.ts';
 import { stateKey } from '../../core/assistant/stateKey.ts';
 import type { Message, StateKey, Tick } from '../../core/assistant/types.ts';
 import { commands, onEvent, type AppInfo } from '../../platform/index.ts';
@@ -23,6 +24,9 @@ export interface AssistantState {
 const POLL_MS = 300;
 // The Log tab keeps the newest lines only, so a long session does not grow the window's memory.
 const MAX_LOG_LINES = 3000;
+// The listener tries /clear twice and waits for Claude's confirmation each time.
+const CLEAR_TIMEOUT_MS = 25_000;
+const CLEAR_COMMAND = '/clear';
 
 export class AssistantService {
   readonly store = new Store<AssistantState>({
@@ -37,6 +41,7 @@ export class AssistantService {
   private chatOffset = 0;
   private dialogSeen = false;
   private timer = 0;
+  private clearTimer = 0;
 
   constructor(private readonly i18n: I18nService) {}
 
@@ -82,10 +87,13 @@ export class AssistantService {
       .filter((entry) => entry.kind === 'note')
       .map((entry) => ({ kind: 'note', body: this.noteText(entry.text) }));
     const logs = tick.feed.filter((entry) => entry.kind === 'log').map((entry) => entry.text);
+    const cleared = tick.chat.map((line) => line.role).lastIndexOf(CLEAR_ROLE);
+    const chat = tick.chat.slice(cleared + 1).map(toMessage);
+    if (cleared >= 0) this.confirmCleared();
     this.store.set((state) => ({
       tick,
       key,
-      messages: appendMessages(state.messages, [...tick.chat.map(toMessage), ...notes]),
+      messages: appendMessages(cleared >= 0 ? [this.clearedNote()] : state.messages, [...chat, ...notes]),
       logs: logs.length ? state.logs.concat(logs).slice(-MAX_LOG_LINES) : state.logs,
     }));
     this.watchDialog(key, tick);
@@ -108,14 +116,24 @@ export class AssistantService {
   }
 
   request(action: string) {
+    if (action.trim() === `type:${CLEAR_COMMAND}`) return this.newConversation();
     void commands.request(action);
   }
 
   // /clear in the Claude session: the next question starts without the earlier context, so it
-  // costs fewer tokens. The window keeps the old lines; the note marks where the new talk starts.
+  // costs fewer tokens. The chat empties when Claude confirms (poll); without that, a note says so.
   newConversation() {
-    this.request('clear');
-    this.note(this.i18n.t('note.new_conversation'));
+    void commands.request('clear');
+    window.clearTimeout(this.clearTimer);
+    this.clearTimer = window.setTimeout(() => this.note(this.i18n.t('note.clear_failed')), CLEAR_TIMEOUT_MS);
+  }
+
+  private confirmCleared() {
+    window.clearTimeout(this.clearTimer);
+  }
+
+  private clearedNote(): Message {
+    return { kind: 'note', body: this.i18n.t('note.new_conversation') };
   }
 
   talk() {
