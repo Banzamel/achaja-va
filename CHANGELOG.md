@@ -6,6 +6,9 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Claude tab: limits without the error:** when the server answers "too many requests" (HTTP 429) the last reading stays on screen and nobody (the window, the token guard) asks again for five minutes; the error no longer says "Limits: Limits:". The monthly limit shows the dollars spent of the limit and the date it renews ("resets 1.01") instead of a weekday.
+- **Claude tab: several sessions at once:** every row of the session list has a checkbox; a click ticks it, so several sessions or projects are picked without Ctrl/Cmd, and Delete removes them all. The box in the header unticks everything; Achaja's current session cannot be picked.
+
 ## [0.20.2] - 2026-12-03
 
 - **Jira: mentions and the issue's window:** the Jira card ("Jira · my issues and mentions") lists issues where someone mentioned me (marked @, kept two weeks) before my open issues. A click opens a short window: key and title, status and priority, the due date, who mentioned me with their comment folded under "Show the whole message", and "Open in Jira" next to "Ask Achaja". The site's address is looked up once by the next check.

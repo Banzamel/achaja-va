@@ -1,6 +1,7 @@
 //! The signed-in Claude account and the plan's usage windows (the same reading as /usage in
 //! Claude Code, with Claude Code's own token from ~/.claude/.credentials.json; the token is never
-//! printed or stored). The last answer is kept for a minute.
+//! printed or stored). The last answer is kept for a minute; when the server says "too many
+//! requests" (HTTP 429) nobody asks again for a few minutes and the last reading stands.
 
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -12,6 +13,9 @@ use crate::paths::Paths;
 
 const USAGE_URL: &str = "https://api.anthropic.com/api/oauth/usage";
 const USAGE_TTL: f64 = 60.0;
+/// After HTTP 429: how long every process (the window, the token guard) waits before asking again.
+const USAGE_BACKOFF: f64 = 300.0;
+const TOO_MANY_REQUESTS: u16 = 429;
 const HTTP_TIMEOUT_SECONDS: u64 = 15;
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -125,10 +129,11 @@ pub fn parse_usage(raw: &Value) -> Vec<UsageWindow> {
 pub async fn usage(paths: &Paths, force: bool) -> Result<Vec<UsageWindow>> {
     let cache_file = paths.state_file("claude_usage.json");
     let cache = read_value(&cache_file);
-    if !force && now() - num(&cache, "at") < USAGE_TTL {
-        if let Ok(windows) = serde_json::from_value::<Vec<UsageWindow>>(cache["windows"].clone()) {
-            return Ok(windows);
-        }
+    let cached = serde_json::from_value::<Vec<UsageWindow>>(cache["windows"].clone()).ok();
+    let fresh = now() - num(&cache, "at") < USAGE_TTL;
+    let waiting = now() < num(&cache, "retry_at");
+    if let Some(windows) = cached.clone().filter(|_| waiting || (fresh && !force)) {
+        return Ok(windows);
     }
     let credentials = credentials();
     let token = credentials["accessToken"].as_str().unwrap_or("");
@@ -150,12 +155,18 @@ pub async fn usage(paths: &Paths, force: bool) -> Result<Vec<UsageWindow>> {
         .header("Accept", "application/json")
         .send()
         .await
-        .map_err(|e| AppError::msg(format!("Limity: brak polaczenia ({e}).")))?;
+        .map_err(|e| AppError::msg(format!("brak polaczenia ({e}).")))?;
+    let status = response.status().as_u16();
+    if status == TOO_MANY_REQUESTS {
+        let mut cache = cache;
+        cache["retry_at"] = json!(now() + USAGE_BACKOFF);
+        let _ = write_json(&cache_file, &cache);
+        return cached
+            .filter(|windows| !windows.is_empty())
+            .ok_or_else(|| AppError::msg("serwer chwilowo nie odpowiada (za duzo zapytan), sprobuje za kilka minut."));
+    }
     if !response.status().is_success() {
-        return Err(AppError::msg(format!(
-            "Limity: HTTP {} z api.anthropic.com.",
-            response.status().as_u16()
-        )));
+        return Err(AppError::msg(format!("HTTP {status} z api.anthropic.com.")));
     }
     let raw = response.json::<Value>().await?;
     let windows = parse_usage(&raw);

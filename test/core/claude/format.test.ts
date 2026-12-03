@@ -27,6 +27,7 @@ describe('claude format', () => {
     expect(resetText(new Date('2026-11-06T12:15:00').toISOString(), 'pl', now)).toBe('odnowi się za 2 h 15 min');
     expect(resetText(new Date('2026-11-06T10:40:00').toISOString(), 'en', now)).toBe('resets in 40 min');
     expect(resetText(new Date('2026-11-09T14:00:00').toISOString(), 'pl', now)).toBe('odnowi się w pon 14:00');
+    expect(resetText(new Date('2027-01-01T00:00:00').toISOString(), 'pl', now)).toBe('odnowi się 1.01');
     expect(resetText(null, 'pl', now)).toBe('');
   });
 

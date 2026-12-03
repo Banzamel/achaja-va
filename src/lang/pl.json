@@ -154,6 +154,7 @@
 
   "claude.acct_none": "Nie widzę zalogowanego konta claude.ai",
   "claude.usage_err": "Limity: {error}",
+  "claude.unselect": "Odznacz wszystkie",
   "claude.sessions": "Sesje Claude na tym komputerze",
   "claude.col_name": "Projekt / sesja",
   "claude.col_size": "Rozmiar",

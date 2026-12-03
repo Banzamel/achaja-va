@@ -131,6 +131,18 @@
   font-size: 12px;
   border-bottom: 1px solid var(--c-border);
 }
+.tree-check {
+  flex: none;
+  margin: 0;
+  accent-color: var(--c-accent);
+  pointer-events: none;
+}
+.tree-row.head .tree-check {
+  pointer-events: auto;
+}
+.tree-row:not(.head) {
+  cursor: pointer;
+}
 .tree-toggle {
   border: 0;
   background: transparent;

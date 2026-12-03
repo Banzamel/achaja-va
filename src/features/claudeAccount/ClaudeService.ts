@@ -70,14 +70,15 @@ export class ClaudeService {
     this.store.set((state) => ({ sessions: { ...state.sessions, [id]: list } }));
   }
 
-  select(key: string, add: boolean) {
+  // ticks a row's checkbox or unticks it
+  select(key: string) {
     const selected = this.store.get().selected;
-    if (!add) {
-      this.store.set({ selected: [key] });
-      return;
-    }
     const toggled = selected.includes(key) ? selected.filter((x) => x !== key) : [...selected, key];
     this.store.set({ selected: toggled });
+  }
+
+  clearSelection() {
+    this.store.set({ selected: [] });
   }
 
   // Selected projects, and sessions not inside a selected project.

@@ -51,8 +51,10 @@ const DAYS = {
 };
 
 const DAY_SECONDS = 24 * 3600;
+const WEEK_SECONDS = 7 * DAY_SECONDS;
 
-// Within a day: how long until the reset; later: the weekday and the hour.
+// Within a day: how long until the reset; within a week: the weekday and the hour; later (a
+// monthly limit): the date, as a weekday alone would read as this week.
 export function resetText(iso: string | null | undefined, lang: string, now: Date): string {
   if (!iso) return '';
   const when = new Date(iso);
@@ -65,6 +67,7 @@ export function resetText(iso: string | null | undefined, lang: string, now: Dat
     const span = hours ? `${hours} h ${minutes} min` : `${minutes} min`;
     return pl ? `odnowi się za ${span}` : `resets in ${span}`;
   }
+  if (secondsLeft >= WEEK_SECONDS) return pl ? `odnowi się ${renewDay(iso)}` : `resets ${renewDay(iso)}`;
   const day = (pl ? DAYS.pl : DAYS.en)[when.getDay()];
   const clock = `${pad2(when.getHours())}:${pad2(when.getMinutes())}`;
   return pl ? `odnowi się w ${day} ${clock}` : `resets ${day} ${clock}`;

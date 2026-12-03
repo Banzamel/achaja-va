@@ -1,5 +1,6 @@
 // Projects with Claude sessions (size, last work); opening one lists its sessions with their
-// title and flags (active, Achaja's current, an agent's). Ctrl+click selects several.
+// title and flags (active, Achaja's current, an agent's). Each row has a checkbox: a click ticks or
+// unticks it, so several are picked without a modifier key; Achaja's current session cannot be picked.
 import type { ReactNode } from 'react';
 import { baseName, human, shortDate } from '../../../core/claude/format.ts';
 import type { Session } from '../../../platform/index.ts';
@@ -16,14 +17,30 @@ export function SessionTree() {
   const service = useService(ClaudeService);
   const claude = useStore(service.store);
 
-  const row = (key: string, label: string, size: number, when: number, depth: number, project?: string): ReactNode => (
+  const row = (
+    key: string,
+    label: string,
+    size: number,
+    when: number,
+    depth: number,
+    project?: string,
+    locked = false,
+  ): ReactNode => (
     <div
       key={key}
       className={`tree-row ${claude.selected.includes(key) ? 'selected' : ''}`}
       style={{ paddingLeft: ROW_PADDING_PX + depth * INDENT_PX }}
-      onClick={(e) => service.select(key, e.ctrlKey || e.metaKey)}
+      onClick={locked ? undefined : () => service.select(key)}
       onDoubleClick={project ? () => void service.toggle(project) : undefined}
     >
+      <input
+        type="checkbox"
+        className="tree-check"
+        checked={claude.selected.includes(key)}
+        disabled={locked}
+        readOnly
+        tabIndex={-1}
+      />
       {project ? (
         <button
           type="button"
@@ -67,13 +84,22 @@ export function SessionTree() {
         </div>,
       );
     for (const session of list ?? []) {
-      rows.push(row(`s:${project.id}:${session.id}`, sessionLabel(session), session.size, session.mtime, 1));
+      const key = `s:${project.id}:${session.id}`;
+      rows.push(row(key, sessionLabel(session), session.size, session.mtime, 1, undefined, session.current));
     }
   }
 
   return (
     <div className="tree">
       <div className="tree-row head">
+        <input
+          type="checkbox"
+          className="tree-check"
+          checked={claude.selected.length > 0}
+          disabled={!claude.selected.length}
+          title={t('claude.unselect')}
+          onChange={() => service.clearSelection()}
+        />
         <span className="grow">{t('claude.col_name')}</span>
         <span className="tree-size">{t('claude.col_size')}</span>
         <span className="tree-date">{t('claude.col_date')}</span>
