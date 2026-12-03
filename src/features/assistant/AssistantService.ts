@@ -9,7 +9,7 @@ import { commands, onEvent, type AppInfo } from '../../platform/index.ts';
 import type { I18nService } from '../../shared/i18n/I18nService.ts';
 import { Store } from '../../shared/lib/Store.ts';
 
-export type TabKey = 'chat' | 'term' | 'agents' | 'plan' | 'claude' | 'log' | 'settings';
+export type TabKey = 'chat' | 'tasks' | 'term' | 'agents' | 'plan' | 'claude' | 'log' | 'settings';
 
 export interface AssistantState {
   info: AppInfo | null;
@@ -109,6 +109,13 @@ export class AssistantService {
 
   request(action: string) {
     void commands.request(action);
+  }
+
+  // /clear in the Claude session: the next question starts without the earlier context, so it
+  // costs fewer tokens. The window keeps the old lines; the note marks where the new talk starts.
+  newConversation() {
+    this.request('clear');
+    this.note(this.i18n.t('note.new_conversation'));
   }
 
   talk() {

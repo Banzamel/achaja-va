@@ -78,6 +78,11 @@
   padding: 3px 12px;
   border-radius: 12px;
 }
+.recent-links {
+  align-self: center;
+  display: flex;
+  gap: 6px;
+}
 .recent-more {
   align-self: center;
   border: 0;
@@ -183,6 +188,21 @@
   flex: 1;
   font-weight: 700;
   font-size: 18px;
+}
+.drawer-new {
+  border: 0;
+  background: none;
+  color: var(--c-muted);
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+.drawer-new:hover {
+  background: var(--c-hover);
+  color: var(--c-accent-text);
 }
 .drawer-close {
   border: 0;

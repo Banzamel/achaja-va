@@ -24,13 +24,14 @@ export function StageView() {
         <Hero />
         <StatusTiles side="right" />
       </div>
-      <RecentBubbles messages={messages} onOpen={() => setOpen(true)} />
+      <RecentBubbles messages={messages} onOpen={() => setOpen(true)} onNew={() => service.newConversation()} />
       <StageInput />
       <QuickTiles />
       <ConversationDrawer
         open={open}
         messages={messages}
         onSend={(text) => service.request(`type:${text}`)}
+        onNew={() => service.newConversation()}
         onClose={close}
       />
     </div>

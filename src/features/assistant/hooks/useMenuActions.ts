@@ -26,7 +26,7 @@ export function useMenuActions(service: AssistantService): (MenuItem | null)[] {
     }
   };
   return [
-    { icon: '＋', label: t('menu.new'), run: () => service.request('clear') },
+    { icon: '＋', label: t('menu.new'), run: () => service.newConversation() },
     { icon: '↻', label: t('menu.repeat'), run: () => void commands.repeatLast() },
     null,
     { icon: '⚙', label: t('menu.settings'), run: () => service.setTab('settings') },
