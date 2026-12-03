@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.20.3] - 2026-12-03
+
 - **Claude tab: limits without the error:** when the server answers "too many requests" (HTTP 429) the last reading stays on screen and nobody (the window, the token guard) asks again for five minutes; the error no longer says "Limits: Limits:". The monthly limit shows the dollars spent of the limit and the date it renews ("resets 1.01") instead of a weekday.
 - **Claude tab: several sessions at once:** every row of the session list has a checkbox; a click ticks it, so several sessions or projects are picked without Ctrl/Cmd, and Delete removes them all. The box in the header unticks everything; Achaja's current session cannot be picked.
 
@@ -459,7 +461,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.2...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.3...HEAD
+[0.20.3]: https://github.com/Banzamel/achaja-va/compare/v0.20.2...v0.20.3
 [0.20.2]: https://github.com/Banzamel/achaja-va/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/Banzamel/achaja-va/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/Banzamel/achaja-va/compare/v0.19.7...v0.20.0
