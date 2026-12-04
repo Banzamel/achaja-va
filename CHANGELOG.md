@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.20.4] - 2026-12-04
+
 - **Readable over any wallpaper:** with a picture behind the window the cards and bubbles sit on denser glass (72% instead of 42-50%), notes (calendar, Slack, Jira) get a ground of their own, the oldest bubbles fade only partly, and loose text (the status under the orb, hints, "New conversation" / "Whole conversation") gets a halo in the surface colour.
 
 ## [0.20.3] - 2026-12-03
@@ -463,7 +465,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.3...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.4...HEAD
+[0.20.4]: https://github.com/Banzamel/achaja-va/compare/v0.20.3...v0.20.4
 [0.20.3]: https://github.com/Banzamel/achaja-va/compare/v0.20.2...v0.20.3
 [0.20.2]: https://github.com/Banzamel/achaja-va/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/Banzamel/achaja-va/compare/v0.20.0...v0.20.1
