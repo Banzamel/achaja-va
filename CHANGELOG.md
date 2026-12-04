@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Readable over any wallpaper:** with a picture behind the window the cards and bubbles sit on denser glass (72% instead of 42-50%), notes (calendar, Slack, Jira) get a ground of their own, the oldest bubbles fade only partly, and loose text (the status under the orb, hints, "New conversation" / "Whole conversation") gets a halo in the surface colour.
+
 ## [0.20.3] - 2026-12-03
 
 - **Claude tab: limits without the error:** when the server answers "too many requests" (HTTP 429) the last reading stays on screen and nobody (the window, the token guard) asks again for five minutes; the error no longer says "Limits: Limits:". The monthly limit shows the dollars spent of the limit and the date it renews ("resets 1.01") instead of a weekday.

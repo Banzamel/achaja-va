@@ -1,0 +1,37 @@
+/* Readable over any wallpaper: with a picture behind the window, text sits on glass dense enough to
+   carry it (a bright sky or a dark sea alike), loose text gets a halo in the surface colour, and
+   the oldest bubbles fade only partly. Imported last, so it settles the lighter glass of the
+   layouts before it. */
+:root[data-glass='on'] .glass {
+  background: color-mix(in srgb, var(--c-surface) 72%, transparent);
+  border-color: color-mix(in srgb, var(--c-border) 80%, transparent);
+  backdrop-filter: blur(18px) saturate(1.1);
+}
+
+/* notes (calendar, Slack, Jira) had no ground of their own */
+:root[data-glass='on'] .recent-msg.note {
+  background: color-mix(in srgb, var(--c-surface) 66%, transparent) !important;
+  backdrop-filter: blur(18px);
+}
+
+/* the bubbles on top fade, but stay legible */
+:root[data-glass='on'] .recent {
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 55%), #000 30%);
+}
+
+/* text straight on the picture: the status under the orb, hints, the links under the bubbles */
+:root[data-glass='on'] :is(.hero-status, .hero .hint, .hint, .recent-more, .status-text span) {
+  text-shadow:
+    0 0 2px var(--c-surface),
+    0 0 8px var(--c-surface),
+    0 0 16px color-mix(in srgb, var(--c-surface) 70%, transparent);
+}
+:root[data-glass='on'] .recent-links {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-surface) 60%, transparent);
+  backdrop-filter: blur(14px);
+}
+:root[data-glass='on'] .recent-more {
+  color: var(--c-text);
+}
