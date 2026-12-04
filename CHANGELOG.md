@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.20.5] - 2026-12-04
+
 - **Calendar of the week:** the calendar and the day's timeline are one card: the days from Monday to Sunday in a strip (one dot per event, today marked), under it the chosen day - today as the timeline with "now", another day as its events (start-end, place) and the Jira issues due then. Events with a call link have a "Meet" / "Teams" / "Zoom" button; an event's window offers "Open in Calendar" and "Join". The calendar is read for the whole week (local times, as the connector wants them).
 - **Slack instead of "Work · news":** the card lists the newest Slack messages, newest on top; a click unfolds the message as written under the short summary, with its links as buttons, "Open in Slack" (the message's permalink) and "Ask Achaja". The last 30 messages are kept on disk, so the card never asks the model again for them.
 - **Check now:** a button on the Slack card reads the calendar, Slack and Jira at the next minute instead of waiting for their interval - on request, so no tokens are spent on reading more often.
@@ -469,7 +471,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.4...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.5...HEAD
+[0.20.5]: https://github.com/Banzamel/achaja-va/compare/v0.20.4...v0.20.5
 [0.20.4]: https://github.com/Banzamel/achaja-va/compare/v0.20.3...v0.20.4
 [0.20.3]: https://github.com/Banzamel/achaja-va/compare/v0.20.2...v0.20.3
 [0.20.2]: https://github.com/Banzamel/achaja-va/compare/v0.20.1...v0.20.2
