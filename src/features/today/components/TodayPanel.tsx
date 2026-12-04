@@ -1,6 +1,6 @@
 // The Today column: Slack (the newest messages, unfolding to the message as written) and the
 // week's calendar (Monday to Sunday; today as the day's timeline) always; on wide screens also my
-// Jira issues, the Claude limit, important mail and the agents at work (two columns).
+// Jira issues, the Claude limit, today's important mail and the agents at work (two columns).
 import { MONTHLY_SPEND } from '../../../core/claude/format.ts';
 import { timeline } from '../../../core/today/timeline.ts';
 import { todayPlan } from '../../../core/today/today.ts';
@@ -13,6 +13,7 @@ import { TodayService, type TodayState } from '../TodayService.ts';
 import { CheckNow } from './CheckNow.tsx';
 import { JiraCard } from './JiraCard.tsx';
 import { LimitsCard } from './LimitsCard.tsx';
+import { MailCard } from './MailCard.tsx';
 import { SlackCard } from './SlackCard.tsx';
 import { TodayCard } from './TodayCard.tsx';
 import { WeekCard } from './WeekCard.tsx';
@@ -70,7 +71,6 @@ export function TodayPanel() {
   const week = today.usage.find((usage) => usage.key === 'seven_day');
   const spend = today.usage.find((usage) => usage.key === MONTHLY_SPEND);
   const working = today.agents.filter((agent) => agent.working);
-  const important = today.phone?.mail_important ?? 0;
   const agentsText = working.length
     ? working.map((agent) => `${agent.name} · ${agent.minutes} min`).join(', ')
     : t('today.agents_none');
@@ -91,9 +91,7 @@ export function TodayPanel() {
       />
       <JiraCard news={today.news} onOpen={details.showIssue} />
       <LimitsCard five={five} week={week} spend={spend} failed={today.usageFailed} read={today.usageRead} />
-      <TodayCard title={t('today.mail')} pill={important ? t('today.important', { count: important }) : undefined} wide>
-        <span className="today-sub">{important ? t('today.mail_some') : t('today.mail_none')}</span>
-      </TodayCard>
+      <MailCard phone={today.phone} />
       <TodayCard title={t('today.agents')} pill={working.length ? String(working.length) : undefined} wide>
         <span className="today-sub ellipsis">{agentsText}</span>
       </TodayCard>

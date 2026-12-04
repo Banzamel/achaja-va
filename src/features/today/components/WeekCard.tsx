@@ -1,9 +1,9 @@
-// The calendar of the Today column: this week from Monday to Sunday as a strip of days, and under
-// it the chosen day - today as the day's timeline with "now", another day as its events and Jira
+// The calendar of the Today column: yesterday, today and five days ahead as a strip of days, and
+// under it the chosen day - today as the day's timeline with "now", another day as its events and Jira
 // deadlines. Events with a call link have a join button; "in N min" when the next one is soon.
 import { useState } from 'react';
 import type { TimelineItem } from '../../../core/today/timeline.ts';
-import { minutesToNext, titled, weekDays } from '../../../core/today/week.ts';
+import { calendarDays, minutesToNext, titled } from '../../../core/today/week.ts';
 import type { CalendarEvent, JiraIssue } from '../../../platform/index.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { DayAgenda } from './DayAgenda.tsx';
@@ -34,14 +34,14 @@ export function WeekCard(props: Props) {
   const locale = lang === 'en' ? 'en-GB' : 'pl-PL';
   const [picked, setPicked] = useState('');
   const events = props.week.filter(titled);
-  const days = weekDays(props.now, events, props.issues);
+  const days = calendarDays(props.now, events, props.issues);
   const today = days.find((day) => day.today);
-  // a day picked in an earlier week falls back to today
+  // a day that has left the strip (picked yesterday) falls back to today
   const chosen = days.find((day) => day.iso === picked) ?? today ?? days[0];
   const soon = minutesToNext(events, props.now, SOON_MINUTES);
   const pill = soon === null ? undefined : t('today.in_min', { min: soon });
   const short = (date: Date) => date.toLocaleDateString(locale, { day: 'numeric', month: 'numeric' });
-  const title = `${t('today.calendar')} · ${short(days[0].date)}–${short(days[6].date)}`;
+  const title = `${t('today.calendar')} · ${short(days[0].date)}–${short(days[days.length - 1].date)}`;
   const offline = props.status !== '' && props.status !== 'connected';
 
   return (

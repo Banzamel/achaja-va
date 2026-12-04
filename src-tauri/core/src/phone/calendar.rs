@@ -1,10 +1,10 @@
 //! Google Calendar events for the Today card and reminders before them, only through the claude.ai
-//! Google Calendar connector (without it the option is greyed out in the settings). The events of
-//! this week (Monday to Sunday, and at least the next three days) are read every half hour (one small model call with reading tools only); the loop then
-//! reminds of each event phone_alerts.calendar_minutes before it starts, once per event and time
-//! (a moved event is reminded again).
+//! Google Calendar connector (without it the option is greyed out in the settings). The events from
+//! yesterday to five days ahead are read every half hour (one small model call with reading tools
+//! only); the loop then reminds of each event phone_alerts.calendar_minutes before it starts, once
+//! per event and time (a moved event is reminded again).
 
-use chrono::{DateTime, Datelike, Local, TimeZone};
+use chrono::{DateTime, Local, TimeZone};
 use serde_json::{json, Value};
 
 use super::{clean, Settings};
@@ -13,11 +13,11 @@ use crate::paths::Paths;
 use crate::tokens::ledger::{self, Entry};
 
 pub const FETCH_EVERY: f64 = 1800.0;
-/// Past Sunday the card still shows the next days (the week ahead starts on Monday).
-const AHEAD_DAYS: i64 = 3;
-const WEEK_DAYS: i64 = 7;
+/// The calendar card: yesterday, today and the five days after it (seven days, still readable).
+const DAYS_BEFORE: i64 = 1;
+const DAYS_AFTER: i64 = 5;
 /// What is read (which calendar, how far): a change is read again at once after an update.
-pub const RANGE: &str = "primary, week, details, url";
+pub const RANGE: &str = "primary, -1..+5 days, details, url";
 /// A reminder may come this much before its exact minute (the loop ticks every minute).
 const EARLY_SECS: f64 = 30.0;
 const TITLE_CHARS: usize = 100;
@@ -29,18 +29,19 @@ fn schema() -> Value {
     json!({"type": "object", "properties": {"items": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "title": {"type": "string"}, "start": {"type": "string"}, "end": {"type": "string"}, "location": {"type": "string"}, "about": {"type": "string"}, "people": {"type": "string"}, "link": {"type": "string"}, "url": {"type": "string"}}, "required": ["id", "title", "start", "end", "location", "about", "people", "link", "url"]}}}, "required": ["items"]})
 }
 
-/// From this Monday's midnight to the end of Sunday, or further when fewer than AHEAD_DAYS are left.
-pub fn range(now: DateTime<Local>) -> (DateTime<Local>, DateTime<Local>) {
-    let monday = now.date_naive() - chrono::Duration::days(i64::from(now.weekday().num_days_from_monday()));
-    let midnight = monday
+fn midnight(now: DateTime<Local>, days: i64) -> DateTime<Local> {
+    (now.date_naive() + chrono::Duration::days(days))
         .and_hms_opt(0, 0, 0)
         .and_then(|at| Local.from_local_datetime(&at).earliest())
-        .unwrap_or(now);
-    let week_end = midnight + chrono::Duration::days(WEEK_DAYS);
-    (midnight, week_end.max(now + chrono::Duration::days(AHEAD_DAYS)))
+        .unwrap_or(now)
 }
 
-/// (connector statuses, events of this week and the next days); None when it could not read them.
+/// From yesterday's midnight to the end of the fifth day after today.
+pub fn range(now: DateTime<Local>) -> (DateTime<Local>, DateTime<Local>) {
+    (midnight(now, -DAYS_BEFORE), midnight(now, DAYS_AFTER + 1))
+}
+
+/// (connector statuses, events from yesterday to five days ahead); None when it could not read them.
 pub fn fetch(paths: &Paths, settings: &Settings, now: DateTime<Local>) -> (Statuses, Option<Vec<Value>>) {
     let (from, to) = range(now);
     // the connector takes local times without an offset (it knows the user's time zone)
@@ -124,19 +125,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_the_whole_week() {
-        let wednesday = Local
-            .with_ymd_and_hms(2026, 12, 2, 15, 0, 0)
+    fn reads_yesterday_to_five_days_ahead() {
+        let friday = Local
+            .with_ymd_and_hms(2026, 12, 4, 15, 0, 0)
             .single()
             .expect("valid date");
-        let (from, to) = range(wednesday);
-        assert_eq!(from.format("%a %d %H:%M").to_string(), "Mon 30 00:00");
-        assert_eq!(to.format("%a %d %H:%M").to_string(), "Mon 07 00:00");
-        let saturday = Local
-            .with_ymd_and_hms(2026, 12, 5, 10, 0, 0)
-            .single()
-            .expect("valid date");
-        assert_eq!(range(saturday).1, saturday + chrono::Duration::days(AHEAD_DAYS));
+        let (from, to) = range(friday);
+        assert_eq!(from.format("%a %d %H:%M").to_string(), "Thu 03 00:00");
+        assert_eq!(to.format("%a %d %H:%M").to_string(), "Thu 10 00:00");
     }
 
     #[test]

@@ -128,9 +128,11 @@ export interface PhoneOverview {
   next_event: CalendarEvent | null;
   upcoming: CalendarEvent[];
   events_today: CalendarEvent[];
-  // this week (Monday to Sunday) and the next days, past events too, in order
+  // yesterday to five days ahead, past events too, in order
   week: CalendarEvent[];
   mail_important: number;
+  // today's important mail, newest first: who (title) and about what (text)
+  mail_today: { title: string; text: string; at: number }[];
 }
 export interface NewsRecent {
   source: string;

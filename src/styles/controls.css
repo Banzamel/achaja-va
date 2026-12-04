@@ -166,6 +166,7 @@
 }
 .modal-buttons {
   display: flex;
+  flex-wrap: wrap; /* long labels (three buttons) go to a second line instead of out of the window */
   justify-content: flex-end;
   gap: 8px;
   align-items: center;

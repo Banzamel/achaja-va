@@ -27,6 +27,11 @@ const MAX_LOG_LINES = 3000;
 // The listener tries /clear twice and waits for Claude's confirmation each time.
 const CLEAR_TIMEOUT_MS = 25_000;
 const CLEAR_COMMAND = '/clear';
+// What the window says when the listener reports a problem (the Terminal tab comes up with it).
+const PROBLEM_NOTES: Record<string, string> = {
+  rec_failed: 'note.rec_failed',
+  send_failed: 'note.send_failed',
+};
 
 export class AssistantService {
   readonly store = new Store<AssistantState>({
@@ -110,7 +115,7 @@ export class AssistantService {
     if (this.dialogSeen) return;
     this.dialogSeen = true;
     this.setTab('term');
-    this.note(this.i18n.t(problem === 'rec_failed' ? 'note.rec_failed' : 'note.dialog'));
+    this.note(this.i18n.t((problem && PROBLEM_NOTES[problem]) || 'note.dialog'));
     const waiting = tick.work === 'waiting' && tick.work_kind === 'permission_prompt';
     if (key === 'dialog' && !waiting) void commands.request(`say:${this.i18n.t('note.dialog_say')}`);
   }

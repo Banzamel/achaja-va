@@ -1,4 +1,4 @@
-/* The Today column's week calendar (a strip of seven days, the chosen day's agenda) and the Slack
+/* The Today column's calendar (a strip of seven days: yesterday to five days ahead, the chosen day's agenda) and the Slack
    card (messages unfolding to the text as written, links as buttons); the join and "check now"
    buttons both use. */
 @media (min-width: 1900px) {
@@ -231,6 +231,15 @@ ul.week-agenda li {
 .slack-msg.open .slack-summary {
   -webkit-line-clamp: unset;
   color: var(--c-text);
+}
+.mail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 6px;
+}
+.mail-row .today-time {
+  padding-top: 2px;
 }
 .slack-chevron {
   color: var(--c-muted);

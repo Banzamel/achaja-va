@@ -27,6 +27,8 @@ const LOOP_PAUSE: std::time::Duration = std::time::Duration::from_secs(60);
 const LOGGED_ERROR_CHARS: usize = 200;
 /// Times of important Gmail mail kept for the Today card's count.
 const MAX_IMPORTANT: usize = 200;
+/// Important mail kept for the Today column's Mail card (who and about what, never the content).
+const MAIL_KEPT: usize = 30;
 
 fn dir(paths: &Paths) -> std::path::PathBuf {
     paths.state().join("phone")
@@ -155,6 +157,16 @@ fn push_pending(paths: &Paths, state: &mut Value, alerts: Vec<Value>, source: &s
         } else {
             crate::notice::note(paths, alert);
         }
+    }
+    if source == "mail" {
+        let mut kept: Vec<Value> = state["mail_recent"].as_array().cloned().unwrap_or_default();
+        let at = now();
+        let fresh = alerts
+            .iter()
+            .map(|alert| json!({"title": alert["title"], "text": alert["text"], "at": at}));
+        kept.splice(0..0, fresh);
+        kept.truncate(MAIL_KEPT);
+        state["mail_recent"] = json!(kept);
     }
     let mut pending: Vec<Value> = state["pending"].as_array().cloned().unwrap_or_default();
     pending.extend(alerts);

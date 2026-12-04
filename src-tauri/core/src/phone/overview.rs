@@ -26,11 +26,19 @@ pub struct Overview {
     pub upcoming: Vec<Event>,
     /// Today's events the reminders know of (the next hours), soonest first - the day's timeline.
     pub events_today: Vec<Event>,
-    /// The events of this week (Monday to Sunday) and the next days, past ones too, in order - the
-    /// week calendar.
+    /// The events from yesterday to five days ahead, past ones too, in order - the calendar card.
     pub week: Vec<Event>,
     /// Important mail today: sorted by the watcher plus Gmail's (the Today panel's mail card).
     pub mail_important: usize,
+    /// Today's important mail, newest first: who and about what (the Mail card's list).
+    pub mail_today: Vec<Mail>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Mail {
+    pub title: String,
+    pub text: String,
+    pub at: f64,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -86,7 +94,7 @@ fn events_today(state: &Value) -> Vec<Event> {
     list.into_iter().map(|(_, event)| event).collect()
 }
 
-/// Every remembered event, in order (the fetch reads this week and the next days).
+/// Every remembered event, in order (the fetch reads yesterday to five days ahead).
 fn week(state: &Value) -> Vec<Event> {
     let mut list = starts(state);
     list.sort_by_key(|(start, _)| *start);
@@ -121,6 +129,7 @@ pub fn from(config: &Config, state: &Value) -> Overview {
         events_today: events_today(state),
         week: week(state),
         mail_important: 0,
+        mail_today: Vec::new(),
     }
 }
 
@@ -135,6 +144,18 @@ pub fn overview(paths: &Paths) -> Overview {
     let gmail = state["important_at"].as_array().map_or(0, |times| {
         times.iter().filter(|at| at.as_f64().unwrap_or(0.0) >= midnight).count()
     });
+    overview.mail_today = state["mail_recent"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .iter()
+        .filter(|mail| mail["at"].as_f64().unwrap_or(0.0) >= midnight)
+        .map(|mail| Mail {
+            title: text(&mail["title"]),
+            text: text(&mail["text"]),
+            at: mail["at"].as_f64().unwrap_or(0.0),
+        })
+        .collect();
     overview.mail_important = gmail
         + crate::mail::log::load(paths)
             .iter()

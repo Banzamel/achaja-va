@@ -34,8 +34,8 @@ pub struct Ctl<'a> {
 
 // Beeps as (pitch Hz, length ms): a high one starts recording, a low long one is a problem.
 const BEEP_START: (u32, u32) = (880, 120);
-const BEEP_PROBLEM: (u32, u32) = (330, 300);
-const BEEP_SENT: (u32, u32) = (1175, 120);
+pub(super) const BEEP_PROBLEM: (u32, u32) = (330, 300);
+pub(super) const BEEP_SENT: (u32, u32) = (1175, 120);
 const BEEP_CANCELLED: (u32, u32) = (440, 300);
 const BEEP_CLEARED: (u32, u32) = (660, 120);
 /// How long Claude has to confirm /clear through its hook, and how often it is tried.
@@ -164,21 +164,23 @@ impl<'a> Ctl<'a> {
     fn recording_failed(&mut self, reason: &str) {
         self.beep(BEEP_PROBLEM);
         self.bridge.set_problem("rec_failed");
-        let lines: Vec<String> = self
-            .screen()
-            .map(|screen| {
-                screen
-                    .lines
-                    .into_iter()
-                    .filter(|line| !line.trim().is_empty())
-                    .collect()
-            })
-            .unwrap_or_default();
+        let tail = self.screen_tail();
+        self.bridge
+            .log(&format!("{reason} Claude nie wlaczyl nagrywania. Na ekranie: {tail}"));
+    }
+
+    /// The last lines of Claude's screen for the log ("ekran nieczytelny" when it cannot be read).
+    pub(super) fn screen_tail(&self) -> String {
+        let Some(screen) = self.screen() else {
+            return "ekran nieczytelny".into();
+        };
+        let lines: Vec<String> = screen
+            .lines
+            .into_iter()
+            .filter(|line| !line.trim().is_empty())
+            .collect();
         let tail = lines[lines.len().saturating_sub(TAIL_LINES)..].join(" | ");
-        self.bridge.log(&format!(
-            "{reason} Claude nie wlaczyl nagrywania. Na ekranie: {}",
-            crate::text::truncate_chars(&tail, TAIL_CHARS)
-        ));
+        crate::text::truncate_chars(&tail, TAIL_CHARS)
     }
 
     pub fn to_idle(&mut self, reason: &str) {
@@ -189,17 +191,6 @@ impl<'a> Ctl<'a> {
     }
 
     /// Recording: Space sends; Claude already stopped: the text waits in the box, Enter sends it.
-    pub fn send(&mut self) {
-        let key = if self.recording_now() == Some(false) {
-            "enter"
-        } else {
-            "space"
-        };
-        self.press(&[key]);
-        self.beep(BEEP_SENT);
-        self.to_idle("Wyslano prompt.");
-    }
-
     pub fn cancel(&mut self) {
         if self.recording_now() != Some(false) {
             self.press(&["esc"]); // Esc outside recording would interrupt Achaja's work

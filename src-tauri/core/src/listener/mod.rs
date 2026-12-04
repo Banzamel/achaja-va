@@ -8,6 +8,7 @@ mod dictation;
 pub mod recovery;
 mod replies;
 mod run;
+mod send;
 mod session;
 mod ticks;
 pub mod wake;
@@ -42,7 +43,7 @@ pub struct Bridge {
     pub state: Mutex<String>,
     /// What Vosk hears while recording (shown live until Claude's box has the text).
     pub heard: Mutex<String>,
-    /// "dialog" / "rec_failed": the window then shows the Terminal tab.
+    /// "dialog" / "rec_failed" / "send_failed": the window then shows the Terminal tab.
     pub problem: Mutex<Option<String>>,
     /// How carefully the session is started after it kept ending (recovery.rs).
     pub level: AtomicU8,

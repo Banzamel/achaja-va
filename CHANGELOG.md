@@ -6,6 +6,11 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Calendar: yesterday to five days ahead:** the card's strip shows yesterday, today and the next five days (seven days, big enough to read), and the calendar is read for that range.
+- **Mail card lists the mail:** today's important mail (from Gmail and the mail watcher) is listed with its time, sender and what it is about; with none, the card says when the mail was last checked, or that mail checks are off.
+- **Window buttons fit:** in an event's window (Close, Open in Calendar, Join) the buttons wrap to a second line instead of sticking out of the window.
+- **Voice: a prompt that does not reach Claude is reported:** after the end word Achaja checks that Claude took the prompt (its hook marks the turn); if the text still waits in Claude's box, Enter sends it; if it is gone, a low beep, a note in the conversation and the Terminal tab, and the Log says what was in Claude's box - instead of nothing happening.
+
 ## [0.20.5] - 2026-12-04
 
 - **Calendar of the week:** the calendar and the day's timeline are one card: the days from Monday to Sunday in a strip (one dot per event, today marked), under it the chosen day - today as the timeline with "now", another day as its events (start-end, place) and the Jira issues due then. Events with a call link have a "Meet" / "Teams" / "Zoom" button; an event's window offers "Open in Calendar" and "Join". The calendar is read for the whole week (local times, as the connector wants them).

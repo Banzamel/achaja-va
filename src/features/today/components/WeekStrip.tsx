@@ -1,4 +1,4 @@
-// The seven days of the week calendar, Monday to Sunday: the weekday, the day of the month and one
+// The days of the calendar card, yesterday to five days ahead: the weekday, the day of the month and one
 // dot per event (at most three); today stands out, the chosen day is selected.
 import type { WeekDay } from '../../../core/today/week.ts';
 
