@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.20.6] - 2026-12-04
+
 - **Calendar: yesterday to five days ahead:** the card's strip shows yesterday, today and the next five days (seven days, big enough to read), and the calendar is read for that range.
 - **Mail card lists the mail:** today's important mail (from Gmail and the mail watcher) is listed with its time, sender and what it is about; with none, the card says when the mail was last checked, or that mail checks are off.
 - **Window buttons fit:** in an event's window (Close, Open in Calendar, Join) the buttons wrap to a second line instead of sticking out of the window.
@@ -476,7 +478,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.5...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.6...HEAD
+[0.20.6]: https://github.com/Banzamel/achaja-va/compare/v0.20.5...v0.20.6
 [0.20.5]: https://github.com/Banzamel/achaja-va/compare/v0.20.4...v0.20.5
 [0.20.4]: https://github.com/Banzamel/achaja-va/compare/v0.20.3...v0.20.4
 [0.20.3]: https://github.com/Banzamel/achaja-va/compare/v0.20.2...v0.20.3
