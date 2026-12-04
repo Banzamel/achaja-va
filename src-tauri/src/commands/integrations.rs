@@ -64,6 +64,13 @@ pub fn session_restart(app_state: StateRef) {
     crate::host::listener::restart_session(&app_state);
 }
 
+/// "Check now" on the Today column: the calendar and the work news at the next tick of their loops.
+#[tauri::command]
+pub fn today_refresh(app_state: StateRef) {
+    achaja_core::state::stamp(&app_state.paths, achaja_core::state::CALENDAR_REFRESH);
+    achaja_core::state::stamp(&app_state.paths, achaja_core::state::NEWS_REFRESH);
+}
+
 /// Work news at a glance (the window's Today panel).
 #[tauri::command]
 pub fn news_overview(app_state: StateRef) -> achaja_core::news::overview::Overview {

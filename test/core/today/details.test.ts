@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callLink, eventLines, issueLines, newsLines } from '../../../src/core/today/details';
+import { calendarPage, callLink, callName, eventLines, issueLines, newsLines } from '../../../src/core/today/details';
 
 const clock = {
   day: () => 'jutro',
@@ -37,6 +37,13 @@ describe('event details', () => {
     expect(callLink('http://meet.google.com/x')).toBeNull();
     expect(callLink('https://meet.google.com.evil.example/x')).toBeNull();
     expect(callLink('nie link')).toBeNull();
+    expect(callName('https://meet.google.com/abc')).toBe('Meet');
+    expect(callName('https://teams.microsoft.com/l/x')).toBe('Teams');
+    expect(calendarPage('https://www.google.com/calendar/event?eid=abc')).toBe(
+      'https://www.google.com/calendar/event?eid=abc',
+    );
+    expect(calendarPage('https://evil.example/calendar')).toBeNull();
+    expect(calendarPage(undefined)).toBeNull();
   });
 });
 

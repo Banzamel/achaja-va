@@ -1,0 +1,291 @@
+/* The Today column's week calendar (a strip of seven days, the chosen day's agenda) and the Slack
+   card (messages unfolding to the text as written, links as buttons); the join and "check now"
+   buttons both use. */
+@media (min-width: 1900px) {
+  .shell-today .today-card.span {
+    grid-column: 1 / -1;
+  }
+}
+.today-check {
+  border: 1px solid var(--c-border);
+  background: transparent;
+  color: var(--c-muted);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.today-check:hover:not(:disabled) {
+  color: var(--c-accent-text);
+  border-color: var(--c-accent);
+}
+.today-check:disabled {
+  cursor: default;
+  opacity: 0.8;
+}
+.today-join {
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 11px;
+  font:
+    600 12px 'Segoe UI',
+    sans-serif;
+  background: var(--c-accent);
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.today-join:hover {
+  filter: brightness(1.12);
+}
+
+/* the week strip */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 0 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c-surface2) 55%, transparent);
+  color: var(--c-text);
+  cursor: pointer;
+}
+.week-day small {
+  font-size: 11px;
+  color: var(--c-muted);
+  text-transform: lowercase;
+}
+.week-day b {
+  font:
+    600 16px 'Segoe UI',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.week-day.past {
+  opacity: 0.6;
+}
+.week-day.today b {
+  color: var(--c-accent-text);
+}
+.week-day.today {
+  border-color: color-mix(in srgb, var(--c-accent) 55%, transparent);
+}
+.week-day.chosen {
+  background: var(--c-accent-soft);
+  border-color: var(--c-accent);
+  opacity: 1;
+}
+.week-day:hover:not(.chosen) {
+  background: var(--c-hover);
+}
+.week-dots {
+  display: flex;
+  gap: 3px;
+  height: 5px;
+}
+.week-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--c-accent);
+}
+
+/* the chosen day */
+.week-agenda {
+  max-height: 290px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  margin: 4px 0 0;
+  padding: 0 2px 0 0;
+}
+ul.week-agenda {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+ul.week-agenda li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.week-event {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+}
+.week-event:hover {
+  background: var(--c-hover);
+}
+.week-event .today-time {
+  min-width: 6.6em;
+}
+.week-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+}
+.week-what b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.week-what small {
+  color: var(--c-muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.week-empty {
+  margin: 6px 2px 0;
+  white-space: normal;
+}
+.tl-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tl-line .tl-text {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  /* the title and the place are cut with … at the button's width, not their own */
+  align-items: stretch;
+}
+
+/* Slack */
+.slack-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-height: 460px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.slack-msg {
+  border-radius: 10px;
+}
+.slack-msg.open {
+  background: color-mix(in srgb, var(--c-surface2) 60%, transparent);
+}
+.slack-head {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+}
+.slack-head:hover {
+  background: var(--c-hover);
+}
+.slack-head .today-time {
+  padding-top: 2px;
+}
+.slack-what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 14px;
+}
+.slack-summary {
+  color: var(--c-muted);
+  font-size: 13px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.slack-msg.open .slack-summary {
+  -webkit-line-clamp: unset;
+  color: var(--c-text);
+}
+.slack-chevron {
+  color: var(--c-muted);
+  padding-top: 2px;
+}
+.slack-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 10px 10px 10px;
+}
+.slack-original {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--c-accent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--c-surface) 70%, transparent);
+  font-size: 13.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow-y: auto;
+  user-select: text;
+}
+.slack-links,
+.slack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.slack-link {
+  max-width: 100%;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-accent-text);
+  padding: 2px 10px;
+  font-size: 12.5px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slack-link:hover {
+  border-color: var(--c-accent);
+}
+.slack-ask {
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-text);
+  padding: 3px 11px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.slack-ask:hover {
+  border-color: var(--c-accent);
+}

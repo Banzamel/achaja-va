@@ -12,7 +12,8 @@ use crate::paths::Paths;
 
 const MAX_AT_ONCE: usize = 5;
 /// How many past items the Today panel can look back on.
-const RECENT_KEPT: usize = 10;
+/// Kept on disk for the Slack card and the details (the model is never asked for them again).
+const RECENT_KEPT: usize = 30;
 
 /// The last news for the Today panel (newest first).
 pub fn remember(state: &mut Value, alerts: &[Value]) {
@@ -94,11 +95,11 @@ mod tests {
     #[test]
     fn keeps_ten_newest() {
         let mut state = json!({});
-        let many: Vec<Value> = (0..12).map(|i| json!({"title": format!("t{i}")})).collect();
+        let many: Vec<Value> = (0..32).map(|i| json!({"title": format!("t{i}")})).collect();
         remember(&mut state, &many);
         let recent = state["recent"].as_array().unwrap();
-        assert_eq!(recent.len(), 10);
-        assert_eq!(recent[0]["title"], "t11");
+        assert_eq!(recent.len(), RECENT_KEPT);
+        assert_eq!(recent[0]["title"], "t31");
         assert_eq!(summary(3, "pl")["text"], "Jeszcze 3 nowości z pracy.");
     }
 }

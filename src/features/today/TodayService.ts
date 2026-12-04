@@ -26,7 +26,13 @@ export interface TodayState {
   connectors: Record<string, string> | null;
   agents: AgentRow[];
   loadedAt: number;
+  // "Check now" was pressed then (0: not checking): the panel reads more often for a while
+  checkingSince: number;
 }
+
+// How long after "Check now" the panel keeps reading every few seconds: the loops tick every
+// minute and a connector read takes up to another one.
+export const CHECKING_MS = 150_000;
 
 export class TodayService {
   readonly store = new Store<TodayState>({
@@ -40,7 +46,18 @@ export class TodayService {
     connectors: null,
     agents: [],
     loadedAt: 0,
+    checkingSince: 0,
   });
+
+  // the calendar and the work news read at the next tick of their loops, not at their interval
+  async checkNow() {
+    this.store.set({ checkingSince: Date.now() });
+    await commands.todayRefresh().catch(() => undefined);
+  }
+
+  checking(now = Date.now()): boolean {
+    return now - this.store.get().checkingSince < CHECKING_MS;
+  }
 
   async refresh() {
     this.store.set({ loadedAt: Date.now() });

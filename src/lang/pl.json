@@ -380,7 +380,6 @@
   "int.morning": "Poranny przegląd pracy (Jira, Confluence, Slack)",
   "int.morning_at": "Godzina",
   "int.news_need": "Szare opcje wymagają konektora Atlassian albo Slack — połącz go wyżej.",
-  "today.news": "Praca · nowości",
   "today.news_off": "Nowości z pracy są wyłączone (Ustawienia → Integracje).",
   "set.look": "Wygląd",
   "set.look_sub": "Tło za szklanymi panelami, rozmiar na dużych ekranach i szybkie polecenia pod rozmową.",
@@ -535,7 +534,6 @@
   "today.limits_plan": "Ten plan nie ma limitów 5 h, tygodniowych ani miesięcznych.",
   "today.limits_none": "Nie mogę odczytać limitów — szczegóły w sekcji Claude.",
   "today.cal_off": "Kalendarz niepołączony — połącz konektor na claude.ai.",
-  "today.no_event": "Nic w najbliższych 3 dniach.",
   "today.today": "dziś",
   "today.tomorrow": "jutro",
   "today.jira": "Jira · moje zadania i wzmianki",
@@ -591,5 +589,16 @@
   "set.acc_display": "Twoje imię w odpowiedziach",
   "set.acc_sig": "Podpis",
   "set.testing": "Sprawdzam…",
-  "set.need_host": "Podaj serwer i adres."
+  "set.need_host": "Podaj serwer i adres.",
+  "today.day_empty": "Tego dnia nic w kalendarzu.",
+  "today.due_short": "termin",
+  "det.jira_due": "Zadanie z Jiry z terminem tego dnia",
+  "today.slack_none": "Bez nowych wiadomości od rana.",
+  "today.slack_no_text": "Treść tej wiadomości nie została zapisana (starsze powiadomienie).",
+  "today.slack_open": "Otwórz w Slacku",
+  "det.open_calendar": "Otwórz w Kalendarzu",
+  "det.join_on": "Dołącz ({service})",
+  "today.check": "Sprawdź teraz",
+  "today.checking": "Sprawdzam…",
+  "today.check_tip": "Odczytaj kalendarz i Slacka (oraz Jirę) od razu, zamiast czekać na kolejne sprawdzenie"
 }

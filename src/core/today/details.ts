@@ -10,6 +10,7 @@ export interface EventFacts {
   about: string;
   people: string;
   link: string;
+  url?: string;
 }
 
 export interface DetailWords {
@@ -47,6 +48,27 @@ export function callLink(link: string): string | null {
   }
   const host = url.hostname.toLowerCase();
   const known = CALL_HOSTS.some((call) => host === call || host.endsWith(`.${call}`));
+  return url.protocol === 'https:' && known ? url.toString() : null;
+}
+
+// The service's name for the join button: "Meet", "Teams" or "Zoom".
+export function callName(link: string): string {
+  const host = new URL(link).hostname;
+  if (host.includes('teams')) return 'Teams';
+  return host.includes('zoom') ? 'Zoom' : 'Meet';
+}
+
+const CALENDAR_HOSTS = ['calendar.google.com', 'www.google.com'];
+
+// The event's page in Google Calendar, when it is one (https on Google's calendar hosts).
+export function calendarPage(link: string | undefined): string | null {
+  let url: URL;
+  try {
+    url = new URL((link ?? '').trim());
+  } catch {
+    return null;
+  }
+  const known = CALENDAR_HOSTS.includes(url.hostname.toLowerCase());
   return url.protocol === 'https:' && known ? url.toString() : null;
 }
 

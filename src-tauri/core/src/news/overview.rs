@@ -8,7 +8,8 @@ use serde_json::Value;
 use crate::config::Config;
 use crate::paths::Paths;
 
-const RECENT_SHOWN: usize = 5;
+/// All the news kept (deliver::RECENT_KEPT): the window picks the Slack ones out of them.
+const RECENT_SHOWN: usize = 30;
 const OPEN_SHOWN: usize = 6;
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -18,6 +19,8 @@ pub struct Recent {
     pub text: String,
     /// The message as written (empty for older items and changes without text).
     pub original: String,
+    /// A Slack message's permalink (empty for Jira and older news).
+    pub url: String,
     pub at: f64,
 }
 
@@ -122,6 +125,7 @@ pub fn from(config: &Config, state: &Value) -> Overview {
             title: string(&alert["title"]),
             text: string(&alert["text"]),
             original: string(&alert["original"]),
+            url: string(&alert["url"]),
             at: alert["at"].as_f64().unwrap_or(0.0),
         })
         .collect();

@@ -380,7 +380,6 @@
   "int.morning": "Morning work review (Jira, Confluence, Slack)",
   "int.morning_at": "Time",
   "int.news_need": "Greyed-out options need the Atlassian or Slack connector — connect it above.",
-  "today.news": "Work · news",
   "today.news_off": "Work news is off (Settings → Integrations).",
   "set.look": "Look",
   "set.look_sub": "What shows behind the glass panels, the size on big screens and the quick commands under the conversation.",
@@ -535,7 +534,6 @@
   "today.limits_plan": "This plan has no 5-hour, weekly or monthly limits.",
   "today.limits_none": "Cannot read the limits — details on the Claude tab.",
   "today.cal_off": "Calendar not connected — connect the connector on claude.ai.",
-  "today.no_event": "Nothing in the next 3 days.",
   "today.today": "today",
   "today.tomorrow": "tomorrow",
   "today.jira": "Jira · my issues and mentions",
@@ -591,5 +589,16 @@
   "set.acc_display": "Your name in replies",
   "set.acc_sig": "Signature",
   "set.testing": "Checking…",
-  "set.need_host": "Enter the server and the address."
+  "set.need_host": "Enter the server and the address.",
+  "today.day_empty": "Nothing in the calendar that day.",
+  "today.due_short": "due",
+  "det.jira_due": "A Jira issue due that day",
+  "today.slack_none": "No new messages since the morning.",
+  "today.slack_no_text": "This message's text was not kept (an older notice).",
+  "today.slack_open": "Open in Slack",
+  "det.open_calendar": "Open in Calendar",
+  "det.join_on": "Join ({service})",
+  "today.check": "Check now",
+  "today.checking": "Checking…",
+  "today.check_tip": "Read the calendar and Slack (and Jira) now instead of waiting for the next check"
 }

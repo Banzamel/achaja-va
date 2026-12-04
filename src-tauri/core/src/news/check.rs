@@ -101,9 +101,13 @@ pub fn plan(settings: &Settings, state: &Value, at: f64, force: bool, jira_ok: b
     )
 }
 
-/// Every source that is due (all of them when `force`), then delivery.
+/// Every source that is due (all of them when `force` or asked from the window), then delivery.
 pub async fn round(paths: &Paths, config: &Config, force: bool) {
     let settings = super::settings(config);
+    // "Check now" in the window: everything that is on, at once, also outside working hours
+    let asked =
+        crate::state::at(paths, crate::state::NEWS_REFRESH) > state(paths)["last_check"].as_f64().unwrap_or(0.0);
+    let force = force || asked;
     if !force && !working(&settings, chrono::Local::now()) {
         return;
     }

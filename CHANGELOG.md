@@ -6,6 +6,10 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Calendar of the week:** the calendar and the day's timeline are one card: the days from Monday to Sunday in a strip (one dot per event, today marked), under it the chosen day - today as the timeline with "now", another day as its events (start-end, place) and the Jira issues due then. Events with a call link have a "Meet" / "Teams" / "Zoom" button; an event's window offers "Open in Calendar" and "Join". The calendar is read for the whole week (local times, as the connector wants them).
+- **Slack instead of "Work · news":** the card lists the newest Slack messages, newest on top; a click unfolds the message as written under the short summary, with its links as buttons, "Open in Slack" (the message's permalink) and "Ask Achaja". The last 30 messages are kept on disk, so the card never asks the model again for them.
+- **Check now:** a button on the Slack card reads the calendar, Slack and Jira at the next minute instead of waiting for their interval - on request, so no tokens are spent on reading more often.
+
 ## [0.20.4] - 2026-12-04
 
 - **Readable over any wallpaper:** with a picture behind the window the cards and bubbles sit on denser glass (72% instead of 42-50%), notes (calendar, Slack, Jira) get a ground of their own, the oldest bubbles fade only partly, and loose text (the status under the orb, hints, "New conversation" / "Whole conversation") gets a halo in the surface colour.

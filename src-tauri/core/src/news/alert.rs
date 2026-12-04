@@ -1,6 +1,7 @@
 //! One piece of news as Achaja shows and says it: {source, title, text, voice}, built here from
 //! the model's fields with links, addresses and long numbers removed (phone::clean). The message
-//! as written goes along as "original" for the window's details only: never said or pushed.
+//! as written goes along as "original" (and a Slack message's permalink as "url") for the window's
+//! details only: never said or pushed.
 
 use serde_json::{json, Value};
 
@@ -48,6 +49,21 @@ pub fn from_jira(item: &Value, lang: &str) -> Option<Value> {
     )
 }
 
+/// The message's permalink when it is an https address on slack.com; anything else is dropped.
+fn permalink(item: &Value) -> String {
+    let link = item["link"].as_str().unwrap_or("").trim();
+    let host = link
+        .strip_prefix("https://")
+        .and_then(|rest| rest.split('/').next())
+        .unwrap_or("");
+    let slack = host == "slack.com" || host.ends_with(".slack.com");
+    if slack && !link.contains(char::is_whitespace) {
+        link.to_string()
+    } else {
+        String::new()
+    }
+}
+
 pub fn from_slack(item: &Value, lang: &str) -> Option<Value> {
     let from = clean(item["from"].as_str().unwrap_or(""), 50);
     let place = clean(item["where"].as_str().unwrap_or(""), 40);
@@ -66,7 +82,7 @@ pub fn from_slack(item: &Value, lang: &str) -> Option<Value> {
     };
     let voice = format!("Slack. {from}{at}: {matter}.{ask}");
     Some(
-        json!({"source": "slack", "title": format!("Slack: {from}{at}"), "text": format!("{matter}{ask}"), "voice": voice.replace("..", "."), "original": original(item)}),
+        json!({"source": "slack", "title": format!("Slack: {from}{at}"), "text": format!("{matter}{ask}"), "voice": voice.replace("..", "."), "original": original(item), "url": permalink(item)}),
     )
 }
 
@@ -101,6 +117,14 @@ mod tests {
         let slack = from_slack(&item, "pl").unwrap();
         assert_eq!(slack["original"], "Hej,\nkiedy wdrożenie?");
         assert!(!slack["voice"].as_str().unwrap().contains("Hej"));
+        assert_eq!(slack["url"], "");
+        let linked = json!({"from": "Ola", "matter": "x", "link": "https://firma.slack.com/archives/C1/p1"});
+        assert_eq!(
+            from_slack(&linked, "pl").unwrap()["url"],
+            "https://firma.slack.com/archives/C1/p1"
+        );
+        let foreign = json!({"from": "Ola", "matter": "x", "link": "https://evil.example/slack.com"});
+        assert_eq!(from_slack(&foreign, "pl").unwrap()["url"], "");
 
         let long = "x".repeat(ORIGINAL_CHARS + 10);
         let jira = from_jira(&json!({"key": "A-1", "change": "komentarz", "original": long}), "pl").unwrap();

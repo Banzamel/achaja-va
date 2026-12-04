@@ -16,6 +16,10 @@ pub const TTS_PID: &str = "tts.pid";
 pub const TTS_STOP: &str = "tts_stop.json";
 pub const RECORDING: &str = "recording.json";
 pub const CLEARED: &str = "cleared.json"; // the session's last /clear (SessionStart hook)
+                                          // "Check now" on the Today column: the calendar and the work news are read at the next tick
+                                          // instead of waiting for their interval (one read on request costs less than reading more often)
+pub const CALENDAR_REFRESH: &str = "calendar_refresh.json";
+pub const NEWS_REFRESH: &str = "news_refresh.json";
 pub const VOICE_OUTPUT: &str = "voice_output.json";
 pub const LAST_VOICE: &str = "last_voice.txt";
 pub const LISTENER: &str = "listener.json";

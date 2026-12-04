@@ -82,6 +82,7 @@ pub fn run(args: &[String]) {
             integrations::session_restart,
             integrations::connector_switch,
             integrations::news_overview,
+            integrations::today_refresh,
             look::look_info,
             look::wallpaper_bytes,
         ])

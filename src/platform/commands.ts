@@ -112,6 +112,8 @@ export interface CalendarEvent {
   about: string;
   people: string;
   link: string;
+  // the event's page in Google Calendar (may be empty)
+  url: string;
 }
 export interface PhoneOverview {
   enabled: boolean;
@@ -126,6 +128,8 @@ export interface PhoneOverview {
   next_event: CalendarEvent | null;
   upcoming: CalendarEvent[];
   events_today: CalendarEvent[];
+  // this week (Monday to Sunday) and the next days, past events too, in order
+  week: CalendarEvent[];
   mail_important: number;
 }
 export interface NewsRecent {
@@ -134,6 +138,8 @@ export interface NewsRecent {
   text: string;
   // the message as written (empty for older news and changes without text)
   original: string;
+  // a Slack message's permalink (empty for Jira and older news)
+  url: string;
   at: number;
 }
 export interface JiraIssue {
@@ -236,6 +242,7 @@ export const commands = {
   lookInfo: () => invoke<Look>('look_info'),
   wallpaperBytes: () => invoke<ArrayBuffer>('wallpaper_bytes'),
   newsOverview: () => invoke<NewsOverview>('news_overview'),
+  todayRefresh: () => invoke<void>('today_refresh'),
   modelStatus: (language: string) => invoke<string | null>('model_status', { language }),
   modelDownload: (name: string) => invoke<void>('model_download', { name }),
   editConfig: () => invoke<void>('edit_config'),

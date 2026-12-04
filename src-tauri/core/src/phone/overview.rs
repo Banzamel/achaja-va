@@ -26,6 +26,9 @@ pub struct Overview {
     pub upcoming: Vec<Event>,
     /// Today's events the reminders know of (the next hours), soonest first - the day's timeline.
     pub events_today: Vec<Event>,
+    /// The events of this week (Monday to Sunday) and the next days, past ones too, in order - the
+    /// week calendar.
+    pub week: Vec<Event>,
     /// Important mail today: sorted by the watcher plus Gmail's (the Today panel's mail card).
     pub mail_important: usize,
 }
@@ -40,6 +43,8 @@ pub struct Event {
     pub about: String,
     pub people: String,
     pub link: String,
+    /// The event's page in Google Calendar (may be empty).
+    pub url: String,
 }
 
 type Start = chrono::DateTime<chrono::FixedOffset>;
@@ -63,6 +68,7 @@ fn starts(state: &Value) -> Vec<(Start, Event)> {
                 about: text(&event["about"]),
                 people: text(&event["people"]),
                 link: text(&event["link"]),
+                url: text(&event["url"]),
             };
             Some((start, event))
         })
@@ -76,6 +82,13 @@ fn events_today(state: &Value) -> Vec<Event> {
         .into_iter()
         .filter(|(start, _)| start.with_timezone(&chrono::Local).date_naive() == today)
         .collect();
+    list.sort_by_key(|(start, _)| *start);
+    list.into_iter().map(|(_, event)| event).collect()
+}
+
+/// Every remembered event, in order (the fetch reads this week and the next days).
+fn week(state: &Value) -> Vec<Event> {
+    let mut list = starts(state);
     list.sort_by_key(|(start, _)| *start);
     list.into_iter().map(|(_, event)| event).collect()
 }
@@ -106,6 +119,7 @@ pub fn from(config: &Config, state: &Value) -> Overview {
         next_event: upcoming(state).into_iter().next(),
         upcoming: upcoming(state),
         events_today: events_today(state),
+        week: week(state),
         mail_important: 0,
     }
 }

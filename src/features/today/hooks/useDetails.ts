@@ -1,8 +1,9 @@
-// Opens the details window of a calendar event, a timeline point, work news or a Jira issue (the
-// shared question window): an event with "Join" when it has a call link, news and issues with
-// "Ask Achaja", which puts the question into the conversation; an issue also with "Open in Jira"
-// and, when someone mentioned me there, what they wrote (folded).
-import { callLink, eventLines, issueLines, newsLines } from '../../../core/today/details.ts';
+// Opens the details window of a calendar event, a timeline point or a Jira issue (the shared
+// question window): an event with "Join" when it has a call link and "Open in Calendar" when its
+// page is known; an issue with "Ask Achaja", "Open in Jira" and, when someone mentioned me there,
+// what they wrote (folded). "Ask Achaja" under a Slack message puts its question into the
+// conversation.
+import { calendarPage, callLink, callName, eventLines, issueLines, newsLines } from '../../../core/today/details.ts';
 import type { TimelineItem } from '../../../core/today/timeline.ts';
 import { commands, type CalendarEvent, type JiraIssue, type NewsRecent } from '../../../platform/index.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
@@ -38,9 +39,14 @@ export function useDetails() {
   const showEvent = async (event: CalendarEvent) => {
     const words = { where: t('det.where'), who: t('det.who'), about: t('det.about') };
     const text = eventLines(event, clock, words).join('\n');
-    const link = callLink(event.link);
-    if (!link) return void (await modal.alert(text, t('btn.close')));
-    if (await modal.confirm(text, t('det.join'), t('btn.close'))) void commands.openUrl(link);
+    const call = callLink(event.link);
+    const page = calendarPage(event.url);
+    const buttons: ModalButton[] = [{ label: t('btn.close'), value: DISMISSED }];
+    if (page) buttons.push({ label: t('det.open_calendar'), value: 'page', accent: !call });
+    if (call) buttons.push({ label: t('det.join_on', { service: callName(call) }), value: 'call', accent: true });
+    const choice = await modal.choose(text, buttons);
+    if (choice === 'call' && call) void commands.openUrl(call);
+    if (choice === 'page' && page) void commands.openUrl(page);
   };
 
   const pointText = (item: TimelineItem, sources: TimelineSources): string => {
@@ -67,17 +73,13 @@ export function useDetails() {
     void modal.alert(pointText(item, sources), t('btn.close'));
   };
 
-  // the window's text (and a folded longer one); on "Ask Achaja" the question goes to the session as if typed
-  const showAsking = async (text: string, question: string, more = '') => {
-    if (await modal.confirm(text, t('det.ask'), t('btn.close'), more)) void commands.request(`type:${question}`);
+  const newsQuestion = (news: NewsRecent): string => {
+    const lines = newsLines(news, new Date(news.at * SECOND_MS), clock);
+    return t('det.ask_news', { news: [lines[0], ...lines.slice(2)].join(' — ') });
   };
 
-  const showNews = (news: NewsRecent) => {
-    const lines = newsLines(news, new Date(news.at * SECOND_MS), clock);
-    const what = [lines[0], ...lines.slice(2)].join(' — ');
-    // older news have an empty original: then the summary is all there is, without the fold
-    void showAsking(lines.join('\n'), t('det.ask_news', { news: what }), news.original);
-  };
+  // "Ask Achaja" under a Slack message: the question goes to the session as if typed
+  const askNews = (news: NewsRecent) => void commands.request(`type:${newsQuestion(news)}`);
 
   const showIssue = async (issue: JiraIssue) => {
     const lines = issueLines(issue, { due: t('det.due'), mentioned: t('det.mentioned') });
@@ -91,5 +93,5 @@ export function useDetails() {
     if (choice === 'ask') void commands.request(`type:${t('det.ask_issue', { key: issue.key })}`);
   };
 
-  return { showEvent, showPoint, showNews, showIssue };
+  return { showEvent, showPoint, askNews, showIssue };
 }

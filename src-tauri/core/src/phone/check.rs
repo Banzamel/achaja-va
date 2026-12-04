@@ -166,7 +166,9 @@ fn calendar_round(paths: &Paths, settings: &Settings, state: &mut Value, lang: &
     let local_now = chrono::Local::now();
     // read again at once when the range changed (an update), not half an hour later
     let same_range = state["cal_range"].as_str() == Some(calendar::RANGE);
-    if !same_range || now() - state["cal_fetched"].as_f64().unwrap_or(0.0) >= calendar::FETCH_EVERY {
+    let fetched = state["cal_fetched"].as_f64().unwrap_or(0.0);
+    let asked = crate::state::at(paths, crate::state::CALENDAR_REFRESH) > fetched;
+    if !same_range || asked || now() - fetched >= calendar::FETCH_EVERY {
         state["cal_fetched"] = json!(now());
         state["cal_range"] = json!(calendar::RANGE);
         let (statuses, events) = calendar::fetch(paths, settings, local_now);
