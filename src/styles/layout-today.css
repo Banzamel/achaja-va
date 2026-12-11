@@ -171,3 +171,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* a long list in a card (Jira) scrolls inside it: about six rows */
+.today-scroll {
+  max-height: 168px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}

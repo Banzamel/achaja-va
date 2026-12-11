@@ -38,7 +38,7 @@ export function neighbour(column: Column, direction: -1 | 1): Column | null {
   return COLUMNS[COLUMNS.indexOf(column) + direction] ?? null;
 }
 
-export function counts(tasks: Task[]): Counts {
+export function counts(tasks: Pick<Task, 'column'>[]): Counts {
   const doing = tasks.filter((task) => task.column === 'doing').length;
   const done = tasks.filter((task) => task.column === 'done').length;
   return { total: tasks.length, doing, done };

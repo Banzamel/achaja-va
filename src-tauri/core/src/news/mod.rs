@@ -6,6 +6,7 @@
 //! `slack`, `jira`), always behind the gate. A separate process (`Achaja.exe news run`).
 
 mod alert;
+pub mod board;
 mod both;
 mod check;
 mod deliver;
@@ -47,6 +48,8 @@ pub struct Settings {
     pub enabled: bool,
     pub jira: bool,
     pub jira_every: f64,
+    /// How often the Tasks board reads Jira (seconds).
+    pub board_every: f64,
     pub slack: bool,
     pub slack_every: f64,
     pub slack_dm: bool,
@@ -66,6 +69,7 @@ pub fn settings(config: &Config) -> Settings {
         enabled: form.enabled,
         jira: form.jira,
         jira_every: form.jira_minutes.clamp(5.0, 240.0) * 60.0,
+        board_every: config.f64_or("news.board_minutes", 10.0).clamp(5.0, 240.0) * 60.0,
         slack: form.slack,
         slack_every: form.slack_minutes.clamp(2.0, 120.0) * 60.0,
         slack_dm: form.slack_dm,
@@ -117,6 +121,8 @@ pub fn cli(paths: &Paths, cmd: NewsCmd) -> Result<i32> {
         NewsCmd::Once => {
             let config = crate::config::load(paths)?;
             crate::runtime::block_on(async { Ok(check::round(paths, &config, true).await) })?;
+            crate::state::stamp(paths, board::REFRESH);
+            board::run(paths, &config);
             check::print_status(paths);
         }
         NewsCmd::Run => return Ok(run_loop(paths)),

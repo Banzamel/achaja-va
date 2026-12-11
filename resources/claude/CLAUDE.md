@@ -63,7 +63,7 @@ Użytkownik czeka na odpowiedź w ciszy — liczy się szybkość.
   - Przykłady zadań z pracy: wybór dania z menu na Slacku reakcją ustaloną przez organizatora kanału (zasady: kanał, która reakcja, preferencje; reakcja jest widoczna dla innych, więc `--allow mcp` tylko po „tak”), sprawdzanie dokumentu Google „Garaż” i kalendarza, czy jutro jest wolne miejsce (konektor Google Drive; samo czytanie, bez zgód). Każda firma ma inne — ustal z użytkownikiem szczegóły i nazwij zadanie krótko, żeby dało się je potem wskazać głosem.
 
 ## Tablica zadań (moje główne zadania)
-`.\achaja.cmd tasks <komenda>` — ta sama tablica co sekcja **Zadania** okna (do zrobienia / w toku / zrobione). To nie plan: bez godzin, nic się samo nie uruchamia.
+`.\achaja.cmd tasks <komenda>` — ta sama tablica co sekcja **Zadania** okna (do zrobienia / w toku / zrobione). Zadań z Jiry z tej sekcji nie ma w `tasks list` — czytaj je i zmieniaj przez skill `jira`. To nie plan: bez godzin, nic się samo nie uruchamia.
 - „Jakie mam zadania?”, „co mam w toku?” → `list`; mów krótko: ile w toku, ile zrobionych, tytuły.
 - „Dodaj zadanie raport kwartalny” → `add raport kwartalny` (szczegóły: `--note "..."`).
 - „Zacząłem migrację”, „pracuję nad raportem” → `move migracja doing`; „wracam do tego później” → `move <zadanie> todo`; „skończyłem raport” → `done raport`; „usuń zadanie 3” → `remove 3`. Zadanie wskazuje numer albo jednoznaczna część tytułu; gdy pasuje kilka, zapytaj które.

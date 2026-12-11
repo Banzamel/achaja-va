@@ -6,6 +6,10 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Tasks: Jira on the board:** the board reads my Jira through the Atlassian connector every 10 minutes (`news.board_minutes`; in the work hours, with work news on) and has a column per Jira status, the finished ones last (finished issues stay two weeks). Cards tell issues assigned to me from those that mention me or that I was only added to (reporter, watcher), with a filter for each; they show the people, the due date, a link to Jira and the Confluence pages connected with the issue. "Synchronize" reads everything at once. My own tasks stay next to the issues.
+- **Tasks: changing Jira issues:** a Jira card dropped on another column changes its status in Jira (after a question), and ✎ on the card edits its title and due date and adds a comment - when the Atlassian connector allows it. The card says "saving" until Jira confirms; when Jira refuses (no such transition), it goes back and Achaja says why.
+- **Jira card scrolls:** the Jira card on the right lists up to 30 issues and scrolls instead of showing three.
+
 ## [0.20.6] - 2026-12-04
 
 - **Calendar: yesterday to five days ahead:** the card's strip shows yesterday, today and the next five days (seven days, big enough to read), and the calendar is read for that range.

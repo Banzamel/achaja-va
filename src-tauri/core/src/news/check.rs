@@ -146,6 +146,7 @@ pub fn run_loop(paths: &Paths) -> i32 {
             return 0;
         }
         runtime.block_on(round(paths, &config, false));
+        super::board::run(paths, &config);
         std::thread::sleep(LOOP_EVERY);
     }
 }

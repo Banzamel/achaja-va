@@ -45,7 +45,7 @@ pub fn task(since: f64, cloud_id: &str) -> String {
         format!("Use cloudId {cloud_id}.")
     };
     format!(
-        "{site} Search with searchJiraIssuesUsingJql (fields: summary, status, assignee, priority, duedate, updated, comment; maxResults 30) using exactly this JQL:\n{}\nOpen an issue with getJiraIssue only when the search result is not enough to say who changed what. Use atlassianUserInfo to know who \"the person\" is. Also search \"assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC, duedate ASC\" (fields: summary, duedate, status, priority; maxResults 8) and return those issues as \"open\" (title short, due as YYYY-MM-DD or an empty string, status and priority by name as returned).",
+        "{site} Search with searchJiraIssuesUsingJql (fields: summary, status, assignee, priority, duedate, updated, comment; maxResults 30) using exactly this JQL:\n{}\nOpen an issue with getJiraIssue only when the search result is not enough to say who changed what. Use atlassianUserInfo to know who \"the person\" is. Also search \"assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC, duedate ASC\" (fields: summary, duedate, status, priority; maxResults 25) and return those issues as \"open\" (title short, due as YYYY-MM-DD or an empty string, status and priority by name as returned).",
         jql(since - super::check::OVERLAP)
     )
 }

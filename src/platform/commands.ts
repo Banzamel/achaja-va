@@ -7,6 +7,7 @@ import type { Integrations, LocalServer } from '../core/integrations/types.ts';
 import type { Look } from '../core/look/look.ts';
 import type { AccountForm, SettingsForm } from '../core/settings/types.ts';
 import type { Task } from '../core/tasks/board.ts';
+import type { JiraBoard, JiraChange } from '../core/tasks/jira.ts';
 
 export interface AppInfo {
   version: string;
@@ -215,6 +216,9 @@ export const commands = {
   tasksAdd: (title: string) => invoke<Task>('tasks_add', { title }),
   tasksUpdate: (task: Task) => invoke<Task>('tasks_update', { task }),
   tasksRemove: (id: number) => invoke<boolean>('tasks_remove', { id }),
+  jiraBoard: () => invoke<JiraBoard>('jira_board'),
+  jiraChange: (change: JiraChange) => invoke<void>('jira_change', { change }),
+  jiraBoardRefresh: () => invoke<void>('jira_board_refresh'),
   claudeAccount: () => invoke<Account>('claude_account'),
   claudeLogin: () => invoke<void>('claude_login'),
   claudeUsage: (cached: boolean) => invoke<UsageWindow[]>('claude_usage', { cached }),

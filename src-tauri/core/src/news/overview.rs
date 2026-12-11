@@ -10,7 +10,8 @@ use crate::paths::Paths;
 
 /// All the news kept (deliver::RECENT_KEPT): the window picks the Slack ones out of them.
 const RECENT_SHOWN: usize = 30;
-const OPEN_SHOWN: usize = 6;
+/// The Jira card scrolls, so its list may be long.
+const OPEN_SHOWN: usize = 30;
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Recent {

@@ -125,6 +125,8 @@
     "enabled": false,
     "jira": true,
     "jira_minutes": 15,
+    "board_minutes": 10,
+    "_board_minutes": "Co ile minut tablica Zadania odczytuje Jirę i Confluence (5-240). / How often the Tasks board reads Jira and Confluence, in minutes (5-240).",
     "slack": true,
     "slack_minutes": 5,
     "slack_dm": true,

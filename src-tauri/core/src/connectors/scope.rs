@@ -83,6 +83,30 @@ pub fn scope(inventory: &Inventory, key: &str, only: Option<&[&str]>) -> Scope {
     Scope { allowed, denied }
 }
 
+/// True when connector `key` has one of these tools.
+pub fn offers(inventory: &Inventory, key: &str, tools: &[&str]) -> bool {
+    inventory
+        .servers
+        .iter()
+        .filter(|server| server.known.as_deref() == Some(key))
+        .any(|server| server.tools.iter().any(|tool| tools.contains(&tool.as_str())))
+}
+
+/// Also allows these writing tools of connector `key`, for a change the user has just confirmed.
+pub fn allow_writing(scope: &mut Scope, inventory: &Inventory, key: &str, tools: &[&str]) {
+    for server in inventory
+        .servers
+        .iter()
+        .filter(|server| server.known.as_deref() == Some(key))
+    {
+        for tool in server.tools.iter().filter(|tool| tools.contains(&tool.as_str())) {
+            let name = format!("{}{tool}", server.prefix);
+            scope.denied.retain(|denied| *denied != name);
+            scope.allowed.push(name);
+        }
+    }
+}
+
 /// The server's name on claude.ai, for the fallback before the first report.
 fn fallback_name(key: &str) -> &'static str {
     match key {
@@ -151,6 +175,24 @@ mod tests {
         assert!(scope
             .denied
             .contains(&"mcp__claude_ai_Atlassian_MCP__createJiraIssue".to_string()));
+    }
+
+    #[test]
+    fn writes_only_with_the_named_tools() {
+        let inventory = Inventory {
+            at: 1.0,
+            servers: vec![server(
+                "claude.ai Atlassian MCP",
+                &["getJiraIssue", "transitionJiraIssue", "createJiraIssue"],
+            )],
+        };
+        let mut scope = scope(&inventory, "atlassian", Some(&["getJiraIssue"]));
+        allow_writing(&mut scope, &inventory, "atlassian", &["transitionJiraIssue"]);
+        let name = |tool: &str| format!("mcp__claude_ai_Atlassian_MCP__{tool}");
+        assert_eq!(scope.allowed, [name("getJiraIssue"), name("transitionJiraIssue")]);
+        assert_eq!(scope.denied, [name("createJiraIssue")]);
+        assert!(offers(&inventory, "atlassian", &["transitionJiraIssue"]));
+        assert!(!offers(&inventory, "atlassian", &["editJiraIssue"]));
     }
 
     #[test]

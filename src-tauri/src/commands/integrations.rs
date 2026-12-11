@@ -76,3 +76,24 @@ pub fn today_refresh(app_state: StateRef) {
 pub fn news_overview(app_state: StateRef) -> achaja_core::news::overview::Overview {
     achaja_core::news::overview::overview(&app_state.paths)
 }
+
+/// My Jira issues on the Tasks board.
+#[tauri::command]
+pub fn jira_board(app_state: StateRef) -> achaja_core::news::board::BoardView {
+    achaja_core::news::board::view(&app_state.paths)
+}
+
+/// "Synchronize" in the Tasks section: the Jira board at the next tick of the news loop.
+#[tauri::command]
+pub fn jira_board_refresh(app_state: StateRef) {
+    achaja_core::state::stamp(&app_state.paths, achaja_core::news::board::REFRESH);
+}
+
+/// A change of one Jira issue made on the board (its status, title, due date, a comment).
+#[tauri::command]
+pub async fn jira_change(app_state: StateRef<'_>, change: achaja_core::news::board::Change) -> Result<()> {
+    let paths = app_state.paths.clone();
+    tauri::async_runtime::spawn_blocking(move || achaja_core::news::board::change(&paths, change))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}

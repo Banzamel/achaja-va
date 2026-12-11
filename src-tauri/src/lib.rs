@@ -83,6 +83,9 @@ pub fn run(args: &[String]) {
             integrations::connector_switch,
             integrations::news_overview,
             integrations::today_refresh,
+            integrations::jira_board,
+            integrations::jira_board_refresh,
+            integrations::jira_change,
             look::look_info,
             look::wallpaper_bytes,
         ])

@@ -1,10 +1,8 @@
 // My Jira on the Today column (wide screens only): issues where someone mentioned me (marked @),
-// then my open issues, the key and title of the first few; a click opens an issue's details.
+// then my open issues, key and title, in a list that scrolls; a click opens an issue's details.
 import type { JiraIssue, NewsOverview } from '../../../platform/index.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { TodayCard } from './TodayCard.tsx';
-
-const SHOWN = 3;
 
 // Not checked yet (switched on outside the work hours) is not the same as nothing open.
 function emptyText(t: ReturnType<typeof useT>, news: NewsOverview | null): string {
@@ -23,8 +21,8 @@ export function JiraCard({ news, onOpen }: Props) {
   return (
     <TodayCard title={t('today.jira')} pill={count ? String(count) : undefined} wide>
       {news && count ? (
-        <ul className="today-list">
-          {news.open_issues.slice(0, SHOWN).map((issue) => (
+        <ul className="today-list today-scroll">
+          {news.open_issues.map((issue) => (
             <li key={issue.key}>
               <button type="button" className="today-row" onClick={() => onOpen(issue)}>
                 <span className="today-time today-key">{issue.key}</span>
