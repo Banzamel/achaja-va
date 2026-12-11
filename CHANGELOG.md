@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-11
+
 - **Tasks: Jira on the board:** the board reads my Jira through the Atlassian connector every 10 minutes (`news.board_minutes`; in the work hours, with work news on) and has a column per Jira status, the finished ones last (finished issues stay two weeks). Cards tell issues assigned to me from those that mention me or that I was only added to (reporter, watcher), with a filter for each; they show the people, the due date, a link to Jira and the Confluence pages connected with the issue. "Synchronize" reads everything at once. My own tasks stay next to the issues.
 - **Tasks: changing Jira issues:** a Jira card dropped on another column changes its status in Jira (after a question), and ✎ on the card edits its title and due date and adds a comment - when the Atlassian connector allows it. The card says "saving" until Jira confirms; when Jira refuses (no such transition), it goes back and Achaja says why.
 - **Jira card scrolls:** the Jira card on the right lists up to 30 issues and scrolls instead of showing three.
@@ -482,7 +484,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.20.6...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/Banzamel/achaja-va/compare/v0.20.6...v0.21.0
 [0.20.6]: https://github.com/Banzamel/achaja-va/compare/v0.20.5...v0.20.6
 [0.20.5]: https://github.com/Banzamel/achaja-va/compare/v0.20.4...v0.20.5
 [0.20.4]: https://github.com/Banzamel/achaja-va/compare/v0.20.3...v0.20.4
