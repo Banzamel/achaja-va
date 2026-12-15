@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-15
+
 - **Tasks: choose the columns:** "Columns" over the board ticks which statuses are shown, and "Hide empty" leaves out those without cards (the to-do column, where new tasks are added, stays). The choice is remembered.
 
 ## [0.22.0] - 2026-12-15
@@ -495,7 +497,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.22.1...HEAD
+[0.22.1]: https://github.com/Banzamel/achaja-va/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/Banzamel/achaja-va/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Banzamel/achaja-va/compare/v0.20.6...v0.21.0
 [0.20.6]: https://github.com/Banzamel/achaja-va/compare/v0.20.5...v0.20.6
