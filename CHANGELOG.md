@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Tasks: choose the columns:** "Columns" over the board ticks which statuses are shown, and "Hide empty" leaves out those without cards (the to-do column, where new tasks are added, stays). The choice is remembered.
+
 ## [0.22.0] - 2026-12-15
 
 - **Tasks: a knowledge base of every Jira issue:** Achaja keeps what is known about each issue of the board in one place (`data\knowledge\jira\<KEY>.json`): the description, comments, the list of files (name, author, link - not their content), the Slack messages about it, the Confluence pages, what was agreed, my own notes, a summary, who waits for me and the next step. New and changed issues are read by themselves after the board, in the work hours, a few at a time, and wait while the plan's limit is nearly used up. Ask about an issue and Achaja answers from it at once (`achaja knowledge issue <key or words>`, `knowledge issues --waiting`, `knowledge issue-note`).

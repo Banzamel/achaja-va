@@ -216,3 +216,31 @@
     flex: none;
   }
 }
+/* the list of columns to show, under its button */
+.tasks-columns {
+  position: relative;
+}
+.tasks-columns-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: max-content;
+  max-width: 300px;
+  max-height: 50vh;
+  overflow: auto;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.tasks-columns-list hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--c-border);
+}

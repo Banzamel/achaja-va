@@ -446,6 +446,8 @@
   "tasks.edit_comment": "Dodaj komentarz…",
   "tasks.edit_save": "Zapisz w Jirze",
   "tasks.edit_cancel": "Anuluj",
+  "tasks.columns": "Kolumny",
+  "tasks.hide_empty": "Ukrywaj puste",
   "tasks.filter": "Filtr zadań",
   "tasks.filter_all": "Wszystkie",
   "tasks.filter_assigned": "Przydzielone do mnie",

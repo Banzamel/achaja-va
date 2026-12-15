@@ -3,12 +3,21 @@
 // Achaja can change my own tasks by voice too ("add a task", "I finished the report").
 import { useState } from 'react';
 import { byColumn, counts, moved, type Column, type Task } from '../../../core/tasks/board.ts';
-import { boardColumns, columnIssues, filterCounts, type BoardFilter } from '../../../core/tasks/jira.ts';
+import { shownColumns } from '../../../core/tasks/columns.ts';
+import {
+  boardColumns,
+  columnIssues,
+  filterCounts,
+  type BoardColumn,
+  type BoardFilter,
+} from '../../../core/tasks/jira.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ModalService } from '../../../shared/ui/modal/ModalService.ts';
 import { useBoard } from '../hooks/useBoard.ts';
+import { useColumnChoice } from '../hooks/useColumnChoice.ts';
 import { useJiraBoard } from '../hooks/useJiraBoard.ts';
+import { ColumnPicker } from './ColumnPicker.tsx';
 import { IssueDossier } from './IssueDossier.tsx';
 import { JiraProgress } from './JiraProgress.tsx';
 import { JiraSync } from './JiraSync.tsx';
@@ -26,9 +35,15 @@ export function TasksView({ onNote }: { onNote: (text: string) => void }) {
   });
   const [filter, setFilter] = useState<BoardFilter>('all');
   const [opened, setOpened] = useState('');
+  const [choice, setChoice] = useColumnChoice();
   const own = byColumn(board.tasks);
   const ownShown = filter === 'all' || filter === 'own';
   const everything = [...board.tasks, ...jira.issues.map((issue) => ({ column: issue.category }))];
+
+  const columns = boardColumns(jira.statuses);
+  const count = (column: BoardColumn) =>
+    columnIssues(jira.issues, column, 'all').length + (column.home ? own[column.category].length : 0);
+  const shown = shownColumns(columns, choice, count);
 
   const drop = (id: number, column: Column) => {
     const task = board.tasks.find((x) => x.id === id);
@@ -53,11 +68,14 @@ export function TasksView({ onNote }: { onNote: (text: string) => void }) {
       <TasksSummary counts={counts(everything)} />
       <div className="tasks-tools">
         <TasksFilter value={filter} counts={filterCounts(jira.issues, board.tasks.length)} onChange={setFilter} />
-        <JiraSync jira={jira} onSync={sync} />
+        <div className="tasks-sync">
+          <ColumnPicker columns={columns} shown={shown.length} count={count} choice={choice} onChange={setChoice} />
+          <JiraSync jira={jira} onSync={sync} />
+        </div>
       </div>
       <JiraProgress progress={jira.progress} />
       <div className="tasks-board">
-        {boardColumns(jira.statuses).map((column) => (
+        {shown.map((column) => (
           <TaskColumn
             key={`${column.category} ${column.name}`}
             column={column}

@@ -446,6 +446,8 @@
   "tasks.edit_comment": "Add a comment…",
   "tasks.edit_save": "Save in Jira",
   "tasks.edit_cancel": "Cancel",
+  "tasks.columns": "Columns",
+  "tasks.hide_empty": "Hide empty",
   "tasks.filter": "Task filter",
   "tasks.filter_all": "All",
   "tasks.filter_assigned": "Assigned to me",
