@@ -1,10 +1,13 @@
 //! `achaja news today`: what Achaja already knows about today's work, so a question in the
 //! afternoon ("what's on in Jira?") starts from it and fetches only what changed since - the
-//! morning review's report (when it ran today) and the news found after it.
+//! morning review's report (when it ran today), the news found after it, and the issues where, by
+//! the knowledge base, someone waits for the user.
 
 use chrono::TimeZone;
 
 use crate::paths::Paths;
+
+const WAITING_SHOWN: usize = 10;
 
 /// (when the morning review ran today, its report).
 fn morning(paths: &Paths) -> Option<(f64, String)> {
@@ -13,6 +16,27 @@ fn morning(paths: &Paths) -> Option<(f64, String)> {
     let today = chrono::Local::now().date_naive();
     let ran = chrono::Local.timestamp_opt(at as i64, 0).single()?.date_naive();
     (ran == today).then(|| crate::plan::jobs::last_report(paths, item.id).map(|report| (at, report)))?
+}
+
+/// My unfinished issues where someone waits for me, from the knowledge base.
+fn waiting(paths: &Paths) -> String {
+    let board = super::board::load(paths);
+    let open = |key: &str| {
+        board
+            .issues
+            .iter()
+            .any(|issue| issue.key == key && issue.category != super::board::DONE)
+    };
+    let rows: String = crate::knowledge::issue::store::all(paths)
+        .iter()
+        .filter(|dossier| !dossier.waiting.is_empty() && open(&dossier.key))
+        .take(WAITING_SHOWN)
+        .map(|dossier| format!("- {}\n", crate::knowledge::issue::report::row(dossier)))
+        .collect();
+    if rows.is_empty() {
+        return rows;
+    }
+    format!("\nZadania, w ktorych ktos na mnie czeka (caly kontekst: achaja knowledge issue <klucz>):\n{rows}")
 }
 
 pub fn text(paths: &Paths) -> String {
@@ -57,6 +81,7 @@ pub fn text(paths: &Paths) -> String {
             );
         }
     }
+    out += &waiting(paths);
     let from = crate::plan::schedule::from_ts(since).format("%Y/%m/%d %H:%M");
     out += &format!("\nSzukajac w Jirze lub na Slacku, pytaj tylko o zmiany od {from} (JQL: updated >= \"{from}\").\n");
     out

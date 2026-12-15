@@ -35,6 +35,11 @@ export function WorkNewsSection({ data }: { data: Integrations | null }) {
           <SetRow label="Jira" hint={t('not.jira_hint')} disabled={!jira}>
             {toggle('Jira', news.jira, (on) => set({ jira: on }), !jira)}
           </SetRow>
+          {jira && news.jira ? (
+            <SetRow label={t('not.dossiers')} hint={t('not.dossiers_hint')}>
+              {toggle(t('not.dossiers'), news.dossiers, (dossiers) => set({ dossiers }))}
+            </SetRow>
+          ) : null}
           <SetRow label="Slack" hint={t('not.slack_hint')} disabled={!slack}>
             {toggle('Slack', news.slack, (on) => set({ slack: on }), !slack)}
           </SetRow>

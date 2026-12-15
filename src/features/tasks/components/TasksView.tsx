@@ -9,6 +9,8 @@ import { useT } from '../../../shared/i18n/useT.ts';
 import { ModalService } from '../../../shared/ui/modal/ModalService.ts';
 import { useBoard } from '../hooks/useBoard.ts';
 import { useJiraBoard } from '../hooks/useJiraBoard.ts';
+import { IssueDossier } from './IssueDossier.tsx';
+import { JiraProgress } from './JiraProgress.tsx';
 import { JiraSync } from './JiraSync.tsx';
 import { NewTask } from './NewTask.tsx';
 import { TaskColumn } from './TaskColumn.tsx';
@@ -23,6 +25,7 @@ export function TasksView({ onNote }: { onNote: (text: string) => void }) {
     void modal.alert(t('tasks.jira_error', { key, error }), t('btn.close'));
   });
   const [filter, setFilter] = useState<BoardFilter>('all');
+  const [opened, setOpened] = useState('');
   const own = byColumn(board.tasks);
   const ownShown = filter === 'all' || filter === 'own';
   const everything = [...board.tasks, ...jira.issues.map((issue) => ({ column: issue.category }))];
@@ -52,6 +55,7 @@ export function TasksView({ onNote }: { onNote: (text: string) => void }) {
         <TasksFilter value={filter} counts={filterCounts(jira.issues, board.tasks.length)} onChange={setFilter} />
         <JiraSync jira={jira} onSync={sync} />
       </div>
+      <JiraProgress progress={jira.progress} />
       <div className="tasks-board">
         {boardColumns(jira.statuses).map((column) => (
           <TaskColumn
@@ -63,6 +67,7 @@ export function TasksView({ onNote }: { onNote: (text: string) => void }) {
             onDrop={drop}
             onDropIssue={(key, status) => void dropIssue(key, status)}
             onChangeIssue={(wanted) => void change(wanted)}
+            onOpenIssue={setOpened}
             onSave={(task) => void board.save(task)}
             onRemove={(task) => void remove(task)}
           >
@@ -70,6 +75,7 @@ export function TasksView({ onNote }: { onNote: (text: string) => void }) {
           </TaskColumn>
         ))}
       </div>
+      {opened ? <IssueDossier key={opened} issueKey={opened} onClose={() => setOpened('')} /> : null}
     </div>
   );
 }

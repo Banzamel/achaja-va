@@ -12,6 +12,11 @@ mod sync;
 mod view;
 mod write;
 
+pub use model::Page;
+pub(super) use model::{strength, Board, Issue, DONE, INVOLVED};
+pub(super) use store::load;
+#[cfg(test)]
+pub(super) use store::save;
 pub use sync::run;
 pub use view::{view, BoardView};
 pub use write::{change, Change};

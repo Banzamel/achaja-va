@@ -7,7 +7,7 @@
 use chrono::Datelike;
 use serde_json::{json, Value};
 
-use super::{deliver, rounds, Settings};
+use super::{deliver, dossier, progress, rounds, Settings};
 use crate::config::Config;
 use crate::json::{append_line, now, read_json, write_json};
 use crate::paths::Paths;
@@ -22,6 +22,8 @@ const TICK_SLACK_SECS: f64 = 5.0;
 /// How far towards its own check the other source must be to ride along in the same run.
 const PIGGYBACK_AT: f64 = 0.5;
 const LOOP_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
+/// Between two steps of filling the knowledge base.
+const NEXT_STEP_AFTER: std::time::Duration = std::time::Duration::from_secs(2);
 const RECENT_SHOWN: usize = 5;
 
 fn dir(paths: &Paths) -> std::path::PathBuf {
@@ -131,6 +133,21 @@ pub async fn round(paths: &Paths, config: &Config, force: bool) {
     deliver::deliver(paths, config, &settings, alerts, lang, &|line| log(paths, line)).await;
 }
 
+/// News found outside the rounds (the knowledge base's searches of Slack): remembered and delivered.
+async fn announce(paths: &Paths, config: &Config, alerts: Vec<Value>) {
+    if alerts.is_empty() {
+        return;
+    }
+    let mut state = state(paths);
+    deliver::remember(&mut state, &alerts);
+    let _ = write_json(&dir(paths).join("state.json"), &state);
+    let lang = crate::mail::accounts::lang(config);
+    deliver::deliver(paths, config, &super::settings(config), alerts, lang, &|line| {
+        log(paths, line)
+    })
+    .await;
+}
+
 pub fn run_loop(paths: &Paths) -> i32 {
     if !single_instance("AchajaNews") {
         return 0;
@@ -139,6 +156,7 @@ pub fn run_loop(paths: &Paths) -> i32 {
     let Ok(runtime) = crate::runtime::multi_thread() else {
         return 1;
     };
+    progress::pause(paths); // a step cut short by the last exit
     loop {
         let config = crate::config::load_or_default(paths);
         if !super::settings(&config).enabled {
@@ -147,7 +165,9 @@ pub fn run_loop(paths: &Paths) -> i32 {
         }
         runtime.block_on(round(paths, &config, false));
         super::board::run(paths, &config);
-        std::thread::sleep(LOOP_EVERY);
+        let step = dossier::run(paths, &config);
+        runtime.block_on(announce(paths, &config, step.alerts));
+        std::thread::sleep(if step.more { NEXT_STEP_AFTER } else { LOOP_EVERY });
     }
 }
 

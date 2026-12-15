@@ -69,7 +69,7 @@ enum Cmd {
         #[command(subcommand)]
         command: crate::phone::PhoneCmd,
     },
-    /// Notatki z bazy wiedzy (Confluence), zeby nie szukac dwa razy
+    /// Baza wiedzy: strony Confluence i zadania z Jiry, zeby nie szukac dwa razy
     Knowledge {
         #[command(subcommand)]
         command: crate::knowledge::KnowledgeCmd,

@@ -38,8 +38,15 @@ pub fn system(lang: &str) -> String {
     )
 }
 
-pub fn prompt(settings: &Settings, jira_since: f64, cloud_id: &str, slack_since: f64, seen: &[String]) -> String {
-    format!("JIRA: {}\n\nSLACK: {}\n\nReturn the JSON with both lists (an empty list when there is nothing); my open Jira issues go to \"jira_open\".", jira::task(jira_since, cloud_id), slack::task(settings, slack_since, seen))
+pub fn prompt(
+    settings: &Settings,
+    jira_since: f64,
+    cloud_id: &str,
+    slack_since: f64,
+    seen: &[String],
+    issues_hint: &str,
+) -> String {
+    format!("JIRA: {}\n\nSLACK: {}{issues_hint}\n\nReturn the JSON with both lists (an empty list when there is nothing); my open Jira issues go to \"jira_open\".", jira::task(jira_since, cloud_id), slack::task(settings, slack_since, seen))
 }
 
 pub fn fetch(
@@ -52,7 +59,14 @@ pub fn fetch(
     seen: &[String],
 ) -> Option<Both> {
     let system = system(lang);
-    let prompt = prompt(settings, jira_since, cloud_id, slack_since, seen);
+    let prompt = prompt(
+        settings,
+        jira_since,
+        cloud_id,
+        slack_since,
+        seen,
+        &super::dossier::issues_hint(paths),
+    );
     let schema = schema();
     let ask = Ask {
         model: &settings.model,
@@ -84,7 +98,7 @@ mod tests {
     #[test]
     fn one_prompt_with_both_tasks() {
         let settings = super::super::settings(&crate::config::Config::new(json!({})));
-        let prompt = prompt(&settings, 0.0, "c-1", 0.0, &[]);
+        let prompt = prompt(&settings, 0.0, "c-1", 0.0, &[], "");
         assert!(prompt.contains("JIRA: Use cloudId c-1.") && prompt.contains("SLACK: Find, newest first"));
         assert!(system("pl").contains("## Jira") && system("pl").contains("## Slack"));
         assert_eq!(schema()["required"].as_array().map(Vec::len), Some(5));

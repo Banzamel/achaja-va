@@ -83,7 +83,14 @@ pub fn jira_board(app_state: StateRef) -> achaja_core::news::board::BoardView {
     achaja_core::news::board::view(&app_state.paths)
 }
 
-/// "Synchronize" in the Tasks section: the Jira board at the next tick of the news loop.
+/// Everything the knowledge base has about one Jira issue.
+#[tauri::command]
+pub fn issue_dossier(app_state: StateRef, key: String) -> Option<achaja_core::knowledge::issue::model::Dossier> {
+    achaja_core::knowledge::issue::store::load(&app_state.paths, &key)
+}
+
+/// "Synchronize" in the Tasks section: the Jira board, then the knowledge base of its issues, from
+/// the next tick of the news loop.
 #[tauri::command]
 pub fn jira_board_refresh(app_state: StateRef) {
     achaja_core::state::stamp(&app_state.paths, achaja_core::news::board::REFRESH);

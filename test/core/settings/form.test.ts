@@ -61,6 +61,7 @@ const form = (): SettingsForm => ({
     enabled: false,
     jira: true,
     jira_minutes: 15,
+    dossiers: true,
     slack: true,
     slack_minutes: 5,
     slack_dm: true,

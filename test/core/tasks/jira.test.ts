@@ -22,6 +22,7 @@ function issue(key: string, status: string, relation: BoardIssue['relation'], du
     pages: [],
     url: '',
     mention_by: '',
+    known: null,
   };
 }
 
@@ -44,6 +45,7 @@ describe('Jira board', () => {
       state: 'ok',
       synced: 1,
       syncing: false,
+      progress: null,
       failed: false,
       statuses: [{ name: 'Done', category: 'done' }],
       issues: [issue('A-1', 'Review', 'assigned', '2026-12-12'), issue('A-2', 'Review', 'assigned')],

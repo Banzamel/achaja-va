@@ -7,6 +7,7 @@ import type { Integrations, LocalServer } from '../core/integrations/types.ts';
 import type { Look } from '../core/look/look.ts';
 import type { AccountForm, SettingsForm } from '../core/settings/types.ts';
 import type { Task } from '../core/tasks/board.ts';
+import type { Dossier } from '../core/tasks/dossier.ts';
 import type { JiraBoard, JiraChange } from '../core/tasks/jira.ts';
 
 export interface AppInfo {
@@ -218,6 +219,7 @@ export const commands = {
   tasksRemove: (id: number) => invoke<boolean>('tasks_remove', { id }),
   jiraBoard: () => invoke<JiraBoard>('jira_board'),
   jiraChange: (change: JiraChange) => invoke<void>('jira_change', { change }),
+  issueDossier: (key: string) => invoke<Dossier | null>('issue_dossier', { key }),
   jiraBoardRefresh: () => invoke<void>('jira_board_refresh'),
   claudeAccount: () => invoke<Account>('claude_account'),
   claudeLogin: () => invoke<void>('claude_login'),

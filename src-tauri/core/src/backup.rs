@@ -1,6 +1,6 @@
 //! Backups of Achaja's settings and data (`achaja backup ...`): config.json (mail passwords
-//! included!), .mcp.json, the local Claude settings and rules, and state\ without the speech
-//! cache, zipped into backup.folder (default <install>\backups), the newest backup.keep kept.
+//! included!), .mcp.json, the local Claude settings and rules, the knowledge base (knowledge\) and
+//! state\ without the speech cache, zipped into backup.folder (default <install>\backups), the newest backup.keep kept.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -19,6 +19,8 @@ const FILES: &[&str] = &[
     ".claude/settings.local.json",
     ".claude/CLAUDE.local.md",
 ];
+/// Folders of the data folder that are copied whole.
+const DIRS: &[&str] = &["state", "knowledge"];
 const SKIP_DIRS: &[&str] = &["tts_cache", "__pycache__", "scan"];
 const SKIP_SUFFIX: &[&str] = &[".mp3", ".wav", ".pid", ".tmp"];
 
@@ -77,7 +79,9 @@ fn members(paths: &Paths) -> Vec<(PathBuf, String)> {
             }
         }
     }
-    walk(&paths.state(), "state", &mut out);
+    for name in DIRS {
+        walk(&paths.data.join(name), name, &mut out);
+    }
     out
 }
 
@@ -164,9 +168,9 @@ pub fn restore(paths: &Paths, file: &str) -> Result<(PathBuf, PathBuf)> {
         let mut entry = zip.by_index(i)?;
         let name = entry.name().replace('\\', "/");
         // a zip with "..\" never leaves the data folder; only Achaja's own files come back
-        if name.split('/').any(|part| part == ".." || part.contains(':'))
-            || !(FILES.contains(&name.as_str()) || name.starts_with("state/"))
-        {
+        let ours =
+            FILES.contains(&name.as_str()) || name.split_once('/').is_some_and(|(folder, _)| DIRS.contains(&folder));
+        if name.split('/').any(|part| part == ".." || part.contains(':')) || !ours {
             continue;
         }
         let target = paths.data.join(&name);
@@ -235,10 +239,15 @@ mod tests {
         std::fs::write(paths.data.join("config.json"), "{\"backup\": {\"folder\": \"\"}}").unwrap();
         std::fs::write(paths.state_file("plan.json"), "{}").unwrap();
         std::fs::write(paths.state().join("tts_cache").join("a.mp3"), "x").unwrap();
+        let known = paths.data.join("knowledge").join("jira").join("ABC-1.json");
+        std::fs::create_dir_all(known.parent().unwrap()).unwrap();
+        std::fs::write(&known, "{}").unwrap();
         let (zip, count) = create(&paths, "").unwrap();
-        assert_eq!(count, 2);
+        assert_eq!(count, 3);
         std::fs::write(paths.state_file("plan.json"), "changed").unwrap();
+        std::fs::remove_file(&known).unwrap();
         restore(&paths, &zip.to_string_lossy()).unwrap();
+        assert!(known.is_file());
         assert_eq!(std::fs::read_to_string(paths.state_file("plan.json")).unwrap(), "{}");
     }
 }

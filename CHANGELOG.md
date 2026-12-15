@@ -6,6 +6,13 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Tasks: a knowledge base of every Jira issue:** Achaja keeps what is known about each issue of the board in one place (`data\knowledge\jira\<KEY>.json`): the description, comments, the list of files (name, author, link - not their content), the Slack messages about it, the Confluence pages, what was agreed, my own notes, a summary, who waits for me and the next step. New and changed issues are read by themselves after the board, in the work hours, a few at a time, and wait while the plan's limit is nearly used up. Ask about an issue and Achaja answers from it at once (`achaja knowledge issue <key or words>`, `knowledge issues --waiting`, `knowledge issue-note`).
+- **Tasks: Slack joins the issue:** a Slack message that names an issue, or is clearly about one, is filed under it as soon as the news check finds it; once a day (`news.dossier_slack_hours`) Slack is also searched for my open issues, and a message found in a channel I do not watch becomes news. Needs the Slack connector; without it only Jira is read.
+- **Tasks: the synchronization has a progress bar:** first the board, then how many issues are done and which are being read. A card shows who waits for me and how many comments, files and messages are known; a click opens all of it. `achaja news sync` starts it by voice.
+- **What is known today** (`achaja news today`) also lists the issues where someone waits for me.
+- **Settings:** Notifications → Work news → "Issue knowledge base" turns it off (`news.dossiers`).
+- **Backups** include the knowledge base (Confluence notes and issues).
+
 ## [0.21.0] - 2026-12-11
 
 - **Tasks: Jira on the board:** the board reads my Jira through the Atlassian connector every 10 minutes (`news.board_minutes`; in the work hours, with work news on) and has a column per Jira status, the finished ones last (finished issues stay two weeks). Cards tell issues assigned to me from those that mention me or that I was only added to (reporter, watcher), with a filter for each; they show the people, the due date, a link to Jira and the Confluence pages connected with the issue. "Synchronize" reads everything at once. My own tasks stay next to the issues.

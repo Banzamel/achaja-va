@@ -3,8 +3,9 @@
 //! version (`achaja knowledge save`), and the next question starts with `achaja knowledge find`.
 //! A note is used as it is when the page still has that version (a cheap check of the version,
 //! without reading the page) and is re-read only when the page changed or the note is older
-//! than knowledge.max_age_days.
+//! than knowledge.max_age_days. What is known about each Jira issue is in `issue`.
 
+pub mod issue;
 pub mod search;
 pub mod store;
 
@@ -59,6 +60,24 @@ pub enum KnowledgeCmd {
     Remove {
         id: String,
     },
+    /// Wszystko o zadaniu z Jiry: streszczenie, komentarze, pliki, Slack (klucz albo slowa z tytulu)
+    Issue {
+        question: Vec<String>,
+        /// Wszystkie komentarze i wiadomosci, nie tylko ostatnie
+        #[arg(long)]
+        all: bool,
+    },
+    /// Zadania z Jiry w bazie wiedzy
+    Issues {
+        /// Tylko te, w ktorych ktos czeka na mnie
+        #[arg(long)]
+        waiting: bool,
+    },
+    /// Dopisz ustalenie do zadania z Jiry (tylko w bazie wiedzy, nie w Jirze)
+    IssueNote {
+        key: String,
+        text: Vec<String>,
+    },
 }
 
 fn age_days(note: &Note) -> f64 {
@@ -98,6 +117,7 @@ pub fn cli(paths: &Paths, command: KnowledgeCmd) -> Result<i32> {
             for (note, score) in hits {
                 println!("{} | trafnosc {score}\n{}\n", line(note, stale_after), note.summary);
             }
+            issue::print_matching(paths, &query.join(" "));
         }
         KnowledgeCmd::Save {
             id,
@@ -151,6 +171,9 @@ pub fn cli(paths: &Paths, command: KnowledgeCmd) -> Result<i32> {
                 println!("{}", line(note, stale_after));
             }
         }
+        KnowledgeCmd::Issue { question, all } => issue::show(paths, &question.join(" "), all),
+        KnowledgeCmd::Issues { waiting } => issue::list(paths, waiting),
+        KnowledgeCmd::IssueNote { key, text } => issue::note(paths, &key, &text.join(" "))?,
         KnowledgeCmd::Remove { id } => println!(
             "{}",
             if store::remove(paths, &id)? {

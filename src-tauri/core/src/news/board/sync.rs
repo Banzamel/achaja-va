@@ -6,7 +6,7 @@ use super::model::Board;
 use super::{fetch, links, store, REFRESH};
 use crate::config::Config;
 use crate::json::now;
-use crate::news::{check, rounds, Settings};
+use crate::news::{check, progress, rounds, Settings};
 use crate::paths::Paths;
 
 const FULL_EVERY: f64 = 2.0 * 3600.0;
@@ -80,6 +80,7 @@ pub fn run(paths: &Paths, config: &Config) {
     if !settings.jira || !rounds::worth_asking(paths, "atlassian") {
         return;
     }
+    progress::board(paths);
     let result = if read(paths, &settings, &mut board, span, started) {
         format!("zadan {}", board.issues.len())
     } else {

@@ -78,7 +78,8 @@ fn take_slack(
         return Vec::new();
     };
     let id = |item: &Value| item["id"].as_str().unwrap_or("").to_string();
-    let (new, seen) = fresh(&items, &strings(&state["slack"]["seen"]), id);
+    let (mut new, seen) = fresh(&items, &strings(&state["slack"]["seen"]), id);
+    super::dossier::take_slack(paths, &mut new);
     state["slack"] = json!({"since": started, "last": started, "status": status, "seen": seen});
     log(
         paths,

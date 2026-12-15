@@ -1,11 +1,12 @@
 // One Jira issue on the board: its key (a link to Jira), what it has to do with me, the title, the
-// people on it, the due date and its Confluence pages. Dragged to another column it changes its
+// people on it, the due date, its Confluence pages and what Achaja knows about it. Dragged to another column it changes its
 // status in Jira; ✎ opens the form with its title, due date and a new comment.
 import { useState } from 'react';
 import type { BoardIssue, JiraChange } from '../../../core/tasks/jira.ts';
 import { commands } from '../../../platform/index.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { JiraEdit } from './JiraEdit.tsx';
+import { JiraKnown } from './JiraKnown.tsx';
 
 export const DRAG_ISSUE = 'text/x-achaja-jira';
 
@@ -14,6 +15,8 @@ interface Props {
   // a change of it is on its way to Jira: no other one until it is there
   saving: boolean;
   onChange: (change: JiraChange) => void;
+  // all that is known about the issue
+  onOpen: (key: string) => void;
 }
 
 function Relation({ issue }: { issue: BoardIssue }) {
@@ -67,7 +70,7 @@ function Head({ issue, saving, onEdit }: { issue: BoardIssue; saving: boolean; o
   );
 }
 
-function Details({ issue }: { issue: BoardIssue }) {
+function Details({ issue, onOpen }: { issue: BoardIssue; onOpen: () => void }) {
   const t = useT();
   const details = [issue.priority, issue.due ? t('tasks.due', { day: issue.due }) : ''].filter(Boolean).join(' · ');
   return (
@@ -86,11 +89,12 @@ function Details({ issue }: { issue: BoardIssue }) {
           📄 {page.title || 'Confluence'}
         </button>
       ))}
+      <JiraKnown known={issue.known} onOpen={onOpen} />
     </>
   );
 }
 
-export function JiraTaskCard({ issue, saving, onChange }: Props) {
+export function JiraTaskCard({ issue, saving, onChange, onOpen }: Props) {
   const [editing, setEditing] = useState(false);
   return (
     <li
@@ -105,7 +109,7 @@ export function JiraTaskCard({ issue, saving, onChange }: Props) {
       {editing ? (
         <JiraEdit issue={issue} onSave={onChange} onClose={() => setEditing(false)} />
       ) : (
-        <Details issue={issue} />
+        <Details issue={issue} onOpen={() => onOpen(issue.key)} />
       )}
     </li>
   );

@@ -7,7 +7,15 @@ import { commands, errorMessage } from '../../../platform/index.ts';
 import { usePoll } from '../../../shared/hooks/usePoll.ts';
 
 const POLL_MS = 5000;
-const EMPTY: JiraBoard = { state: 'ok', synced: 0, syncing: false, failed: false, statuses: [], issues: [] };
+const EMPTY: JiraBoard = {
+  state: 'ok',
+  synced: 0,
+  syncing: false,
+  progress: null,
+  failed: false,
+  statuses: [],
+  issues: [],
+};
 
 export function useJiraBoard(onError: (key: string, error: string) => void) {
   const [saved, setSaved] = useState<JiraBoard>(EMPTY);

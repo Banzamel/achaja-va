@@ -90,3 +90,42 @@
   color: var(--c-muted);
   font-size: 12px;
 }
+/* the synchronization's progress: moving while its length is not known */
+.tasks-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tasks-progress progress {
+  flex: 1;
+  height: 6px;
+  accent-color: var(--c-accent);
+}
+/* someone waits for me in this issue */
+.task-waiting {
+  margin: 0;
+  color: var(--c-accent-text);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+/* the issue's knowledge base over the board */
+.dossier p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dossier-lines {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.dossier-section > summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.dossier-section > p,
+.dossier-entry {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--c-hover);
+}

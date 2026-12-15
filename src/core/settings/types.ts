@@ -87,6 +87,8 @@ export interface NewsForm {
   enabled: boolean;
   jira: boolean;
   jira_minutes: number;
+  // the knowledge base of my Jira issues: comments, files, Slack messages, a summary
+  dossiers: boolean;
   slack: boolean;
   slack_minutes: number;
   slack_dm: boolean;

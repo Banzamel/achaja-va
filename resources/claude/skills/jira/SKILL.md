@@ -7,6 +7,18 @@ description: Zadania w Jirze przez konektor Atlassian z konta Claude — co mam 
 
 Działa **tylko** z połączonym konektorem Atlassian na koncie Claude (claude.ai → Ustawienia → Konektory, w Achai: Ustawienia → Integracje). Narzędzia: `mcp__claude_ai_Atlassian_MCP__*` (zwykle odroczone — wczytaj potrzebne jednym `ToolSearch`).
 
+## Najpierw baza wiedzy zadania
+Pytanie o konkretne zadanie („co z ABC-12”, „o co chodzi w logowaniu”, „co mam tam zrobić”) zaczynaj od:
+`.\achaja.cmd knowledge issue <klucz albo słowa z tytułu>` (`--all` — wszystkie komentarze i wiadomości).
+Dostajesz w jednym miejscu: streszczenie, kto na co czeka od użytkownika, proponowany następny krok, ustalenia, notatki, opis, komentarze, listę plików, wiadomości ze Slacka i strony Confluence. Działa też bez `ToolSearch`.
+- Odpowiadaj z tego od razu. Do Jiry sięgaj tylko, gdy zadania tam nie ma, „Odczytane” jest starsze niż kilka godzin i pytanie dotyczy najnowszego stanu, albo czegoś brakuje.
+- Głosem: gdzie stoi sprawa, kto czeka i jaki jest następny krok — nie czytaj komentarzy po kolei.
+- **Pomagaj w następnym kroku:** gdy ktoś czeka na użytkownika, od razu ułóż propozycję (odpowiedź na komentarz lub na Slacku, zmiana statusu), przeczytaj ją i zapytaj „Wysłać?”. Wykonaj dopiero po „tak”.
+- „Kto na mnie czeka?”, „czym się zająć?” → `.\achaja.cmd knowledge issues --waiting`.
+- Ustalenie z rozmowy, którego nie ma w Jirze → `.\achaja.cmd knowledge issue-note ABC-12 "..."` (notatka lokalna, bez pytania o zgodę; powiedz, że zapisałaś).
+- Wiadomość oznaczona „powiązane z treści” to domysł — powiedz to, jeśli na niej opierasz odpowiedź. Z plików jest sama lista (nazwa, autor, link), nie treść: nie udawaj, że je przeczytałaś.
+- „Zsynchronizuj zadania” → `.\achaja.cmd news sync` (w tle; postęp w sekcji Zadania).
+
 ## 0. Dostęp
 `ToolSearch` z `select:mcp__claude_ai_Atlassian_MCP__getAccessibleAtlassianResources,mcp__claude_ai_Atlassian_MCP__atlassianUserInfo,mcp__claude_ai_Atlassian_MCP__searchJiraIssuesUsingJql,mcp__claude_ai_Atlassian_MCP__getJiraIssue`.
 - Brak narzędzi albo błąd autoryzacji → powiedz głosowo: „Nie mam dostępu do Jiry. Połącz konektor Atlassian w ustawieniach Claude, w zakładce Konektory.” i nic więcej nie rób.

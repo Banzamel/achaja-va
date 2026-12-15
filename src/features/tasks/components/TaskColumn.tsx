@@ -17,6 +17,7 @@ interface Props {
   onDrop: (id: number, column: Column) => void;
   onDropIssue: (key: string, status: string) => void;
   onChangeIssue: (change: JiraChange) => void;
+  onOpenIssue: (key: string) => void;
   onSave: (task: Task) => void;
   onRemove: (task: Task) => void;
   children?: ReactNode;
@@ -61,7 +62,13 @@ export function TaskColumn({ column, tasks, issues, saving, children, ...on }: P
           <TaskCard key={task.id} task={task} onSave={on.onSave} onRemove={on.onRemove} />
         ))}
         {issues.map((issue) => (
-          <JiraTaskCard key={issue.key} issue={issue} saving={saving.includes(issue.key)} onChange={on.onChangeIssue} />
+          <JiraTaskCard
+            key={issue.key}
+            issue={issue}
+            saving={saving.includes(issue.key)}
+            onChange={on.onChangeIssue}
+            onOpen={on.onOpenIssue}
+          />
         ))}
       </ul>
     </section>

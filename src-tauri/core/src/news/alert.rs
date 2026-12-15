@@ -1,7 +1,7 @@
 //! One piece of news as Achaja shows and says it: {source, title, text, voice}, built here from
 //! the model's fields with links, addresses and long numbers removed (phone::clean). The message
-//! as written goes along as "original" (and a Slack message's permalink as "url") for the window's
-//! details only: never said or pushed.
+//! as written goes along as "original" (and a Slack message's permalink as "url", its Jira issue as
+//! "issue") for the window's details only: never said or pushed.
 
 use serde_json::{json, Value};
 
@@ -49,9 +49,9 @@ pub fn from_jira(item: &Value, lang: &str) -> Option<Value> {
     )
 }
 
-/// The message's permalink when it is an https address on slack.com; anything else is dropped.
-fn permalink(item: &Value) -> String {
-    let link = item["link"].as_str().unwrap_or("").trim();
+/// A message's permalink when it is an https address on slack.com; anything else is dropped.
+pub fn slack_link(link: &str) -> String {
+    let link = link.trim();
     let host = link
         .strip_prefix("https://")
         .and_then(|rest| rest.split('/').next())
@@ -82,7 +82,7 @@ pub fn from_slack(item: &Value, lang: &str) -> Option<Value> {
     };
     let voice = format!("Slack. {from}{at}: {matter}.{ask}");
     Some(
-        json!({"source": "slack", "title": format!("Slack: {from}{at}"), "text": format!("{matter}{ask}"), "voice": voice.replace("..", "."), "original": original(item), "url": permalink(item)}),
+        json!({"source": "slack", "title": format!("Slack: {from}{at}"), "text": format!("{matter}{ask}"), "voice": voice.replace("..", "."), "original": original(item), "url": slack_link(item["link"].as_str().unwrap_or("")), "issue": item["issue"].as_str().unwrap_or("")}),
     )
 }
 

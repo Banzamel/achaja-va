@@ -36,7 +36,9 @@ The same rules in all of the owner's apps.
    playback, outputs, `speak`), `stt/` (Vosk loaded at run time), `tts/` (Edge read-aloud with the
    Sec-MS-GEC v2 token), `cast/` (Google Cast), `console/` (keys into / screen of the hidden Claude
    console), `listener/`, `claude/` (session start, workspace, account, sessions), `hooks/`,
-   `agents/`, `tokens/` (token ledger, API-price estimate, statistics, limits), `retry` (back-off for
+   `agents/`, `news/` (Jira and Slack checks, `board/` the Jira board, `dossier/` filling the
+   knowledge base of its issues), `knowledge/` (Confluence notes, `issue/` one dossier per Jira
+   issue), `tokens/` (token ledger, API-price estimate, statistics, limits), `retry` (back-off for
    outside calls), `mail/` (+ `watch/`), `gmail`, `phone/`, `homeassistant/`, `plan/` (+ jobs),
    `settings/`, `backup`, `update`, `cli/`. The app crate (`src-tauri/src`) has `commands/`
    (thin wrappers), `host/` (listener thread, console reader, supervisor, shutdown), `window/`,
@@ -89,7 +91,7 @@ Code is read far more often than it is written; write it for the next person, no
 
 ## Where the program writes
 
-Only into its own folder: `data\` (config.json, .mcp.json, .claude\, state\, models\, logs\ = the
+Only into its own folder: `data\` (config.json, .mcp.json, .claude\, state\, knowledge\, models\, logs\ = the
 Log tab as `achaja.log` rotated at 1 MB, webview\ = the WebView2 profile via `data_directory`) and
 `backups\`. There is one window: no second webview, no
 second profile. Never into `%APPDATA%`, `%LOCALAPPDATA%` or the user profile — check every

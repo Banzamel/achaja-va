@@ -1,6 +1,7 @@
 // Jira on the task board: one column per Jira status (to do first, finished ones always last), my own
 // tasks in the column that fits each state, and the filter by what an issue has to do with me.
 import { COLUMNS, type Column } from './board.ts';
+import type { Known, SyncProgress } from './dossier.ts';
 
 export type Relation = 'assigned' | 'mentioned' | 'involved';
 export type BoardFilter = 'all' | Relation | 'own';
@@ -29,12 +30,16 @@ export interface BoardIssue {
   // the issue in the browser (empty while the site is not known)
   url: string;
   mention_by: string;
+  // null: nothing about it in the knowledge base yet
+  known: Known | null;
 }
 
 export interface JiraBoard {
   state: 'off' | 'disconnected' | 'ok';
   synced: number;
   syncing: boolean;
+  // the step being read now, also one the background started (null: nothing is)
+  progress: SyncProgress | null;
   failed: boolean;
   statuses: JiraStatus[];
   issues: BoardIssue[];
