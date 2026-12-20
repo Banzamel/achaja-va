@@ -2,7 +2,7 @@
 
 # Achaja
 
-**A hands-free voice assistant for Windows, built on Claude Code.**
+**An assistant for Windows and macOS, built on Claude Code — voice is one of its many features.**
 
 Say the wake word, speak your request, finish with the end word — and listen to the answer. *Achaja* runs [Claude Code](https://claude.com/claude-code) for you in a hidden window: it runs commands on your PC, **hands work to agents in your own projects** and tells you what they did, keeps your **mailbox clean**, and controls your **home** through Home Assistant. You never have to look at the screen.
 

@@ -22,6 +22,7 @@ export type {
   TrayTexts,
   UsageWindow,
 } from './commands.ts';
+export type { AgentConversation, BridgeStatus, WaitingIssue } from './workTypes.ts';
 export {
   copyToClipboard,
   currentWindow,

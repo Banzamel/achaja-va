@@ -260,6 +260,7 @@ pub fn apply(paths: &Paths, form: &SettingsForm) -> Result<Value> {
     apply_mail(&mut config, form);
     super::news_form::apply(&mut config, &form.news);
     super::look_form::apply(&mut config, &form.look);
+    super::work_form::apply(&mut config, &form.gmail, &form.bridge);
     crate::config::save_raw(paths, &config)?;
     crate::news::morning::sync(paths, &form.news);
     Ok(config)

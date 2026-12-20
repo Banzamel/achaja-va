@@ -17,6 +17,8 @@ pub struct NewsForm {
     pub dossiers: bool,
     pub slack: bool,
     pub slack_minutes: f64,
+    /// Slack read every minute in the working hours (near real time) instead of every slack_minutes.
+    pub slack_live: bool,
     pub slack_dm: bool,
     pub slack_mentions: bool,
     /// Comma-separated channel names (without #).
@@ -42,6 +44,7 @@ impl Default for NewsForm {
             dossiers: true,
             slack: true,
             slack_minutes: 5.0,
+            slack_live: true,
             slack_dm: true,
             slack_mentions: true,
             slack_channels: String::new(),
@@ -65,6 +68,7 @@ pub fn load(config: &Config) -> NewsForm {
         dossiers: config.bool_or("news.dossiers", defaults.dossiers),
         slack: config.bool_or("news.slack", defaults.slack),
         slack_minutes: config.f64_or("news.slack_minutes", defaults.slack_minutes),
+        slack_live: config.bool_or("news.slack_live", defaults.slack_live),
         slack_dm: config.bool_or("news.slack_dm", defaults.slack_dm),
         slack_mentions: config.bool_or("news.slack_mentions", defaults.slack_mentions),
         slack_channels: config.strs("news.slack_channels").join(", "),
@@ -103,6 +107,7 @@ pub fn apply(config: &mut Value, form: &NewsForm) {
         ("dossiers", json!(form.dossiers)),
         ("slack", json!(form.slack)),
         ("slack_minutes", json!(form.slack_minutes.clamp(2.0, 120.0))),
+        ("slack_live", json!(form.slack_live)),
         ("slack_dm", json!(form.slack_dm)),
         ("slack_mentions", json!(form.slack_mentions)),
         ("slack_channels", json!(channels(&form.slack_channels))),

@@ -2,7 +2,7 @@
   "name": "achaja",
   "productName": "Achaja",
   "version": "0.22.1",
-  "description": "A hands-free voice assistant for Windows, built on Claude Code: wake word, spoken answers, project agents, mail and Home Assistant.",
+  "description": "An assistant for Windows and macOS, built on Claude Code: voice, work news from Jira and Slack, agents, mail and Home Assistant.",
   "type": "module",
   "author": "Rafał Polak (Banzamel)",
   "license": "MIT",
@@ -35,6 +35,7 @@
     "dist": "node scripts/docker.mjs sh docker/build.sh"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
     "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/plugin-dialog": "^2.8.4",
     "react": "^19.2.4",

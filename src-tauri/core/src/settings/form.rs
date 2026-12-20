@@ -100,6 +100,10 @@ pub struct SettingsForm {
     pub news: super::news_form::NewsForm,
     #[serde(default)]
     pub look: super::look_form::LookForm,
+    #[serde(default)]
+    pub gmail: super::work_form::GmailForm,
+    #[serde(default)]
+    pub bridge: super::work_form::BridgeForm,
     /// Achaja starts with Windows (the HKCU Run entry, handled by the window process).
     #[serde(default)]
     pub autostart: bool,
@@ -236,6 +240,8 @@ pub fn load(paths: &Paths, raw: &Value, editing: bool) -> SettingsForm {
         mail: mail_form(&config),
         news: super::news_form::load(&config),
         look: super::look_form::load(&config),
+        gmail: super::work_form::load_gmail(&config),
+        bridge: super::work_form::load_bridge(&config),
         editing,
         autostart: false,
     }

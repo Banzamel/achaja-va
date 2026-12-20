@@ -98,9 +98,14 @@ pub fn plan(settings: &Settings, state: &Value, at: f64, force: bool, jira_ok: b
     let (jira_due, slack_due) = (jira && jira_progress >= 1.0, slack && slack_progress >= 1.0);
     // piggyback: one run is cheaper than two shortly after each other
     (
-        jira_due || (slack_due && jira && jira_progress >= PIGGYBACK_AT),
+        jira_due || (slack_due && jira_rides(settings, jira, jira_progress)),
         slack_due || (jira_due && slack && slack_progress >= PIGGYBACK_AT),
     )
+}
+
+/// Jira rides along on a Slack check only when Slack is not live (live Slack runs every minute).
+fn jira_rides(settings: &Settings, jira: bool, progress: f64) -> bool {
+    !settings.slack_live && jira && progress >= PIGGYBACK_AT
 }
 
 /// Every source that is due (all of them when `force` or asked from the window), then delivery.
@@ -233,7 +238,7 @@ mod tests {
 
     fn settings() -> Settings {
         super::super::settings(&Config::new(
-            json!({"news": {"jira_minutes": 20, "slack_minutes": 10, "work_hours": "08:00-18:00", "work_days_only": true}}),
+            json!({"news": {"jira_minutes": 20, "slack_minutes": 10, "slack_live": false, "work_hours": "08:00-18:00", "work_days_only": true}}),
         ))
     }
 
@@ -259,6 +264,16 @@ mod tests {
         assert_eq!(plan(&settings, &state, at, false, true, true), (false, true));
         // a disconnected connector is never asked
         assert_eq!(plan(&settings, &json!({}), at, true, false, true), (false, true));
+    }
+
+    #[test]
+    fn live_slack_every_minute_without_dragging_jira() {
+        let settings = super::super::settings(&Config::new(json!({"news": {"jira_minutes": 20}})));
+        assert_eq!(settings.slack_every, 60.0);
+        let at = 100_000.0;
+        // Slack checked a minute ago, Jira 15 of 20 minutes ago: Slack alone
+        let state = json!({"jira": {"last": at - 900.0}, "slack": {"last": at - 60.0}});
+        assert_eq!(plan(&settings, &state, at, false, true, true), (false, true));
     }
 
     #[test]

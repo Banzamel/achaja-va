@@ -14,6 +14,10 @@ type StateRef<'a> = State<'a, Arc<AppState>>;
 
 #[derive(Serialize)]
 pub struct Look {
+    /// "classic" or "orzel".
+    pub style: String,
+    /// "it" or "business": which sections the menu shows.
+    pub profile: String,
     pub background: String,
     /// Empty when there is no picture to show.
     pub stamp: String,
@@ -36,6 +40,8 @@ pub fn look_info(app_state: StateRef) -> Look {
         app_state.log(&note);
     }
     Look {
+        style: form.style,
+        profile: form.profile,
         background: form.background,
         stamp,
         background_dim: form.background_dim,

@@ -6,6 +6,15 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Achaja is an assistant:** no longer "a voice assistant" - voice is one of its many features (the window, the installer, the descriptions).
+- **The Orzeł style:** Settings → General → Look → Style chooses Classic (violet, glass) or Orzeł - inFakt's colours, light and dark, solid surfaces with blue accents, the Figtree typeface (bundled) and its own logo in the top bar (`app.style`). The program's icon stays the same.
+- **Profiles IT and Business:** Settings → Look → Profile. Business hides the technical sections (Agents, Terminal, Claude, Log) from the menu, nothing is switched off (`app.profile`). The menu on the left groups them under "Technical"; the greeting moved to Start.
+- **New Start:** a band with the mic, the greeting, the command bar and the quick commands, and under it "Waiting for you" - what needs you now, most pressing first: Claude asking for a yes, urgent Slack messages and those waiting for an answer (with a draft), Jira issues where someone waits or mentioned you (with the next step), a meeting starting within 15 minutes, today's important mail. Each row has its action (Reply, Summarize, Join, open in Slack or Jira) and "Done", which is remembered. The status tiles left the stage.
+- **Slack in real time:** with `news.slack_live` (on by default) Slack is checked every minute in the working hours and each message is analysed: how urgent it is, whether its sender waits for an answer, and a ready draft or the next step. Jira keeps its own pace. Uses more tokens than checking every few minutes.
+- **Gmail: labels and filters:** while tidying, Achaja proposes labels for recurring mail and creates them through the Gmail connector (`gmail.labels`); it also proposes Gmail filters (`achaja gmail propose|filters|approve|reject`), and approved ones are imported in Gmail's settings through Claude in Chrome (`gmail filters-file`), after a yes or on its own (`gmail.filters`: ask, auto, off). Settings → Notifications → Gmail tidying.
+- **Agents:** "Project agents" are now "Agents". Each agent remembers its conversations (`achaja agent sessions`, `agent run --session <id or number>`): the Agents tab picks one, sends the agent a message straight away, or opens the conversation in a terminal to talk to the agent directly.
+- **The bridge (Most):** two Achaja installs (e.g. two Claude accounts or two organizations) talk through a shared folder (`bridge`: `enabled`, `folder`, `name`, `allow`; Settings → General). The voice session writes with `achaja bridge post`; new messages are read in the background by a separate Claude run (the gate refuses risky actions) that answers when needed. The window shows only the state in the top bar - nothing new, reading, or a tick when everything is read - and matters to decide come to the conversation as a note. Its tokens show in the statistics.
+
 ## [0.22.1] - 2026-12-15
 
 - **Tasks: choose the columns:** "Columns" over the board ticks which statuses are shown, and "Hide empty" leaves out those without cards (the to-do column, where new tasks are added, stays). The choice is remembered.

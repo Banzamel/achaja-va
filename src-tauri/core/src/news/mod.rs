@@ -60,6 +60,8 @@ pub struct Settings {
     pub dossier_slack_every: f64,
     pub slack: bool,
     pub slack_every: f64,
+    /// Slack every minute; Jira then never rides along on a Slack check (it would run far too often).
+    pub slack_live: bool,
     pub slack_dm: bool,
     pub slack_mentions: bool,
     pub channels: Vec<String>,
@@ -81,7 +83,8 @@ pub fn settings(config: &Config) -> Settings {
         dossiers: form.dossiers,
         dossier_slack_every: config.f64_or("news.dossier_slack_hours", 24.0).clamp(1.0, 168.0) * 3600.0,
         slack: form.slack,
-        slack_every: form.slack_minutes.clamp(2.0, 120.0) * 60.0,
+        slack_every: slack_every(&form),
+        slack_live: form.slack_live,
         slack_dm: form.slack_dm,
         slack_mentions: form.slack_mentions,
         channels: config.strs("news.slack_channels"),
@@ -92,6 +95,17 @@ pub fn settings(config: &Config) -> Settings {
         work_days_only: form.work_days_only,
         model: config.str_or("news.model", "haiku"),
     }
+}
+
+/// The news loop ticks once a minute, so "live" means every tick.
+const LIVE_EVERY_SECS: f64 = 60.0;
+
+/// Seconds between Slack checks: one loop tick when live, else news.slack_minutes.
+fn slack_every(form: &crate::settings::news_form::NewsForm) -> f64 {
+    if form.slack_live {
+        return LIVE_EVERY_SECS;
+    }
+    form.slack_minutes.clamp(2.0, 120.0) * 60.0
 }
 
 fn channels_cmd(paths: &Paths, action: &str, name: Option<String>) -> Result<()> {

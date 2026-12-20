@@ -64,6 +64,7 @@ const form = (): SettingsForm => ({
     dossiers: true,
     slack: true,
     slack_minutes: 5,
+    slack_live: true,
     slack_dm: true,
     slack_mentions: true,
     slack_channels: '',
@@ -76,6 +77,8 @@ const form = (): SettingsForm => ({
     morning_at: '08:00',
   },
   look: {
+    style: 'classic',
+    profile: 'it',
     background: 'space',
     background_image: '',
     background_dim: 45,
@@ -83,6 +86,8 @@ const form = (): SettingsForm => ({
     fullscreen: true,
     quick_actions: [],
   },
+  gmail: { labels: true, filters: 'ask' },
+  bridge: { enabled: false, folder: '', name: '' },
   autostart: false,
   editing: false,
 });

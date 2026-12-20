@@ -1,7 +1,11 @@
-//! Project agents: Claude started in a project's folder with that project's own rules, its
-//! progress in the Agents tab and its report back to Achaja (`achaja agent ...`).
+//! Agents: Claude started in a project's folder with that project's own rules, its progress in
+//! the Agents tab and its report back to Achaja (`achaja agent ...`). Every conversation of an
+//! agent is remembered (history.rs), so the user can go back to one or talk to the agent directly
+//! in a terminal (console.rs).
 
 pub mod args;
+pub mod console;
+pub mod history;
 pub mod resolve;
 pub mod run;
 pub mod stream;
@@ -90,7 +94,12 @@ pub enum AgentCmd {
         prompt_file: Option<String>,
         #[arg(long)]
         new: bool,
+        /// Wraca do wskazanej rozmowy agenta: id albo numer z `agent sessions`
+        #[arg(long)]
+        session: Option<String>,
     },
+    /// Rozmowy agenta, od najnowszej
+    Sessions { project: String },
     /// Pelny ostatni wynik agenta
     Last { project: String },
     /// Przerywa prace agenta
@@ -175,6 +184,24 @@ fn print_status(paths: &Paths) {
     }
 }
 
+fn print_sessions(paths: &Paths, name: &str) {
+    let list = history::load(paths, name);
+    if list.is_empty() {
+        println!("Agent {name} nie ma jeszcze zapisanych rozmow.");
+    }
+    for (i, conversation) in list.iter().enumerate() {
+        let when = crate::plan::schedule::from_ts(conversation.last).format("%H:%M %d.%m");
+        println!(
+            "{}. {when} ({} zlecen) {} | ostatnio: {} | id {}",
+            i + 1,
+            conversation.runs,
+            conversation.first,
+            conversation.latest,
+            conversation.id
+        );
+    }
+}
+
 pub fn cli(paths: &Paths, cmd: AgentCmd) -> Result<i32> {
     let config = config::load(paths)?;
     match cmd {
@@ -185,8 +212,17 @@ pub fn cli(paths: &Paths, cmd: AgentCmd) -> Result<i32> {
             prompt,
             prompt_file,
             new,
+            session,
         } => {
             let (name, folder) = resolve::resolve(&project, &config)?;
+            let session = match session {
+                Some(wanted) => Some(history::find(paths, &name, &wanted).ok_or_else(|| {
+                    AppError::msg(format!(
+                        "Agent {name} nie ma rozmowy {wanted} (zobacz: achaja agent sessions {name})."
+                    ))
+                })?),
+                None => None,
+            };
             let text = match (prompt_file, prompt) {
                 (Some(file), _) => std::fs::read_to_string(file)?,
                 (None, Some(prompt)) => prompt,
@@ -195,7 +231,18 @@ pub fn cli(paths: &Paths, cmd: AgentCmd) -> Result<i32> {
             if text.trim().is_empty() {
                 return Err(AppError::msg("Brak tresci zlecenia (--prompt lub --prompt-file)."));
             }
-            return run::run(paths, &config, &name, &folder, &text, new);
+            let start = run::Start {
+                name: &name,
+                folder: &folder,
+                prompt: &text,
+                new,
+                session: session.as_deref(),
+            };
+            return run::run(paths, &config, &start);
+        }
+        AgentCmd::Sessions { project } => {
+            let (name, _) = resolve::resolve(&project, &config)?;
+            print_sessions(paths, &name);
         }
         AgentCmd::Last { project } => {
             let (name, _) = resolve::resolve(&project, &config)?;

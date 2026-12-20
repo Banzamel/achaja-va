@@ -1,0 +1,52 @@
+/* The Orzeł style (inFakt's colours): solid surfaces with a thin border and a soft shadow instead
+   of glass, the blue accent filling buttons, calmer corners, and Figtree (bundled, OFL) - close to
+   inFakt's own typeface. The palettes are in core/theme/orzel.ts. */
+@import '@fontsource-variable/figtree/wght.css';
+
+/* every text but the monospaced ones (code, the terminal, the log, times) */
+:root[data-style='orzel'] body,
+:root[data-style='orzel'] body *:not(pre, code, .log, .text-panel.mono, .today-time, .tl time, .titlebar *) {
+  font-family: 'Figtree Variable', 'Segoe UI', sans-serif;
+}
+:root[data-style='orzel'] body {
+  background: var(--c-bg);
+}
+:root[data-style='orzel'] .glass {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  backdrop-filter: none;
+  box-shadow: 0 1px 2px rgb(24 28 32 / 6%);
+}
+:root[data-style='orzel'][data-theme='dark'] .glass {
+  box-shadow: none;
+}
+:root[data-style='orzel'] .btn {
+  border-radius: 8px;
+}
+:root[data-style='orzel'] .btn-accent {
+  background: var(--c-accent) !important;
+  border-color: var(--c-accent);
+  color: #fff;
+}
+:root[data-style='orzel'] .btn-accent:hover:not(:disabled) {
+  background: var(--c-accent-hover) !important;
+  color: #fff;
+}
+:root[data-style='orzel'] .ask-bar {
+  border-radius: 12px !important;
+  box-shadow: none;
+}
+:root[data-style='orzel'] .hero-orb {
+  background: radial-gradient(circle, var(--c-accent-soft) 0%, transparent 70%);
+}
+:root[data-style='orzel'] .top-brand {
+  letter-spacing: 0;
+}
+:root[data-style='orzel'] .side-nav.selected {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+:root[data-style='orzel'] .queue-suggestion {
+  border-left: 3px solid var(--c-accent);
+}

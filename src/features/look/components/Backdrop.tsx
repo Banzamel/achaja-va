@@ -16,10 +16,13 @@ export function Backdrop() {
   const mode = look?.background ?? 'space';
   const picture = PICTURE_BACKGROUNDS.includes(mode) && !!url;
   const dim = (look?.background_dim ?? DEFAULT_DIM) / 100;
-  const on = mode === 'space' || picture;
+  // the Orzeł style is solid: no sky, no picture, no glass
+  const solid = look?.style === 'orzel';
+  const on = !solid && (mode === 'space' || picture);
   useEffect(() => {
     document.documentElement.dataset.glass = on ? 'on' : 'off';
   }, [on]);
+  if (solid) return null;
   if (mode === 'space') return <SpaceSky />;
   if (!picture || !url) return null;
   const style = box ? { left: box.left, top: box.top, width: box.width, height: box.height } : { inset: 0 };

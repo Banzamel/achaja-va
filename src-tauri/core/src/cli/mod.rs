@@ -16,6 +16,7 @@ pub const COMMANDS: &[&str] = &[
     "gmail",
     "phone",
     "news",
+    "bridge",
     "knowledge",
     "tasks",
     "ha",
@@ -36,7 +37,7 @@ pub const COMMANDS: &[&str] = &[
 ];
 
 #[derive(Debug, Parser)]
-#[command(name = "achaja", version = crate::VERSION, about = "Achaja - narzedzia asystentki glosowej (bez polecenia: okno Achai)")]
+#[command(name = "achaja", version = crate::VERSION, about = "Achaja - narzedzia asystentki (bez polecenia: okno Achai)")]
 struct Cli {
     #[command(subcommand)]
     command: Cmd,
@@ -84,6 +85,11 @@ enum Cmd {
         #[command(subcommand)]
         command: crate::news::NewsCmd,
     },
+    /// Most: rozmowa z innymi instancjami Achai przez wspolny folder
+    Bridge {
+        #[command(subcommand)]
+        command: crate::bridge::BridgeCmd,
+    },
     /// Home Assistant: stan, klimatyzacja, uslugi, obszary
     Ha {
         #[arg(long, global = false)]
@@ -93,7 +99,7 @@ enum Cmd {
         #[command(subcommand)]
         command: crate::homeassistant::HaCmd,
     },
-    /// Agenci projektow
+    /// Agenci
     Agent {
         #[command(subcommand)]
         command: crate::agents::AgentCmd,
@@ -160,6 +166,7 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Cmd::Gmail { command } => crate::gmail::run(paths, command),
         Cmd::Phone { command } => crate::phone::cli(paths, command),
         Cmd::News { command } => crate::news::cli(paths, command),
+        Cmd::Bridge { command } => crate::bridge::cli(paths, command),
         Cmd::Knowledge { command } => crate::knowledge::cli(paths, command),
         Cmd::Tasks { command } => crate::tasks::cli(paths, command),
         Cmd::Ha {

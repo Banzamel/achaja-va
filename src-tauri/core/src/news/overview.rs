@@ -6,12 +6,15 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::config::Config;
+use crate::knowledge::issue::model::Dossier;
 use crate::paths::Paths;
 
 /// All the news kept (deliver::RECENT_KEPT): the window picks the Slack ones out of them.
 const RECENT_SHOWN: usize = 30;
 /// The Jira card scrolls, so its list may be long.
 const OPEN_SHOWN: usize = 30;
+/// The Start screen lists what waits for me; more would bury the rest of the queue.
+const WAITING_SHOWN: usize = 10;
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Recent {
@@ -23,6 +26,26 @@ pub struct Recent {
     /// A Slack message's permalink (empty for Jira and older news).
     pub url: String,
     pub at: f64,
+    /// The message's id (channel:ts), so the window can mark it handled; empty for Jira.
+    pub id: String,
+    /// The sender waits for an answer.
+    pub reply: bool,
+    /// "high", "normal" or "low" (older news: "normal").
+    pub urgency: String,
+    /// A ready answer or the next step, written by the check (empty when none).
+    pub suggestion: String,
+}
+
+/// A Jira issue where someone waits for me, from its dossier in the knowledge base.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Waiting {
+    pub key: String,
+    pub title: String,
+    pub url: String,
+    /// Who waits and for what.
+    pub waiting: String,
+    /// The suggested next step (may be empty).
+    pub next: String,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -42,6 +65,8 @@ pub struct Overview {
     pub quiet_from: String,
     /// The hours the news are checked in ("07:00-19:00", empty = always): the cards say when.
     pub work_hours: String,
+    /// My issues where someone waits for me (the Start screen's queue).
+    pub waiting: Vec<Waiting>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -128,6 +153,10 @@ pub fn from(config: &Config, state: &Value) -> Overview {
             original: string(&alert["original"]),
             url: string(&alert["url"]),
             at: alert["at"].as_f64().unwrap_or(0.0),
+            id: string(&alert["id"]),
+            reply: alert["reply"].as_bool().unwrap_or(false),
+            urgency: alert["urgency"].as_str().unwrap_or("normal").to_string(),
+            suggestion: string(&alert["suggestion"]),
         })
         .collect();
     Overview {
@@ -143,11 +172,30 @@ pub fn from(config: &Config, state: &Value) -> Overview {
         quiet_from: quiet_from(config),
         work_hours: config.str_or("news.work_hours", "07:00-19:00"),
         open_issues: issues(state),
+        waiting: Vec::new(),
     }
 }
 
+/// The dossiers where someone still waits for me (the summary leaves it empty once I answered).
+pub fn waiting(dossiers: &[Dossier]) -> Vec<Waiting> {
+    dossiers
+        .iter()
+        .filter(|dossier| !dossier.waiting.trim().is_empty())
+        .take(WAITING_SHOWN)
+        .map(|dossier| Waiting {
+            key: dossier.key.clone(),
+            title: dossier.title.clone(),
+            url: dossier.url.clone(),
+            waiting: dossier.waiting.clone(),
+            next: dossier.next.clone(),
+        })
+        .collect()
+}
+
 pub fn overview(paths: &Paths) -> Overview {
-    from(&crate::config::load_or_default(paths), &super::check::state(paths))
+    let mut overview = from(&crate::config::load_or_default(paths), &super::check::state(paths));
+    overview.waiting = waiting(&crate::knowledge::issue::store::all(paths));
+    overview
 }
 
 #[cfg(test)]
@@ -168,6 +216,25 @@ mod tests {
             ("connected", "")
         );
         assert_eq!(overview.recent[0].title, "Slack: Marek");
+        assert_eq!(
+            (overview.recent[0].reply, overview.recent[0].urgency.as_str()),
+            (false, "normal")
+        );
+    }
+
+    #[test]
+    fn waiting_lists_only_issues_with_someone_waiting() {
+        let dossier = |key: &str, waiting: &str| Dossier {
+            key: key.into(),
+            waiting: waiting.into(),
+            ..Dossier::default()
+        };
+        let rows = waiting(&[dossier("A-1", ""), dossier("A-2", "Ola czeka na opis")]);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(
+            (rows[0].key.as_str(), rows[0].waiting.as_str()),
+            ("A-2", "Ola czeka na opis")
+        );
     }
 
     #[test]

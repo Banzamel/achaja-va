@@ -8,6 +8,7 @@ import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { Toggle } from '../../../shared/ui/Toggle.tsx';
+import { BridgeSection } from '../components/BridgeSection.tsx';
 import { LookSection } from '../components/LookSection.tsx';
 import { SelectBox } from '../components/SelectBox.tsx';
 import { SetRow } from '../components/SetRow.tsx';
@@ -87,6 +88,7 @@ export function GeneralPage() {
           </SetRow>
         </SetSection>
         <LookSection />
+        <BridgeSection />
       </div>
       <div className="set-column">
         <VoiceSection />

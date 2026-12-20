@@ -10,13 +10,29 @@ use crate::phone::clean;
 /// The original stays readable in the details window without growing state.json past reason.
 const ORIGINAL_CHARS: usize = 1500;
 
+/// A suggested answer is a few sentences; a longer one is not an answer to send.
+const SUGGESTION_CHARS: usize = 600;
+
+/// The model's urgency, or "normal" for anything it did not mean as one of the three.
+fn urgency(item: &Value) -> &'static str {
+    match item["urgency"].as_str() {
+        Some("high") => "high",
+        Some("low") => "low",
+        _ => "normal",
+    }
+}
+
 /// The text as written, without control characters (line breaks stay), at most ORIGINAL_CHARS.
 fn original(item: &Value) -> String {
-    let text = item["original"].as_str().unwrap_or("");
+    plain(item["original"].as_str().unwrap_or(""), ORIGINAL_CHARS)
+}
+
+/// A text without control characters (line breaks stay), at most `limit` characters.
+fn plain(text: &str, limit: usize) -> String {
     let kept: String = text
         .chars()
         .filter(|x| *x == '\n' || !x.is_control())
-        .take(ORIGINAL_CHARS)
+        .take(limit)
         .collect();
     kept.trim().to_string()
 }
@@ -81,9 +97,19 @@ pub fn from_slack(item: &Value, lang: &str) -> Option<Value> {
         _ => "",
     };
     let voice = format!("Slack. {from}{at}: {matter}.{ask}");
-    Some(
-        json!({"source": "slack", "title": format!("Slack: {from}{at}"), "text": format!("{matter}{ask}"), "voice": voice.replace("..", "."), "original": original(item), "url": slack_link(item["link"].as_str().unwrap_or("")), "issue": item["issue"].as_str().unwrap_or("")}),
-    )
+    Some(json!({
+        "source": "slack",
+        "id": item["id"].as_str().unwrap_or(""),
+        "title": format!("Slack: {from}{at}"),
+        "text": format!("{matter}{ask}"),
+        "voice": voice.replace("..", "."),
+        "original": original(item),
+        "url": slack_link(item["link"].as_str().unwrap_or("")),
+        "issue": item["issue"].as_str().unwrap_or(""),
+        "reply": waits,
+        "urgency": urgency(item),
+        "suggestion": plain(item["suggestion"].as_str().unwrap_or(""), SUGGESTION_CHARS),
+    }))
 }
 
 #[cfg(test)]
@@ -109,6 +135,17 @@ mod tests {
             "Slack. Marek #dev: Pyta o wdrożenie. Czeka na odpowiedź."
         );
         assert!(from_slack(&json!({"from": "", "matter": ""}), "pl").is_none());
+        assert_eq!(
+            (slack["reply"].as_bool(), slack["urgency"].as_str()),
+            (Some(true), Some("normal"))
+        );
+        let urgent =
+            json!({"from": "Ola", "matter": "x", "urgency": "high", "suggestion": "Sprawdzę i dam znać.\u{7}"});
+        let urgent = from_slack(&urgent, "pl").unwrap();
+        assert_eq!(
+            (urgent["urgency"].as_str(), urgent["suggestion"].as_str()),
+            (Some("high"), Some("Sprawdzę i dam znać."))
+        );
     }
 
     #[test]

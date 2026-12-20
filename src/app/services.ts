@@ -13,12 +13,14 @@ import { applyConfig } from './startApp.ts';
 export function createServices(): ServiceRegistry {
   const registry = new ServiceRegistry();
   const i18n = registry.add(I18nService, new I18nService());
-  registry.add(ThemeService, new ThemeService());
+  const theme = registry.add(ThemeService, new ThemeService());
   registry.add(ModalService, new ModalService());
   registry.add(AssistantService, new AssistantService(i18n));
   registry.add(ClaudeService, new ClaudeService());
   registry.add(TodayService, new TodayService());
-  registry.add(LookService, new LookService());
+  const look = registry.add(LookService, new LookService());
+  // the style comes with the look (config.json app.style), read at start and after Settings
+  look.store.subscribe(() => theme.setStyle(look.store.get().look?.style ?? 'classic'));
   registry.add(SettingsService, new SettingsService(() => applyConfig(registry)));
   return registry;
 }

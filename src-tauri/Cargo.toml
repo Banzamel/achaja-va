@@ -1,7 +1,7 @@
 [package]
 name = "achaja"
 version = "0.0.0"
-description = "Achaja - a hands-free voice assistant for Windows, built on Claude Code"
+description = "Achaja - an assistant for Windows and macOS, built on Claude Code"
 authors = ["Rafał Polak (Banzamel)"]
 license = "MIT"
 edition = "2021"

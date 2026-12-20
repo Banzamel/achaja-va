@@ -6,6 +6,7 @@
 pub mod agents;
 pub mod audio_routing;
 pub mod backup;
+pub mod bridge;
 pub mod cast;
 pub mod chat;
 pub mod claude;

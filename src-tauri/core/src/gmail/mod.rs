@@ -1,8 +1,11 @@
 //! `achaja gmail ...`: what the Claude Gmail connector lacks for the `gmail` skill — leaving a
 //! mailing list (one-click POST of RFC 8058 when the sender supports it; a mailto is handed back
 //! for Claude to send after the user's yes; a web link is only named, never opened), the user's
-//! keep/junk sender rules and the log of clean-ups. Exit 3: Claude or the user has to act.
+//! keep/junk sender rules, the log of clean-ups and the filters proposed for Gmail (filters.rs,
+//! proposals.rs). Exit 3: Claude or the user has to act.
 
+pub mod filters;
+pub mod proposals;
 mod unsubscribe;
 
 pub use unsubscribe::parse_header;
@@ -41,6 +44,34 @@ pub enum GmailCmd {
     Forget { sender: String },
     /// Zasady i historia wypisan
     Rules,
+    /// Proponuje filtr Gmaila: etykieta dla poczty od nadawcy, z tematem albo slowami
+    Propose {
+        #[arg(long)]
+        label: String,
+        #[arg(long, default_value = "")]
+        from: String,
+        #[arg(long, default_value = "")]
+        subject: String,
+        #[arg(long, default_value = "")]
+        words: String,
+        /// Poczta omija skrzynke odbiorcza
+        #[arg(long)]
+        archive: bool,
+        #[arg(long)]
+        mark_read: bool,
+        #[arg(long, default_value = "")]
+        note: String,
+    },
+    /// Propozycje filtrow i tryb (pytaj / samodzielnie / wylaczone)
+    Filters,
+    /// Zatwierdza propozycje: numer albo all
+    Approve { which: String },
+    /// Usuwa propozycje: numer albo all
+    Reject { which: String },
+    /// Plik importu zatwierdzonych filtrow (dla Claude in Chrome)
+    FiltersFile,
+    /// Zatwierdzone filtry zostaly zaimportowane w Gmailu
+    FiltersDone,
     /// Zapis wyniku przegladu
     Log {
         #[arg(long, default_value_t = 0)]
@@ -149,6 +180,32 @@ pub fn run(paths: &Paths, cmd: GmailCmd) -> Result<i32> {
         GmailCmd::Junk { sender, note } => set_rule(paths, "junk", &sender, note),
         GmailCmd::Forget { sender } => set_rule(paths, "forget", &sender, String::new()),
         GmailCmd::Rules => print_rules(paths),
+        GmailCmd::Propose {
+            label,
+            from,
+            subject,
+            words,
+            archive,
+            mark_read,
+            note,
+        } => {
+            let filter = filters::Filter {
+                label: label.trim().to_string(),
+                from: from.trim().to_string(),
+                subject: subject.trim().to_string(),
+                words: words.trim().to_string(),
+                archive,
+                mark_read,
+                note: note.trim().to_string(),
+                state: String::new(),
+            };
+            proposals::propose(paths, &crate::config::load(paths)?, filter)
+        }
+        GmailCmd::Filters => proposals::print(paths, &crate::config::load(paths)?),
+        GmailCmd::Approve { which } => proposals::approve(paths, &which),
+        GmailCmd::Reject { which } => proposals::remove(paths, &which),
+        GmailCmd::FiltersFile => proposals::write_file(paths),
+        GmailCmd::FiltersDone => proposals::done(paths),
         GmailCmd::Log {
             trashed,
             spam,

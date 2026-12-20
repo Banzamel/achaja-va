@@ -1,0 +1,153 @@
+/* The Start screen: the band with the orb, the greeting and the command bar, then "Waiting for
+   you" as one list of rows, most pressing first. */
+.stage.start {
+  justify-content: flex-start;
+  gap: 18px;
+  overflow: auto;
+}
+.start-hero {
+  width: 100%;
+  max-width: 1040px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 22px 26px;
+}
+.start-hero .hero-orb {
+  width: 136px;
+  height: 136px;
+}
+.start-ask {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.start-ask .ask {
+  max-width: none;
+  align-items: stretch;
+}
+.start-greeting h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+.start-greeting span {
+  color: var(--c-muted);
+  font-size: 14px;
+}
+.start-ask .quick {
+  justify-content: flex-start;
+}
+
+.queue {
+  width: 100%;
+  max-width: 1040px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.queue-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.queue-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+.queue-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  align-items: center;
+  padding: 12px 18px;
+  border-left: 3px solid transparent;
+}
+.queue-row + .queue-row {
+  border-top: 1px solid var(--c-border);
+}
+.queue-row.urgent {
+  border-left-color: var(--c-orange);
+}
+.queue-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.queue-source {
+  font-size: 12px;
+  color: var(--c-muted);
+}
+.queue-source b {
+  color: var(--c-accent-text);
+  font-weight: 600;
+}
+.queue-title {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.queue-title:disabled {
+  cursor: default;
+}
+.queue-actions {
+  display: flex;
+  gap: 8px;
+}
+.queue-detail {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  color: var(--c-muted);
+}
+.queue-detail p {
+  margin: 4px 0;
+}
+.queue-suggestion {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--c-accent-soft);
+  color: var(--c-text);
+}
+
+/* the agent's conversation and the message to it, under its log */
+.agent-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.agent-talk-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.agent-talk-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* the Most's chip in the top bar */
+.top-chip.bridge.busy i {
+  background: var(--c-accent);
+  animation: orb-pulse 1.2s ease-out infinite;
+}
+.top-chip.bridge.quiet i {
+  background: var(--c-muted);
+}

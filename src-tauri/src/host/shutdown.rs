@@ -18,6 +18,7 @@ fn background_pids(paths: &Paths) -> Vec<u32> {
     let mut pids: Vec<u32> = [
         read_value(&paths.state().join("mail").join("status.json"))["pid"].as_u64(),
         read_value(&paths.state().join("phone").join("run.json"))["pid"].as_u64(),
+        read_value(&paths.state().join("bridge-run.json"))["pid"].as_u64(),
     ]
     .into_iter()
     .flatten()

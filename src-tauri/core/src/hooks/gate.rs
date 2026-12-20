@@ -63,7 +63,8 @@ fn rules() -> &'static [Rule] {
 /// Connector tools that change something other people see: sending and deleting, but also
 /// Jira and Confluence writes (createJiraIssue, transitionJiraIssue, addOrEditJiraIssueComment,
 /// updateConfluenceContent, Atlassian's executeWrite / executeDestructive), Slack's scheduled
-/// messages and canvases, and answers to calendar invitations.
+/// messages and canvases, and answers to calendar invitations. Making a Gmail label is not one of
+/// them: only the user sees it and it changes no mail (deleting a label still asks).
 pub fn mcp_risky(name: &str) -> bool {
     static RISKY: OnceLock<Option<Regex>> = OnceLock::new();
     static SAFE: OnceLock<Option<Regex>> = OnceLock::new();
@@ -74,7 +75,7 @@ pub fn mcp_risky(name: &str) -> bool {
             .ok()
     });
     let safe = SAFE.get_or_init(|| {
-        RegexBuilder::new("draft|^get|^list|^search|^read|^query")
+        RegexBuilder::new("draft|^get|^list|^search|^read|^query|^create_label$")
             .case_insensitive(true)
             .build()
             .ok()
@@ -187,6 +188,8 @@ mod tests {
     fn mcp_tools() {
         assert!(risky("mcp__claude_ai_Gmail__send_message", &json!({})).is_some());
         assert!(risky("mcp__claude_ai_Gmail__create_draft", &json!({})).is_none());
+        assert!(risky("mcp__claude_ai_Gmail__create_label", &json!({})).is_none());
+        assert!(risky("mcp__claude_ai_Gmail__delete_label", &json!({})).is_some());
         assert!(risky("mcp__home-assistant__HassTurnOn", &json!({})).is_none());
     }
 

@@ -86,12 +86,7 @@ pub fn report(name: &str, result: &Value) -> String {
         .as_str()
         .filter(|text| !text.is_empty())
         .unwrap_or("(brak tekstu)");
-    let mut lines = vec![
-        format!("# Wynik agenta projektu {name}"),
-        meta,
-        String::new(),
-        body.to_string(),
-    ];
+    let mut lines = vec![format!("# Wynik agenta {name}"), meta, String::new(), body.to_string()];
     if let Some(denials) = result["permission_denials"].as_array().filter(|list| !list.is_empty()) {
         lines.push(String::new());
         lines.push("## Zablokowane akcje (wymagaja zgody uzytkownika)".into());

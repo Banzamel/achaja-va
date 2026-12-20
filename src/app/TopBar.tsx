@@ -1,7 +1,10 @@
 // The top of the full-screen window, as in the approved design: the brand, the connectors' chips,
 // the clock and date, the menu, Settings, minimize and close (a full-screen app has no title bar).
 import { useEffect, useState } from 'react';
-import logo from '../assets/achaja.svg';
+import classicLogo from '../assets/achaja.svg';
+import orzelLogo from '../assets/orzel.svg';
+import { LookService } from '../features/look/index.ts';
+import { BridgeChip } from './BridgeChip.tsx';
 import { AppMenu, AssistantService } from '../features/assistant/index.ts';
 import { TodayService } from '../features/today/index.ts';
 import { windowFrame } from '../platform/index.ts';
@@ -33,6 +36,9 @@ export function TopBar() {
   const { tick } = useStore(assistant.store);
   const muted = tick?.muted ?? false;
   const { time, date } = useClock(lang);
+  // the Orzeł style has its own logo; the program's icon stays the same
+  const { look } = useStore(useService(LookService).store);
+  const logo = look?.style === 'orzel' ? orzelLogo : classicLogo;
   const chip = (label: string, status: string | undefined) => {
     const ok = status === 'connected';
     return (
@@ -55,11 +61,14 @@ export function TopBar() {
       <div className="top-brand">
         <img src={logo} alt="" />
         <div>
-          ACHAJA<small>{t('side.subtitle')}</small>
+          Achaja<small>{t('side.subtitle')}</small>
         </div>
       </div>
       <span className="grow" />
-      <div className="top-chips">{chips}</div>
+      <div className="top-chips">
+        {chips}
+        <BridgeChip />
+      </div>
       <span className="grow" />
       <div className="top-clock">
         <span>{time}</span>

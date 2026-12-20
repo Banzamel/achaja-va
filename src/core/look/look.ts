@@ -13,7 +13,16 @@ export const BACKGROUNDS: Background[] = ['space', 'wallpaper', 'clear', 'image'
 // Modes that show a picture behind the panels (the dim applies to them).
 export const PICTURE_BACKGROUNDS: Background[] = ['wallpaper', 'clear', 'image'];
 
+// "classic": violet glass over the night sky; "orzel": solid, inFakt's blue, its own logo.
+export type Style = 'classic' | 'orzel';
+// "it": every section; "business": without the technical ones (TECH_TABS).
+export type Profile = 'it' | 'business';
+export const STYLES: Style[] = ['classic', 'orzel'];
+export const PROFILES: Profile[] = ['it', 'business'];
+
 export interface Look {
+  style: Style;
+  profile: Profile;
   background: Background;
   stamp: string;
   // 0-80: how much the picture is darkened (lightened in the light theme)

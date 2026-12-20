@@ -6,6 +6,7 @@ import { ANNOUNCE } from '../../../core/settings/types.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Check } from '../../../shared/ui/Check.tsx';
+import { GmailSection } from '../components/GmailSection.tsx';
 import { PhoneSection } from '../components/PhoneSection.tsx';
 import { SetRow } from '../components/SetRow.tsx';
 import { SetSection } from '../components/SetSection.tsx';
@@ -39,6 +40,7 @@ export function NotificationsPage() {
             />
           </SetRow>
         </SetSection>
+        <GmailSection data={data} />
       </div>
       <div className="set-column">
         <SetSection title={t('not.mail')}>

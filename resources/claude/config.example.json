@@ -32,6 +32,10 @@
     "_show_console_on_prompt": "Gdy Claude pyta o zgodę, pokazuj też prawdziwe okno konsoli (odpowiedzieć można w zakładce Terminal). / Also pop up the real console window while Claude waits for a permission answer (the Terminal tab is enough).",
     "theme": "auto",
     "_theme": "Wygląd okien: auto (jak tryb aplikacji w Windows), light albo dark. / Window theme: auto (follows Windows), light or dark.",
+    "style": "classic",
+    "_style": "Styl okna: classic (fiolet, szkło) albo orzel (barwy inFaktu, pełne tła, własne logo). / Window style: classic (violet, glass) or orzel (inFakt's colours, solid surfaces, its own logo).",
+    "profile": "it",
+    "_profile": "it pokazuje wszystkie sekcje, business chowa techniczne (Agenci, Terminal, Claude, Dziennik). / it shows every section, business hides the technical ones (Agents, Terminal, Claude, Log).",
     "tray": true,
     "restart_closed_session": true,
     "update_check": true,
@@ -120,6 +124,27 @@
     "_comment": "Notatki z przeczytanych stron Confluence w folderze knowledge (achaja knowledge). Starsze niż tyle dni są sprawdzane ponownie. / Notes of read Confluence pages; older ones are checked again.",
     "max_age_days": 30
   },
+  "gmail": {
+    "_comment": "Porządki w Gmailu przez konektor Gmail. / Gmail tidying through the Gmail connector.",
+    "labels": true,
+    "_labels": "Proponuj etykiety dla powtarzalnej poczty. / Propose labels for recurring mail.",
+    "filters": "ask",
+    "_filters": "Filtry Gmaila (import przez Claude in Chrome): ask = po zgodzie, auto = samodzielnie, off = wcale. / Gmail filters (imported through Claude in Chrome): ask, auto or off."
+  },
+  "bridge": {
+    "_comment": "Opcjonalne: most z inną instancją Achai (inne konto Claude albo organizacja) przez wspólny folder, np. na OneDrive. Użytkownik widzi tylko stan. / Optional: a bridge to another Achaja instance (another Claude account or organization) through a shared folder; the user sees only a status.",
+    "enabled": false,
+    "folder": "",
+    "_folder": "Wspólny folder obu instancji (musi istnieć). / The folder both instances share (must exist).",
+    "name": "",
+    "_name": "Nazwa tej instancji; puste = użytkownik i komputer. / This instance's name; empty = user and computer.",
+    "poll_seconds": 10,
+    "model": "sonnet",
+    "allow": [],
+    "_allow": "Instancje, od których czytać wiadomości; puste = wszystkie w folderze. / Instances to read from; empty = all in the folder.",
+    "max_budget_usd": 1.0,
+    "timeout_minutes": 10
+  },
   "news": {
     "_comment": "Opcjonalne: nowości z pracy przez konektory z konta Claude (Atlassian, Slack), tylko do odczytu. Każda nowość to notatka w rozmowie i powiadomienie na ekranie; głos i telefon na życzenie. / Optional: work news through the Claude connectors (Atlassian, Slack), read-only; a chat note and a desktop notification each, voice and phone on request.",
     "enabled": false,
@@ -133,6 +158,8 @@
     "_dossier_slack_hours": "Co ile godzin szukać na Slacku wiadomości o moich otwartych zadaniach (1-168). / How often to search Slack for messages about my open issues, in hours (1-168).",
     "slack": true,
     "slack_minutes": 5,
+    "slack_live": true,
+    "_slack_live": "Slack co minutę w godzinach pracy, z analizą pilności i szkicem odpowiedzi. / Slack every minute in working hours, with urgency and a draft answer.",
     "slack_dm": true,
     "slack_mentions": true,
     "slack_channels": [],

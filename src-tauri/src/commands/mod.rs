@@ -2,6 +2,7 @@
 
 pub mod agents;
 pub mod assistant;
+pub mod bridge;
 pub mod claude;
 pub mod integrations;
 pub mod look;

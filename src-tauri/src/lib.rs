@@ -8,7 +8,7 @@ mod tray;
 mod updater;
 mod window;
 
-use commands::{agents, assistant, claude, integrations, look, plan, settings, system, tasks};
+use commands::{agents, assistant, bridge, claude, integrations, look, plan, settings, system, tasks};
 
 pub fn run(args: &[String]) {
     let Some(start) = launch::prepare(args) else { return };
@@ -39,6 +39,9 @@ pub fn run(args: &[String]) {
             agents::agent_log,
             agents::agent_stop,
             agents::agent_remove,
+            agents::agent_conversations,
+            agents::agent_send,
+            agents::agent_console,
             plan::plan_items,
             plan::plan_detail,
             plan::plan_remove,
@@ -87,6 +90,7 @@ pub fn run(args: &[String]) {
             integrations::jira_board_refresh,
             integrations::jira_change,
             integrations::issue_dossier,
+            bridge::bridge_status,
             look::look_info,
             look::wallpaper_bytes,
         ])

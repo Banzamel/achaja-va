@@ -2,6 +2,8 @@
 // only in the elements that matter - the talk button, the selected section, the user's bubbles,
 // the bars and the mic. State colours (green, red, orange, cyan) stay soft enough to rest the eyes.
 
+import { ORZEL } from './orzel.ts';
+
 export type Mode = 'light' | 'dark';
 export type Palette = Record<string, string>;
 
@@ -81,6 +83,11 @@ export function blend(from: string, to: string, amount: number): string {
 }
 
 // "auto" follows Windows' app mode (the WebView reports it as prefers-color-scheme).
+// The palette of a style ("classic" violet or "orzel" blue) in a mode.
+export function paletteFor(style: string, mode: Mode): Palette {
+  return style === 'orzel' ? ORZEL[mode] : PALETTES[mode];
+}
+
 export function resolveMode(preference: string, systemDark: boolean): Mode {
   if (preference === 'light' || preference === 'dark') return preference;
   return systemDark ? 'dark' : 'light';

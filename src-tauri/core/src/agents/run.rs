@@ -6,7 +6,7 @@
 //! run's tokens go to the ledger (the Claude tab's statistics).
 
 use std::io::{BufRead, BufReader, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -68,7 +68,7 @@ fn command(paths: &Paths, config: &Config, claude: &Path, name: &str, session: O
 
 fn open_log(path: &Path, name: &str, folder: &Path, prompt: &str, resumed: bool) -> Result<Log> {
     let mut log = Log(std::fs::File::create(path)?);
-    log.line(&format!("=== Agent projektu {name} ({}) ===", folder.display()));
+    log.line(&format!("=== Agent {name} ({}) ===", folder.display()));
     let mode = if resumed { "kontynuacja rozmowy" } else { "nowa rozmowa" };
     log.line(&format!(
         "Start: {}  |  {mode}",
@@ -113,23 +113,37 @@ fn remember_session(dir: &Path, sessions: &mut Map<String, Value>, name: &str, i
 fn without_result(name: &str, dir: &Path, log_path: &Path, hang: f64, hung: bool, code: i32) -> String {
     if !hung {
         return format!(
-            "Agent projektu {name} zakonczyl sie bez wyniku (kod {code}). Log: {}",
+            "Agent {name} zakonczyl sie bez wyniku (kod {code}). Log: {}",
             log_path.display()
         );
     }
     let text = format!(
-        "Agent projektu {name} zawiesil sie - przez {} min nie bylo postepu, wiec go przerwalam. Ostatnie kroki sa w logu: {}",
+        "Agent {name} zawiesil sie - przez {} min nie bylo postepu, wiec go przerwalam. Ostatnie kroki sa w logu: {}",
         (hang / 60.0).round(),
         log_path.display()
     );
     let _ = write_text(
         &dir.join(format!("{name}-last.md")),
-        &format!("# Wynik agenta projektu {name}\n\n{text}\n"),
+        &format!("# Wynik agenta {name}\n\n{text}\n"),
     );
     text
 }
 
-pub fn run(paths: &Paths, config: &Config, name: &str, folder: &PathBuf, prompt: &str, new: bool) -> Result<i32> {
+/// One order for an agent: which project, what to do and which conversation it continues.
+pub struct Start<'a> {
+    pub name: &'a str,
+    pub folder: &'a Path,
+    pub prompt: &'a str,
+    /// A new conversation instead of the last one.
+    pub new: bool,
+    /// This conversation instead of the last one (wins over `new`).
+    pub session: Option<&'a str>,
+}
+
+pub fn run(paths: &Paths, config: &Config, start: &Start) -> Result<i32> {
+    let Start {
+        name, folder, prompt, ..
+    } = *start;
     let dir = paths.agents();
     let mut running = read_map(&dir.join("running.json"));
     let busy = running
@@ -138,12 +152,13 @@ pub fn run(paths: &Paths, config: &Config, name: &str, folder: &PathBuf, prompt:
         .filter(|pid| pid_alive(*pid as u32));
     if let Some(pid) = busy {
         return Err(AppError::msg(format!(
-            "Agent projektu {name} juz pracuje (PID {pid}). Poczekaj na wynik albo uzyj: achaja.cmd agent stop {name}"
+            "Agent {name} juz pracuje (PID {pid}). Poczekaj na wynik albo uzyj: achaja.cmd agent stop {name}"
         )));
     }
     let claude = find_claude().ok_or_else(|| AppError::msg("Nie znaleziono 'claude' w PATH."))?;
     let mut sessions = read_map(&dir.join("sessions.json"));
-    let previous = sessions.get(name).and_then(Value::as_str).filter(|_| !new);
+    let last = sessions.get(name).and_then(Value::as_str).filter(|_| !start.new);
+    let previous = start.session.or(last);
     let resumed = previous.is_some();
     let mut command = command(paths, config, &claude, name, previous);
     let log_path = dir.join(format!("{name}.log"));
@@ -196,6 +211,7 @@ pub fn run(paths: &Paths, config: &Config, name: &str, folder: &PathBuf, prompt:
     };
     if let Some(id) = result["session_id"].as_str() {
         remember_session(&dir, &mut sessions, name, id);
+        super::history::note(paths, name, id, prompt);
     }
     crate::tokens::ledger::append(
         paths,

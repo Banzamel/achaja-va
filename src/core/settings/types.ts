@@ -1,4 +1,4 @@
-import type { Background, QuickAction } from '../look/look.ts';
+import type { Background, Profile, QuickAction, Style } from '../look/look.ts';
 
 // The settings form as the native side reads and writes it (passwords and the HA token are never
 // sent to the window: has_password / has_token say one is saved; an empty field keeps it).
@@ -68,12 +68,29 @@ export interface SettingsForm {
   };
   news: NewsForm;
   look: LookForm;
+  gmail: GmailForm;
+  bridge: BridgeForm;
   autostart: boolean;
   editing: boolean;
 }
 
-// The window's look (config.json app.background, background_image, ui_scale, quick_actions).
+// Gmail's tidying: label proposals and how filters are made (config.json "gmail").
+export interface GmailForm {
+  labels: boolean;
+  filters: 'ask' | 'auto' | 'off';
+}
+
+// The Most: a shared folder through which this Achaja talks to the user's other installs.
+export interface BridgeForm {
+  enabled: boolean;
+  folder: string;
+  name: string;
+}
+
+// The window's look (config.json app.style, profile, background, background_image, ui_scale, quick_actions).
 export interface LookForm {
+  style: Style;
+  profile: Profile;
   background: Background;
   background_image: string;
   background_dim: number;
@@ -91,6 +108,8 @@ export interface NewsForm {
   dossiers: boolean;
   slack: boolean;
   slack_minutes: number;
+  // Slack every minute in the working hours (near real time)
+  slack_live: boolean;
   slack_dm: boolean;
   slack_mentions: boolean;
   slack_channels: string;

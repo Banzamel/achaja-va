@@ -8,6 +8,7 @@ import type { Look } from '../core/look/look.ts';
 import type { AccountForm, SettingsForm } from '../core/settings/types.ts';
 import type { Task } from '../core/tasks/board.ts';
 import type { Dossier } from '../core/tasks/dossier.ts';
+import type { AgentConversation, BridgeStatus, WaitingIssue } from './workTypes.ts';
 import type { JiraBoard, JiraChange } from '../core/tasks/jira.ts';
 
 export interface AppInfo {
@@ -145,6 +146,13 @@ export interface NewsRecent {
   // a Slack message's permalink (empty for Jira and older news)
   url: string;
   at: number;
+  // the message's id (channel:ts), empty for Jira
+  id: string;
+  // the sender waits for an answer
+  reply: boolean;
+  urgency: 'high' | 'normal' | 'low';
+  // a ready answer or the next step, written by the check (may be empty)
+  suggestion: string;
 }
 export interface JiraIssue {
   key: string;
@@ -171,6 +179,7 @@ export interface NewsOverview {
   open_issues: JiraIssue[];
   quiet_from: string;
   work_hours: string;
+  waiting: WaitingIssue[];
 }
 export interface Devices {
   input: string[];
@@ -208,6 +217,11 @@ export const commands = {
   agentLog: (name: string) => invoke<[string, number]>('agent_log', { name }),
   agentStop: (name: string) => invoke<boolean>('agent_stop', { name }),
   agentRemove: (name: string) => invoke<void>('agent_remove', { name }),
+  agentConversations: (name: string) => invoke<AgentConversation[]>('agent_conversations', { name }),
+  agentSend: (name: string, text: string, session: string | null) =>
+    invoke<void>('agent_send', { name, text, session }),
+  agentConsole: (name: string, session: string | null) => invoke<void>('agent_console', { name, session }),
+  bridgeStatus: () => invoke<BridgeStatus>('bridge_status'),
   planItems: () => invoke<PlanRow[]>('plan_items'),
   planDetail: (id: number) => invoke<[string, string | null] | null>('plan_detail', { id }),
   planRemove: (id: number) => invoke<number>('plan_remove', { id }),

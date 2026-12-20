@@ -1,15 +1,13 @@
-// The main screen as an open stage over the background: status tiles around the orb, the last
-// few exchanges, the one-line command bar and the quick commands, and the whole conversation in
-// a panel on demand. The only place that shows Achaja's state.
+// The Start screen: the band with the orb, the greeting and the command bar; "Waiting for you"
+// (what needs the user now); the last few exchanges, and the whole conversation in a panel on
+// demand. The only place that shows Achaja's state.
 import { useCallback, useState } from 'react';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { AssistantService, UpdateBanner } from '../../assistant/index.ts';
 import { ConversationDrawer } from './ConversationDrawer.tsx';
-import { Hero } from './Hero.tsx';
-import { QuickTiles } from './QuickTiles.tsx';
 import { RecentBubbles } from './RecentBubbles.tsx';
-import { StageInput } from './StageInput.tsx';
-import { StatusTiles } from './StatusTiles.tsx';
+import { StartHero } from './StartHero.tsx';
+import { WaitingQueue } from './WaitingQueue.tsx';
 
 export function StageView() {
   const service = useService(AssistantService);
@@ -17,16 +15,11 @@ export function StageView() {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   return (
-    <div className="stage">
+    <div className="stage start">
       <UpdateBanner />
-      <div className="stage-center">
-        <StatusTiles side="left" />
-        <Hero />
-        <StatusTiles side="right" />
-      </div>
+      <StartHero />
+      <WaitingQueue />
       <RecentBubbles messages={messages} onOpen={() => setOpen(true)} onNew={() => service.newConversation()} />
-      <StageInput />
-      <QuickTiles />
       <ConversationDrawer
         open={open}
         messages={messages}

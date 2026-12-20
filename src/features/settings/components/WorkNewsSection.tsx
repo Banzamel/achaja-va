@@ -44,6 +44,11 @@ export function WorkNewsSection({ data }: { data: Integrations | null }) {
             {toggle('Slack', news.slack, (on) => set({ slack: on }), !slack)}
           </SetRow>
           {slack && news.slack ? (
+            <SetRow label={t('not.slack_live')} hint={t('not.slack_live_hint')}>
+              {toggle(t('not.slack_live'), news.slack_live, (slack_live) => set({ slack_live }))}
+            </SetRow>
+          ) : null}
+          {slack && news.slack ? (
             <SetRow label={t('not.channels')} hint={t('not.channels_hint')}>
               <input
                 className="input"

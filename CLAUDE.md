@@ -1,6 +1,6 @@
 # Achaja — code repository
 
-A hands-free voice assistant for Windows and macOS built on Claude Code: Tauri 2 (Rust) + React 19 +
+An assistant for Windows and macOS built on Claude Code (voice is one of its features): Tauri 2 (Rust) + React 19 +
 TypeScript (Vite), tests on Vitest and `cargo test`. Public repository `github.com/Banzamel/achaja-va`
 (MIT). The rules Achaja's own Claude session follows are **not** this file: they ship with the
 program in `resources/claude/` (CLAUDE.md, skills, the hooks template, the config template).

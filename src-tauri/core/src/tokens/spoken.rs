@@ -65,7 +65,7 @@ pub fn summary(stats: &Stats) -> String {
     if let Some(top) = stats.top.first().filter(|top| top.cost > 0.0) {
         let what = match top.kind.as_str() {
             "job" => format!("zadanie w tle {}", top.name),
-            "agent" => format!("agent projektu {}", top.name),
+            "agent" => format!("agent {}", top.name),
             "mail" => format!("sortowanie poczty ({})", top.name),
             "phone" => format!("powiadomienia na telefon ({})", top.name),
             _ => "rozmowa z Achają".to_string(),

@@ -84,4 +84,8 @@ pub fn start_background(paths: &Paths, config: &Config, bridge: &Bridge) {
         let _ = spawn_self(&["news", "run"], &paths.data);
         bridge.log("Nowosci z Jiry i Slacka sprawdzane w tle (achaja news status).");
     }
+    if crate::bridge::settings(config).enabled {
+        let _ = spawn_self(&["bridge", "run"], &paths.data);
+        bridge.log("Most z innymi instancjami Achai dziala w tle (achaja bridge status).");
+    }
 }

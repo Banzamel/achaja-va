@@ -1,6 +1,7 @@
-//! The window's look in the settings: the background (desktop wallpaper, a picked image or
-//! solid), the size of everything (automatic for 2K / 4K screens, or fixed) and the quick
-//! commands under the conversation - a spoken command as a button, or pausing the listener and
+//! The window's look in the settings: the style (Classic violet glass or Orzeł, solid and blue),
+//! the profile (IT shows the technical sections, Business hides them), the background (desktop
+//! wallpaper, a picked image or solid), the size of everything (automatic for 2K / 4K screens, or
+//! fixed) and the quick commands - a spoken command as a button, or pausing the listener and
 //! showing the console.
 
 use serde::{Deserialize, Serialize};
@@ -10,6 +11,17 @@ use crate::config::Config;
 
 /// At most this many quick commands are kept.
 const MAX_QUICK_ACTIONS: usize = 8;
+/// "classic": violet glass over the night sky; "orzel": solid surfaces, blue, its own logo.
+pub const STYLES: [&str; 2] = ["classic", "orzel"];
+/// "it": every section; "business": without Agents, Terminal, Claude and Log.
+pub const PROFILES: [&str; 2] = ["it", "business"];
+
+/// The value when it is one of `known`, else the first of them.
+fn known(value: &str, known: &[&str]) -> String {
+    let value = value.trim();
+    known.iter().find(|x| **x == value).unwrap_or(&known[0]).to_string()
+}
+
 /// A fixed size outside this range would make the window unusable, so it falls back to "auto".
 const SCALE_RANGE: std::ops::RangeInclusive<f64> = 0.75..=2.5;
 
@@ -25,6 +37,8 @@ pub struct QuickAction {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct LookForm {
+    pub style: String,
+    pub profile: String,
     pub background: String,
     pub background_image: String,
     /// How much a picture behind the panels is darkened (or lightened in the light theme), 0-80 %.
@@ -48,6 +62,8 @@ fn default_dim() -> u32 {
 impl Default for LookForm {
     fn default() -> Self {
         LookForm {
+            style: STYLES[0].into(),
+            profile: PROFILES[0].into(),
             background: "space".into(),
             background_image: String::new(),
             background_dim: DEFAULT_DIM,
@@ -112,6 +128,8 @@ pub fn load(config: &Config) -> LookForm {
         .and_then(|value| serde_json::from_value::<Vec<QuickAction>>(value.clone()).ok())
         .map(clean);
     LookForm {
+        style: known(&config.str_or("app.style", STYLES[0]), &STYLES),
+        profile: known(&config.str_or("app.profile", PROFILES[0]), &PROFILES),
         background: crate::wallpaper::mode(config),
         background_image: config.str_or("app.background_image", ""),
         background_dim: (config.f64_or("app.background_dim", f64::from(DEFAULT_DIM)) as u32).min(MAX_DIM),
@@ -134,6 +152,8 @@ pub fn apply(config: &mut Value, form: &LookForm) {
         "space"
     };
     let mut app = config["app"].as_object().cloned().unwrap_or_default();
+    app.insert("style".into(), json!(known(&form.style, &STYLES)));
+    app.insert("profile".into(), json!(known(&form.profile, &PROFILES)));
     app.insert("background".into(), json!(background));
     app.insert("fullscreen".into(), json!(form.fullscreen));
     app.insert("background_image".into(), json!(form.background_image.trim()));
@@ -167,6 +187,16 @@ mod tests {
         apply(&mut config, &form);
         assert_eq!(config["app"]["theme"], "dark");
         assert_eq!(config["app"]["ui_scale"], "auto");
+        assert_eq!(
+            (config["app"]["style"].as_str(), config["app"]["profile"].as_str()),
+            (Some("classic"), Some("it"))
+        );
+        let orzel = load(&Config::new(json!({"app": {"style": "orzel", "profile": "business"}})));
+        assert_eq!((orzel.style.as_str(), orzel.profile.as_str()), ("orzel", "business"));
+        assert_eq!(
+            load(&Config::new(json!({"app": {"style": "zielony"}}))).style,
+            "classic"
+        );
         assert_eq!(config["app"]["quick_actions"].as_array().map(Vec::len), Some(6));
         let back = load(&Config::new(config));
         assert_eq!(back.quick_actions[3].kind, "busy");
