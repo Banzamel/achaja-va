@@ -1,0 +1,188 @@
+/* The Today column as one card with tabs (Waiting, Calendar, Jira, Mail): the badges say what is
+   in the other tabs - grey a count, blue something not seen yet (pulsing), red something pressing.
+   Only the open tab's list scrolls. Also the coloured marks of the lists. */
+.shell-today.today-tabbed {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  scrollbar-gutter: auto;
+}
+.today-tabs {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 8px 6px 0;
+  border-bottom: 1px solid var(--c-border);
+}
+.today-tab {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px 9px;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  background: none;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.today-tab:hover {
+  background: var(--c-hover);
+  color: var(--c-text);
+}
+.today-tab.selected {
+  color: var(--c-accent-text);
+}
+.today-tab.selected::after {
+  content: '';
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--c-accent);
+  animation: tab-in 0.2s ease-out;
+}
+.today-tab-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 30px;
+  border-radius: 9px;
+  transition: background 0.15s;
+}
+.today-tab.selected .today-tab-icon {
+  background: var(--c-accent-soft);
+}
+.today-tab-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.today-badge {
+  position: absolute;
+  top: -6px;
+  right: -9px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--c-grey);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--c-surface);
+}
+.today-badge.fresh {
+  background: var(--c-accent);
+}
+.today-badge.urgent {
+  background: var(--c-red);
+}
+.today-badge.fresh::after,
+.today-badge.urgent::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  z-index: -1;
+  animation: orb-pulse 1.8s ease-out infinite;
+}
+.today-check.compact {
+  flex: none;
+  align-self: center;
+  width: 30px;
+  height: 30px;
+  margin: 0 2px 8px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
+}
+.today-check.checking span {
+  display: inline-block;
+  animation: spin 1s linear infinite;
+}
+
+/* the open tab: its list fills the column and scrolls; the card's own frame and head give way
+   to the tab (the calendar keeps its head: the week's dates and "in N min") */
+.today-pane {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  animation: pane-in 0.18s ease-out;
+}
+.today-pane > .today-card {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 12px 14px 14px;
+}
+.today-pane > .today-card:not(.week-card) > .today-head {
+  display: none;
+}
+.today-pane .today-scroll {
+  max-height: none;
+  overflow: visible;
+}
+.today-pane .today-list li {
+  padding: 2px 0;
+}
+.today-pane .today-row:not(.tl-text) {
+  align-items: center;
+  padding: 6px;
+  border-radius: 8px;
+}
+.today-pane .today-list .ellipsis {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.35;
+}
+.today-pane .today-row:hover {
+  background: var(--c-hover);
+}
+.jira-key {
+  flex: none;
+  min-width: 6.6em;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: hsl(var(--key-hue) 70% 45% / 14%);
+  color: hsl(var(--key-hue) 65% 32%);
+  font:
+    600 11.5px/1.1 ui-monospace,
+    'Cascadia Mono',
+    Menlo,
+    monospace;
+  text-align: center;
+}
+:root[data-theme='dark'] .jira-key {
+  background: hsl(var(--key-hue) 60% 55% / 20%);
+  color: hsl(var(--key-hue) 75% 74%);
+}

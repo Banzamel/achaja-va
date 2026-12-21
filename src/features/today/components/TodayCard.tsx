@@ -13,12 +13,15 @@ interface Props {
   span?: boolean;
   // a small button in the head, before the pill
   action?: ReactNode;
+  // the card's own look (the calendar keeps its head inside the Today tabs)
+  className?: string;
   children: ReactNode;
 }
 
-export function TodayCard({ title, pill, tone = 'ok', wide, tall, span, action, children }: Props) {
+export function TodayCard({ title, pill, tone = 'ok', wide, tall, span, action, className = '', children }: Props) {
+  const classes = ['today-card', 'glass', wide ? 'wide-only' : '', tall ? 'tall' : '', span ? 'span' : '', className];
   return (
-    <section className={`today-card glass ${wide ? 'wide-only' : ''} ${tall ? 'tall' : ''} ${span ? 'span' : ''}`}>
+    <section className={classes.filter(Boolean).join(' ')}>
       <div className="today-head">
         <span className="today-title">{title}</span>
         {action}

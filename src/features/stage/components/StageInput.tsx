@@ -1,4 +1,4 @@
-// The command bar of Start, one line as in the approved design: the mic (Talk, or Send while
+// The command bar at the bottom of Start's conversation, one line: the mic (Talk, or Send while
 // recording), the text (Enter sends) and "Execute"; above it Cancel while recording. The morning
 // review is in the calendar, the state in its own line - neither is repeated here.
 import { useState, type KeyboardEvent } from 'react';

@@ -6,6 +6,11 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Start as a chat:** the command bar (mic, text, Execute) is at the bottom of the conversation; the band on top keeps the greeting, the state and the quick commands.
+- **Today as tabs:** Waiting, Calendar, Jira and Mail are tabs of one card instead of a long scroll; each badge shows how many items there are, pulses blue while something is new and turns red when something is pressing.
+- **Your day under the sections:** the working day as a bar with the meetings and now, the next meeting with how soon it starts, the Claude limits as coloured rings and the agents at work; the sections have tinted signs and badges (Terminal waits for a yes, agents at work).
+- **Easier to tell apart:** the waiting rows have the writer's initials in their own colour (Jira and Terminal their signs, pressing ones a red ring), Jira keys are chips coloured by project; gentle animations, off when the system asks for less motion.
+
 ## [0.23.1] - 2026-12-21
 
 - **Start like the design:** the band on top (in Orzeł the blue band with its curves) with the greeting, Achaja's state in one line and the command bar, and the conversation filling the middle of the screen again.

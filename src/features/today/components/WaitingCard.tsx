@@ -1,12 +1,10 @@
-// The first card of the Today column: "Waiting for you" (core/today/queue.ts) - what needs an
+// The first tab of the Today column: "Waiting for you" (core/today/queue.ts) - what needs an
 // answer, each with a ready proposal - and under it the rest of Slack, folded, so no message is
-// shown twice. "Check now" reads Slack and Jira at once.
+// shown twice. The list is built by the panel, which counts it for the tab's badge.
 import { useState } from 'react';
-import { buildQueue, needsAnswer, type QueueItem } from '../../../core/today/queue.ts';
+import { needsAnswer, type QueueItem } from '../../../core/today/queue.ts';
 import { commands, type NewsOverview, type NewsRecent } from '../../../platform/index.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
-import { useDone } from '../hooks/useDone.ts';
-import { CheckNow } from './CheckNow.tsx';
 import { QueueRow, type QueueAction } from './QueueRow.tsx';
 import { SlackMessage } from './SlackMessage.tsx';
 import { TodayCard } from './TodayCard.tsx';
@@ -15,8 +13,8 @@ const OTHERS_SHOWN = 6;
 
 interface Props {
   news: NewsOverview | null;
-  // Claude waits for a yes in the Terminal
-  approval: boolean;
+  items: QueueItem[];
+  onDone: (id: string) => void;
   onAsk: (item: NewsRecent) => void;
   onTerminal: () => void;
 }
@@ -39,16 +37,11 @@ function useActions(onTerminal: () => void) {
   };
 }
 
-export function WaitingCard({ news, approval, onAsk, onTerminal }: Props) {
+export function WaitingCard({ news, items, onDone, onAsk, onTerminal }: Props) {
   const t = useT();
-  const { done, markDone } = useDone();
   const [open, setOpen] = useState('');
   const [showOthers, setShowOthers] = useState(false);
   const actionsOf = useActions(onTerminal);
-  const items = buildQueue(
-    { approval, recent: news?.recent ?? [], waiting: news?.waiting ?? [], now: new Date() },
-    done,
-  );
   const others = (news?.recent ?? [])
     .filter((item) => item.source === 'slack' && !needsAnswer(item))
     .sort((a, b) => b.at - a.at)
@@ -57,12 +50,7 @@ export function WaitingCard({ news, approval, onAsk, onTerminal }: Props) {
   const toggle = (id: string) => setOpen(open === id ? '' : id);
 
   return (
-    <TodayCard
-      title={t('queue.title')}
-      pill={items.length ? String(items.length) : undefined}
-      action={<CheckNow />}
-      span
-    >
+    <TodayCard title={t('queue.title')} pill={items.length ? String(items.length) : undefined} span>
       {items.length ? (
         <ul className="queue-list">
           {items.map((item) => (
@@ -72,7 +60,7 @@ export function WaitingCard({ news, approval, onAsk, onTerminal }: Props) {
               open={open === item.id}
               actions={actionsOf(item)}
               onToggle={() => toggle(item.id)}
-              onDone={() => markDone(item.id)}
+              onDone={() => onDone(item.id)}
             />
           ))}
         </ul>

@@ -1,10 +1,11 @@
-// The Start screen, as in the approved design: the band with the greeting, Achaja's state and the
-// command bar on top, the conversation under it filling the middle. What needs an answer is the
-// first card of the Today column, so nothing is shown twice.
+// The Start screen: the band with the greeting, Achaja's state and the quick commands on top, the
+// conversation under it filling the middle with the command bar at its bottom, as in a chat. What
+// needs an answer is the first tab of the Today column, so nothing is shown twice.
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { AssistantService, UpdateBanner } from '../../assistant/index.ts';
 import { ChatView } from '../../chat/index.ts';
+import { StageInput } from './StageInput.tsx';
 import { StartHero } from './StartHero.tsx';
 
 export function StageView() {
@@ -28,6 +29,7 @@ export function StageView() {
           </button>
         </div>
         <ChatView messages={messages} onSend={(text) => service.request(`type:${text}`)} input={false} />
+        <StageInput />
       </section>
     </div>
   );

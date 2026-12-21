@@ -1,7 +1,9 @@
-// One row of "Waiting for you": the source and time, who wrote, what it is about in two lines; a
-// click unfolds the ready answer (or the next step) and the actions - the main one, open in Slack
+// One row of "Waiting for you": a round mark (the writer's initials in their own colour, or the
+// Jira / Terminal sign), the source and time, who wrote, what it is about in two lines; a click unfolds the ready answer (or the next step) and the actions - the main one, open in Slack
 // or Jira, and "Done", which hides the row for good.
+import { hueOf, initials } from '../../../core/today/hue.ts';
 import type { QueueItem } from '../../../core/today/queue.ts';
+import { Icon } from '../../../shared/ui/Icon.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { clockTime } from '../clock.ts';
 
@@ -21,6 +23,29 @@ interface Props {
   onDone: () => void;
 }
 
+function Mark({ item }: { item: QueueItem }) {
+  const hue = { ['--hue' as string]: hueOf(item.who) };
+  if (item.kind === 'approval') {
+    return (
+      <span className="queue-mark approval" aria-hidden="true">
+        <Icon name="terminal" size={16} />
+      </span>
+    );
+  }
+  if (item.kind === 'jira') {
+    return (
+      <span className="queue-mark jira" aria-hidden="true">
+        <Icon name="jira" size={16} />
+      </span>
+    );
+  }
+  return (
+    <span className="queue-mark" style={hue} aria-hidden="true">
+      {initials(item.who)}
+    </span>
+  );
+}
+
 export function QueueRow({ item, open, actions, onToggle, onDone }: Props) {
   const t = useT();
   const approval = item.kind === 'approval';
@@ -33,9 +58,12 @@ export function QueueRow({ item, open, actions, onToggle, onDone }: Props) {
   return (
     <li className={`queue-row ${item.urgent ? 'urgent' : ''} ${open ? 'open' : ''}`}>
       <button type="button" className="queue-head" aria-expanded={approval ? undefined : open} onClick={onClick}>
-        <span className="queue-meta">{meta}</span>
-        <span className="queue-who">{approval ? t('queue.approval') : item.who}</span>
-        {item.text ? <span className="queue-text">{item.text}</span> : null}
+        <Mark item={item} />
+        <span className="queue-lines">
+          <span className="queue-meta">{meta}</span>
+          <span className="queue-who">{approval ? t('queue.approval') : item.who}</span>
+          {item.text ? <span className="queue-text">{item.text}</span> : null}
+        </span>
       </button>
       {open && !approval ? (
         <div className="queue-body">

@@ -1,12 +1,11 @@
 // The band on top of Start: the greeting and the date, Achaja's state in one line (in the Classic
-// style next to the mic orb), the command bar and the quick commands. In the Orzeł style it is the
-// blue band of the design, with its curves.
+// style next to the mic orb) and the quick commands. In the Orzeł style it is the blue band of the
+// design, with its curves. The command bar is under the conversation, as in a chat.
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { LookService } from '../../look/index.ts';
 import { Hero } from './Hero.tsx';
 import { QuickTiles } from './QuickTiles.tsx';
-import { StageInput } from './StageInput.tsx';
 
 // The evening greeting runs from 18:00 until 5:00 in the morning.
 const EVENING_FROM = 18;
@@ -48,7 +47,6 @@ export function StartHero() {
           <span>{today}</span>
         </div>
         {orzel ? <Hero compact /> : null}
-        <StageInput />
         <QuickTiles />
       </div>
     </section>

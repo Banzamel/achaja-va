@@ -1,4 +1,4 @@
-// Mail in the Today column: today's important mail (sorted by Gmail's reading or the mail
+// The Mail tab of the Today column: today's important mail (sorted by Gmail's reading or the mail
 // watcher), newest on top - who and about what; with none, when the mail was last checked, or
 // that mail checks are off.
 import { agoText } from '../../../core/today/today.ts';
@@ -23,7 +23,7 @@ export function MailCard({ phone }: { phone: PhoneOverview | null }) {
   const count = phone?.mail_today?.length ?? 0;
 
   return (
-    <TodayCard title={t('today.mail')} pill={count ? t('today.important', { count }) : undefined} wide>
+    <TodayCard title={t('today.mail')} pill={count ? t('today.important', { count }) : undefined}>
       {mail.length ? (
         <ul className="slack-list">
           {mail.map((item) => (

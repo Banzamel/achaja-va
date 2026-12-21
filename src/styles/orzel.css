@@ -51,7 +51,7 @@
   border-left: 3px solid var(--c-accent);
 }
 
-/* the blue band of Start, as in the design: white text, the curves, the command bar as a card */
+/* the blue band of Start, as in the design: white text, the curves, the quick commands */
 :root[data-style='orzel'] .start-hero {
   --band: #1976d2;
   --band-curve: #64b5f6;
@@ -77,26 +77,6 @@
 }
 :root[data-style='orzel'] .start-hero .state-dot {
   box-shadow: 0 0 0 2px rgb(255 255 255 / 70%);
-}
-:root[data-style='orzel'] .start-hero .ask-bar {
-  background: var(--c-surface);
-  border: 0 !important;
-  color: var(--c-text);
-}
-:root[data-style='orzel'] .start-hero .ask-go {
-  background: var(--band);
-  color: #fff;
-}
-:root[data-style='orzel'][data-theme='dark'] .start-hero .ask-go {
-  background: #1976d2;
-}
-:root[data-style='orzel'] .start-hero .ask-mic {
-  background: var(--c-accent-soft);
-  color: var(--c-accent-text);
-}
-:root[data-style='orzel'] .start-hero .ask-mic.rec {
-  background: var(--c-red);
-  color: #fff;
 }
 :root[data-style='orzel'] .start-hero .quick-tile {
   background: rgb(255 255 255 / 18%);

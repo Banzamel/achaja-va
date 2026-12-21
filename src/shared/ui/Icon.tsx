@@ -26,7 +26,8 @@ export type IconName =
   | 'mute'
   | 'voice'
   | 'moon'
-  | 'figma';
+  | 'figma'
+  | 'bell';
 
 const SHAPES: Record<IconName, ReactNode> = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -130,6 +131,7 @@ const SHAPES: Record<IconName, ReactNode> = {
   ),
   plug: <path d="M9 3v6M15 3v6M6 9h12v3a6 6 0 0 1-12 0zM12 18v3" />,
   home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+  bell: <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />,
   slack: (
     <>
       <rect x="10" y="2" width="4" height="9" rx="2" />

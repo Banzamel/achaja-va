@@ -10,6 +10,7 @@ import {
   type UsageWindow,
 } from '../../platform/index.ts';
 import type { PlanRow } from '../../core/plan/format.ts';
+import type { TodayTab } from '../../core/today/tabs.ts';
 import { Store } from '../../shared/lib/Store.ts';
 
 export interface TodayState {
@@ -28,6 +29,9 @@ export interface TodayState {
   loadedAt: number;
   // "Check now" was pressed then (0: not checking): the panel reads more often for a while
   checkingSince: number;
+  // the Today column's open tab, and per tab the items already seen (the badges' "new")
+  tab: TodayTab;
+  seen: Record<TodayTab, string[]>;
 }
 
 // How long after "Check now" the panel keeps reading every few seconds: the loops tick every
@@ -47,7 +51,20 @@ export class TodayService {
     agents: [],
     loadedAt: 0,
     checkingSince: 0,
+    tab: 'waiting',
+    seen: { waiting: [], calendar: [], jira: [], mail: [] },
   });
+
+  showTab(tab: TodayTab) {
+    this.store.set({ tab });
+  }
+
+  // the open tab's items count as seen; only a change is stored, so rendering does not loop
+  markSeen(tab: TodayTab, ids: string[]) {
+    const seen = this.store.get().seen;
+    if (ids.every((id) => seen[tab].includes(id))) return;
+    this.store.set({ seen: { ...seen, [tab]: [...new Set([...seen[tab], ...ids])] } });
+  }
 
   // the calendar and the work news read at the next tick of their loops, not at their interval
   async checkNow() {

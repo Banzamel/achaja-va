@@ -1,0 +1,131 @@
+/* Start's conversation as a chat: the command bar at its bottom (the field lights up while typed
+   in), the waiting rows with their coloured marks, the shared animations - and all of them still
+   when the system asks for less motion. Kept last, after the styles. */
+.start-chat {
+  padding-bottom: 12px;
+}
+.start-chat > .ask {
+  flex: none;
+  max-width: none;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--c-border);
+}
+.start-chat .ask-bar {
+  padding: 6px;
+  border: 1px solid var(--c-border) !important;
+  border-radius: 14px !important;
+  background: var(--c-surface2);
+  box-shadow: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.start-chat .ask-bar:focus-within {
+  border-color: var(--c-accent) !important;
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
+}
+.start-chat .ask-mic {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+.start-chat .ask-mic.rec {
+  background: var(--c-red);
+  color: #fff;
+  animation: soft-blink 1.2s ease-in-out infinite;
+}
+.start-chat .ask-input {
+  font-size: 15px;
+}
+.start-chat .ask-go {
+  padding: 9px 18px;
+  font-size: 15px;
+}
+
+/* the waiting rows: the round mark on the left, the lines beside it */
+.queue-head {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  transition: background 0.15s;
+}
+.queue-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.queue-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: hsl(var(--hue, 210) 55% 46%);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.queue-mark.jira {
+  border-radius: 9px;
+  background: var(--c-accent);
+}
+.queue-mark.approval {
+  border-radius: 9px;
+  background: var(--c-orange);
+}
+.queue-row.urgent {
+  border-left-color: var(--c-red);
+}
+.queue-row.urgent .queue-meta {
+  color: var(--c-red);
+}
+.queue-row.urgent .queue-mark {
+  box-shadow:
+    0 0 0 2px var(--c-surface),
+    0 0 0 4px var(--c-red);
+}
+
+@keyframes tab-in {
+  from {
+    transform: scaleX(0.3);
+    opacity: 0;
+  }
+}
+@keyframes pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes soft-blink {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: 164;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .today-tabbed *,
+  .day-glance *,
+  .shell-side *,
+  .start-chat * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

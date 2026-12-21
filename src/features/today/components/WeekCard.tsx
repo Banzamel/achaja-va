@@ -45,7 +45,7 @@ export function WeekCard(props: Props) {
   const offline = props.status !== '' && props.status !== 'connected';
 
   return (
-    <TodayCard title={title} pill={pill} tone="warn" span>
+    <TodayCard title={title} pill={pill} tone="warn" span className="week-card">
       <WeekStrip days={days} chosen={chosen.iso} locale={locale} onChoose={setPicked} />
       {offline ? <p className="today-sub week-empty">{t('today.cal_off')}</p> : null}
       {chosen.today ? (

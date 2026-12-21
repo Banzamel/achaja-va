@@ -1,7 +1,10 @@
-// The Today column: "Waiting for you" (what needs an answer, with the rest of Slack folded under
-// it) and the week's calendar (Monday to Sunday; today as the day's timeline) always; on wide screens also my
-// Jira issues, the Claude limit, today's important mail and the agents at work (two columns).
-import { MONTHLY_SPEND } from '../../../core/claude/format.ts';
+// The Today column as tabs: Waiting for you (what needs an answer, the rest of Slack folded under
+// it), the week's calendar (today as the day's timeline), my Jira issues and today's important
+// mail. One list is open at a time and fills the column; the badges tell what is in the others.
+// The Claude limits and the agents at work are in "Your day" under the sections.
+import { useEffect, type ReactNode } from 'react';
+import { buildQueue } from '../../../core/today/queue.ts';
+import { tabBadges, type TodayTab } from '../../../core/today/tabs.ts';
 import { timeline } from '../../../core/today/timeline.ts';
 import { todayPlan } from '../../../core/today/today.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
@@ -10,11 +13,11 @@ import { useT } from '../../../shared/i18n/useT.ts';
 import { AssistantService } from '../../assistant/index.ts';
 import { isoDay } from '../clock.ts';
 import { useDetails } from '../hooks/useDetails.ts';
+import { useDone } from '../hooks/useDone.ts';
 import { TodayService, type TodayState } from '../TodayService.ts';
 import { JiraCard } from './JiraCard.tsx';
-import { LimitsCard } from './LimitsCard.tsx';
 import { MailCard } from './MailCard.tsx';
-import { TodayCard } from './TodayCard.tsx';
+import { TodayTabs } from './TodayTabs.tsx';
 import { WaitingCard } from './WaitingCard.tsx';
 import { WeekCard } from './WeekCard.tsx';
 
@@ -64,44 +67,60 @@ export function TodayPanel() {
   const now = new Date();
   const day = useDayTimeline(today, now);
   const details = useDetails();
+  const { done, markDone } = useDone();
+  const events = today.phone?.events_today ?? [];
+  const issues = today.news?.open_issues ?? [];
   const sources = {
-    events: today.phone?.events_today ?? [],
+    events,
     plan: todayPlan(today.plan, now),
-    due: (today.news?.open_issues ?? []).filter((issue) => issue.due === isoDay(now)),
+    due: issues.filter((issue) => issue.due === isoDay(now)),
   };
-  const five = today.usage.find((usage) => usage.key === 'five_hour');
-  const week = today.usage.find((usage) => usage.key === 'seven_day');
-  const spend = today.usage.find((usage) => usage.key === MONTHLY_SPEND);
-  const working = today.agents.filter((agent) => agent.working);
-  const agentsText = working.length
-    ? working.map((agent) => `${agent.name} · ${agent.minutes} min`).join(', ')
-    : t('today.agents_none');
+  const queue = buildQueue(
+    {
+      approval: key === 'wait' || key === 'dialog',
+      recent: today.news?.recent ?? [],
+      waiting: today.news?.waiting ?? [],
+      now,
+    },
+    done,
+  );
+  const badges = tabBadges({ queue, eventsToday: events, issues, mail: today.phone?.mail_today ?? [], now });
+  const openIds = badges[today.tab].ids.join('\n');
+  useEffect(() => service.markSeen(today.tab, openIds ? openIds.split('\n') : []), [service, today.tab, openIds]);
 
-  return (
-    <aside className="shell-today" aria-label={t('today.title')}>
+  const panes: Record<TodayTab, () => ReactNode> = {
+    waiting: () => (
       <WaitingCard
         news={today.news}
-        approval={key === 'wait' || key === 'dialog'}
+        items={queue}
+        onDone={markDone}
         onAsk={details.askNews}
         onTerminal={() => assistant.setTab('term')}
       />
+    ),
+    calendar: () => (
       <WeekCard
         week={today.phone?.week ?? []}
-        todayEvents={sources.events}
+        todayEvents={events}
         timeline={day}
-        issues={today.news?.open_issues ?? []}
+        issues={issues}
         status={today.phone?.calendar_status ?? ''}
         now={now}
         onEvent={(event) => void details.showEvent(event)}
         onPoint={(item) => details.showPoint(item, sources)}
         onIssue={(issue) => void details.showIssue(issue)}
       />
-      <JiraCard news={today.news} onOpen={details.showIssue} />
-      <LimitsCard five={five} week={week} spend={spend} failed={today.usageFailed} read={today.usageRead} />
-      <MailCard phone={today.phone} />
-      <TodayCard title={t('today.agents')} pill={working.length ? String(working.length) : undefined} wide>
-        <span className="today-sub ellipsis">{agentsText}</span>
-      </TodayCard>
+    ),
+    jira: () => <JiraCard news={today.news} onOpen={details.showIssue} />,
+    mail: () => <MailCard phone={today.phone} />,
+  };
+
+  return (
+    <aside className="shell-today today-tabbed" aria-label={t('today.title')}>
+      <TodayTabs tab={today.tab} badges={badges} seen={today.seen} onTab={(tab) => service.showTab(tab)} />
+      <div className="today-pane" role="tabpanel" key={today.tab}>
+        {panes[today.tab]()}
+      </div>
     </aside>
   );
 }

@@ -1,0 +1,92 @@
+/* The left column: the sections with a tinted sign each and badges (Terminal waits, Agents work),
+   and on lower screens smaller signs, rings and band, so the conversation keeps its room. */
+.shell-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 240px;
+  min-height: 0;
+  max-height: 100%;
+}
+.shell-left > .shell-side {
+  flex: none;
+  align-self: stretch;
+  width: auto;
+  max-height: none;
+}
+.side-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--c-hover);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.side-nav.selected .side-icon {
+  background: var(--c-accent);
+  color: #fff;
+}
+.side-nav.selected svg {
+  color: #fff;
+}
+.side-nav {
+  padding: 6px 10px;
+}
+.shell-side .side-views ~ .side-views {
+  margin-top: 10px;
+}
+.side-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  color: #fff;
+}
+.side-badge.live {
+  background: var(--c-green);
+}
+.side-badge.alert {
+  background: var(--c-orange);
+  animation: soft-blink 1.4s ease-in-out infinite;
+}
+
+/* lower screens (720-800 px): smaller signs, rings and band, so the conversation keeps its room */
+@media (max-height: 820px) {
+  .side-nav {
+    padding: 4px 10px;
+  }
+  .side-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .day-glance {
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  .usage-ring svg {
+    width: 48px;
+    height: 48px;
+  }
+  .usage-ring-value {
+    height: 48px;
+    font-size: 12px;
+  }
+  .usage-ring-until {
+    display: none;
+  }
+  .start-hero {
+    padding: 14px 20px;
+  }
+  .start-greeting h1 {
+    font-size: 22px;
+  }
+}

@@ -12,7 +12,7 @@ const END_SLACK_PX = 24;
 interface Props {
   messages: Message[];
   onSend: (text: string) => void;
-  // the Start screen has its own command bar above the conversation
+  // the Start screen has its own command bar (with the mic) under the conversation
   input?: boolean;
 }
 
