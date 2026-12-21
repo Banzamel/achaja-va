@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.23.2] - 2026-12-21
+
 - **Start as a chat:** the command bar (mic, text, Execute) is at the bottom of the conversation; the band on top keeps the greeting, the state and the quick commands.
 - **Today as tabs:** Waiting, Calendar, Jira and Mail are tabs of one card instead of a long scroll; each badge shows how many items there are, pulses blue while something is new and turns red when something is pressing.
 - **Your day under the sections:** the working day as a bar with the meetings and now, the next meeting with how soon it starts, the Claude limits as coloured rings and the agents at work; the sections have tinted signs and badges (Terminal waits for a yes, agents at work).
@@ -522,7 +524,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.23.1...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.23.2...HEAD
+[0.23.2]: https://github.com/Banzamel/achaja-va/compare/v0.23.1...v0.23.2
 [0.23.1]: https://github.com/Banzamel/achaja-va/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/Banzamel/achaja-va/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/Banzamel/achaja-va/compare/v0.22.0...v0.22.1
