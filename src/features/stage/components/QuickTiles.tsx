@@ -12,6 +12,8 @@ import { LookService } from '../../look/index.ts';
 // Spoken commands have no icon of their own, so they take these in turn.
 const SAY_ICONS: IconName[] = ['agents', 'sun', 'tasks', 'chat', 'mail', 'calendar', 'plan', 'claude'];
 
+const REPEATED: QuickAction['kind'][] = ['busy', 'console'];
+
 // One icon per tile; `paused` swaps the pause tile's icon for the mic (it resumes).
 function tileIcons(actions: QuickAction[], paused: boolean, muted: boolean): IconName[] {
   let said = 0;
@@ -28,7 +30,8 @@ export function QuickTiles() {
   const service = useService(AssistantService);
   const { tick } = useStore(service.store);
   const { look } = useStore(useService(LookService).store);
-  const actions = look?.quick_actions ?? [];
+  // Mute is a button of the top bar and the console an entry of its menu: not repeated here
+  const actions = (look?.quick_actions ?? []).filter((action) => !REPEATED.includes(action.kind));
   const paused = !!tick?.paused;
   const muted = !!tick?.muted;
   const icons = tileIcons(actions, paused, muted);

@@ -23,6 +23,7 @@ import { SetSection } from './SetSection.tsx';
 
 const MAX_DIM = 80;
 const DIM_STEP = 5;
+const THEMES = ['auto', 'light', 'dark'];
 
 export function LookSection() {
   const t = useT();
@@ -34,6 +35,7 @@ export function LookSection() {
     service.update((settings) => ({ ...settings, look: { ...settings.look, ...patch } }));
   const classic = look.style === 'classic';
   const styles = STYLES.map((value) => ({ value, label: t(`look.style_${value}`) }));
+  const themes = THEMES.map((value) => ({ value, label: t(`look.theme_${value}`) }));
   const profiles = PROFILES.map((value) => ({ value, label: t(`look.profile_${value}`) }));
 
   return (
@@ -44,6 +46,14 @@ export function LookSection() {
           value={look.style}
           options={styles}
           onChange={(style) => set({ style: style as Style })}
+        />
+      </SetRow>
+      <SetRow label={t('look.theme')} hint={t('look.theme_hint')}>
+        <SelectBox
+          label={t('look.theme')}
+          value={form.theme}
+          options={themes}
+          onChange={(theme) => service.update((settings) => ({ ...settings, theme }))}
         />
       </SetRow>
       <SetRow label={t('look.profile')} hint={t(`look.profile_${look.profile}_hint`)}>

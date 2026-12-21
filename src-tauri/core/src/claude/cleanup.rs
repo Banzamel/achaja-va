@@ -95,21 +95,29 @@ pub fn delete_session(paths: &Paths, project_id: &str, session_id: &str) -> Resu
     delete_known(paths, project_id, session, false)
 }
 
-pub fn delete_project(paths: &Paths, project_id: &str) -> Result<u64> {
-    let list = sessions(paths, project_id);
-    if list.iter().any(|session| session.current || session.active) {
-        return Err(AppError::msg(
-            "W tym projekcie jest aktywna sesja albo biezaca rozmowa Achai - usun pojedyncze sesje.",
-        ));
+/// What deleting a whole project did: the bytes freed and how many sessions stayed because they
+/// are in use (Achaja's current conversation, a session writing right now).
+pub struct ProjectDeleted {
+    pub freed: u64,
+    pub kept: usize,
+}
+
+/// Deletes as much of a project as it can: every session not in use, and the folder itself only
+/// when nothing stayed. A session in use never stops the others from going.
+pub fn delete_project(paths: &Paths, project_id: &str) -> ProjectDeleted {
+    let mut out = ProjectDeleted { freed: 0, kept: 0 };
+    for session in sessions(paths, project_id) {
+        match delete_known(paths, project_id, &session, false) {
+            Ok(freed) => out.freed += freed,
+            Err(_) => out.kept += 1,
+        }
     }
-    let mut freed = 0;
-    for session in &list {
-        freed += delete_known(paths, project_id, session, true)?;
+    if out.kept == 0 {
+        let dir = projects_dir().join(project_id);
+        out.freed += size_of(&dir);
+        remove(&dir);
     }
-    let dir = projects_dir().join(project_id);
-    freed += size_of(&dir);
-    remove(&dir);
-    Ok(freed)
+    out
 }
 
 /// (sessions, other files, bytes) older than `days`; deleted only with `apply`.

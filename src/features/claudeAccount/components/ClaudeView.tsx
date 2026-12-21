@@ -51,6 +51,7 @@ export function ClaudeView({ onNote }: { onNote: (text: string) => void }) {
     const result = await service.remove();
     result.errors.forEach(onNote);
     onNote(t('note.freed', { size: human(result.freed) }));
+    if (result.kept) onNote(t('note.kept', { count: result.kept }));
   };
 
   const clean = async () => {

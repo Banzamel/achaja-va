@@ -1,129 +1,207 @@
-/* The Start screen: the band with the orb, the greeting and the command bar, then "Waiting for
-   you" as one list of rows, most pressing first. */
+/* Start: the band (greeting, state, command bar, quick commands) on top and the conversation
+   filling the middle; "Waiting for you" as the first card of the Today column. */
 .stage.start {
-  justify-content: flex-start;
-  gap: 18px;
-  overflow: auto;
+  align-items: stretch;
+  gap: 16px;
+  overflow: hidden;
 }
 .start-hero {
-  width: 100%;
-  max-width: 1040px;
+  position: relative;
+  overflow: hidden;
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 28px;
-  padding: 22px 26px;
+  gap: 24px;
+  padding: 20px 24px;
 }
 .start-hero .hero-orb {
-  width: 136px;
-  height: 136px;
+  width: 120px;
+  height: 120px;
 }
 .start-ask {
+  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 .start-ask .ask {
   max-width: none;
   align-items: stretch;
 }
+.start-greeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 20px;
+}
 .start-greeting h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: 26px;
+  line-height: 1.15;
   font-weight: 700;
 }
 .start-greeting span {
   color: var(--c-muted);
-  font-size: 14px;
+  font-size: 15px;
+}
+.hero.compact {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  text-align: left;
+  gap: 8px 12px;
 }
 .start-ask .quick {
   justify-content: flex-start;
+  gap: 8px;
+}
+.start-ask .quick-tile {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px !important;
+}
+.start-curves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-.queue {
-  width: 100%;
-  max-width: 1040px;
+.start-chat {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  padding: 12px 16px 8px;
 }
-.queue-head {
+.start-chat-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--c-border);
 }
-.queue-head h2 {
+.start-chat-head h2 {
   margin: 0;
   font-size: 17px;
 }
+.start-chat .tab-page.chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+
+/* "Waiting for you" in the Today column */
 .queue-list {
   list-style: none;
   margin: 0;
-  padding: 4px 0;
+  padding: 0;
 }
 .queue-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px 16px;
-  align-items: center;
-  padding: 12px 18px;
+  border-top: 1px solid var(--c-border);
   border-left: 3px solid transparent;
 }
-.queue-row + .queue-row {
-  border-top: 1px solid var(--c-border);
+.queue-row:first-child {
+  border-top: 0;
 }
 .queue-row.urgent {
   border-left-color: var(--c-orange);
 }
-.queue-main {
-  min-width: 0;
+.queue-head {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-.queue-source {
-  font-size: 12px;
-  color: var(--c-muted);
-}
-.queue-source b {
-  color: var(--c-accent-text);
-  font-weight: 600;
-}
-.queue-title {
+  padding: 9px 8px;
   border: 0;
-  padding: 0;
   background: transparent;
   color: var(--c-text);
   font: inherit;
-  font-size: 15px;
-  font-weight: 600;
   text-align: left;
   cursor: pointer;
+  border-radius: 8px;
+}
+.queue-head:hover {
+  background: var(--c-hover);
+}
+.queue-meta {
+  font-size: 12px;
+  color: var(--c-muted);
+}
+.queue-row.urgent .queue-meta {
+  color: var(--c-orange);
+  font-weight: 600;
+}
+.queue-who {
+  font-size: 14px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.queue-title:disabled {
-  cursor: default;
+.queue-text {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--c-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.queue-row.open .queue-text {
+  display: block;
+  color: var(--c-text);
+}
+.queue-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px 10px;
+}
+.queue-suggestion {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--c-accent-soft);
+  color: var(--c-text);
+  font-size: 13.5px;
+  line-height: 1.4;
 }
 .queue-actions {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
-.queue-detail {
-  grid-column: 1 / -1;
-  font-size: 14px;
-  color: var(--c-muted);
+.queue-actions .btn {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
 }
-.queue-detail p {
-  margin: 4px 0;
+.queue-more {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--c-accent-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
 }
-.queue-suggestion {
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--c-accent-soft);
-  color: var(--c-text);
+.queue-more:hover {
+  background: var(--c-hover);
 }
 
 /* the agent's conversation and the message to it, under its log */
@@ -150,4 +228,42 @@
 }
 .top-chip.bridge.quiet i {
   background: var(--c-muted);
+}
+.start-ask .hero.compact {
+  align-self: stretch;
+  justify-content: flex-start;
+}
+.start-ask .hero.compact,
+.start-ask .hero.compact > * {
+  width: auto;
+  min-width: 0;
+}
+.start-ask .hero.compact .hero-status {
+  justify-content: flex-start;
+}
+
+/* the new Start needs no symmetry around a centred orb: the sections take only their own width
+   and the middle gets the rest */
+@media (min-width: 1101px) {
+  .shell {
+    grid-template-columns: max-content minmax(0, 1fr) var(--today-w);
+  }
+}
+
+/* Classic: the orb beside the greeting keeps to a narrow column, the command bar gets the rest */
+.start-hero > .hero {
+  flex: none;
+  width: 168px;
+}
+@media (max-width: 1400px) {
+  .start-hero > .hero {
+    width: 128px;
+  }
+  .start-hero .hero-orb {
+    width: 88px;
+    height: 88px;
+  }
+  .start-hero .hero-status {
+    font-size: 14px;
+  }
 }

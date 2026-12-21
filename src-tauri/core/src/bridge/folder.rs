@@ -187,8 +187,12 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(20));
         let second = folder.post("praca", "*", "", &first.id, "W toku").unwrap();
         assert_eq!(folder.members()[0].name, "dom");
-        let posts = folder.posts();
-        assert_eq!(posts, vec![first.clone(), second]);
+        // compared by id and text: the time goes through JSON as a float and may come back a bit off
+        let posts: Vec<(String, String)> = folder.posts().into_iter().map(|post| (post.id, post.text)).collect();
+        assert_eq!(
+            posts,
+            vec![(first.id.clone(), first.text.clone()), (second.id, second.text)]
+        );
         folder.mark_read("praca", &[first.id.clone()]).unwrap();
         assert!(folder.receipts("praca").contains_key(&first.id));
         assert!(folder.receipts("dom").is_empty());

@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use achaja_core::error::AppError;
 use achaja_core::settings::look_form::{self, QuickAction};
 use serde::Serialize;
 use tauri::ipc::Response;
@@ -56,4 +57,10 @@ pub fn look_info(app_state: StateRef) -> Look {
 pub fn wallpaper_bytes(app_state: StateRef) -> Response {
     let config = achaja_core::config::load_or_default(&app_state.paths);
     Response::new(achaja_core::wallpaper::bytes(&config).unwrap_or_default())
+}
+
+/// The light/dark switch of the top bar: app.theme only ("auto", "light" or "dark").
+#[tauri::command]
+pub fn set_theme(app_state: StateRef, theme: String) -> Result<(), AppError> {
+    achaja_core::settings::theme::save(&app_state.paths, &theme)
 }

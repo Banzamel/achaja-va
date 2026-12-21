@@ -50,3 +50,77 @@
 :root[data-style='orzel'] .queue-suggestion {
   border-left: 3px solid var(--c-accent);
 }
+
+/* the blue band of Start, as in the design: white text, the curves, the command bar as a card */
+:root[data-style='orzel'] .start-hero {
+  --band: #1976d2;
+  --band-curve: #64b5f6;
+  background: var(--band);
+  border: 0;
+  color: #fff;
+  box-shadow: none;
+}
+:root[data-style='orzel'][data-theme='dark'] .start-hero {
+  --band: #124a85;
+  --band-curve: #1e88e5;
+}
+:root[data-style='orzel'] .start-curves g {
+  stroke: var(--band-curve);
+}
+:root[data-style='orzel'] .start-hero .start-greeting span,
+:root[data-style='orzel'] .start-hero .hero-status,
+:root[data-style='orzel'] .start-hero .hero-status b {
+  color: #fff;
+}
+:root[data-style='orzel'] .start-hero .start-greeting span {
+  opacity: 0.85;
+}
+:root[data-style='orzel'] .start-hero .state-dot {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 70%);
+}
+:root[data-style='orzel'] .start-hero .ask-bar {
+  background: var(--c-surface);
+  border: 0 !important;
+  color: var(--c-text);
+}
+:root[data-style='orzel'] .start-hero .ask-go {
+  background: var(--band);
+  color: #fff;
+}
+:root[data-style='orzel'][data-theme='dark'] .start-hero .ask-go {
+  background: #1976d2;
+}
+:root[data-style='orzel'] .start-hero .ask-mic {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+:root[data-style='orzel'] .start-hero .ask-mic.rec {
+  background: var(--c-red);
+  color: #fff;
+}
+:root[data-style='orzel'] .start-hero .quick-tile {
+  background: rgb(255 255 255 / 18%);
+  border: 1px solid rgb(255 255 255 / 45%);
+  color: #fff;
+  box-shadow: none;
+}
+:root[data-style='orzel'] .start-hero .quick-tile svg {
+  color: #fff;
+}
+:root[data-style='orzel'] .start-hero .quick-tile:hover {
+  background: rgb(255 255 255 / 24%);
+}
+:root[data-style='orzel'] .start-hero .top-chip {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+
+/* bigger, calmer text in the conversation and the cards */
+:root[data-style='orzel'] .start-chat .bubble,
+:root[data-style='orzel'] .start-chat .chat-note {
+  font-size: 15px;
+  line-height: 1.5;
+}
+:root[data-style='orzel'] .today-title {
+  letter-spacing: 0.04em;
+}

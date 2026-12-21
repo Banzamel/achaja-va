@@ -92,6 +92,7 @@ pub fn run(args: &[String]) {
             integrations::issue_dossier,
             bridge::bridge_status,
             look::look_info,
+            look::set_theme,
             look::wallpaper_bytes,
         ])
         .build(tauri::generate_context!());

@@ -1,32 +1,34 @@
-// The Start screen: the band with the orb, the greeting and the command bar; "Waiting for you"
-// (what needs the user now); the last few exchanges, and the whole conversation in a panel on
-// demand. The only place that shows Achaja's state.
-import { useCallback, useState } from 'react';
+// The Start screen, as in the approved design: the band with the greeting, Achaja's state and the
+// command bar on top, the conversation under it filling the middle. What needs an answer is the
+// first card of the Today column, so nothing is shown twice.
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
+import { useT } from '../../../shared/i18n/useT.ts';
 import { AssistantService, UpdateBanner } from '../../assistant/index.ts';
-import { ConversationDrawer } from './ConversationDrawer.tsx';
-import { RecentBubbles } from './RecentBubbles.tsx';
+import { ChatView } from '../../chat/index.ts';
 import { StartHero } from './StartHero.tsx';
-import { WaitingQueue } from './WaitingQueue.tsx';
 
 export function StageView() {
+  const t = useT();
   const service = useService(AssistantService);
   const { messages } = useStore(service.store);
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
   return (
     <div className="stage start">
       <UpdateBanner />
       <StartHero />
-      <WaitingQueue />
-      <RecentBubbles messages={messages} onOpen={() => setOpen(true)} onNew={() => service.newConversation()} />
-      <ConversationDrawer
-        open={open}
-        messages={messages}
-        onSend={(text) => service.request(`type:${text}`)}
-        onNew={() => service.newConversation()}
-        onClose={close}
-      />
+      <section className="start-chat glass" aria-label={t('tab.chat')}>
+        <div className="start-chat-head">
+          <h2>{t('stage.conversation')}</h2>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => service.newConversation()}
+            title={t('stage.new_tip')}
+          >
+            ＋ {t('menu.new')}
+          </button>
+        </div>
+        <ChatView messages={messages} onSend={(text) => service.request(`type:${text}`)} input={false} />
+      </section>
     </div>
   );
 }

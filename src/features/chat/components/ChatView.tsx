@@ -9,7 +9,14 @@ import { ChatInput } from './ChatInput.tsx';
 // How close to the bottom still counts as "at the end", so a few pixels off do not stop the follow.
 const END_SLACK_PX = 24;
 
-export function ChatView({ messages, onSend }: { messages: Message[]; onSend: (text: string) => void }) {
+interface Props {
+  messages: Message[];
+  onSend: (text: string) => void;
+  // the Start screen has its own command bar above the conversation
+  input?: boolean;
+}
+
+export function ChatView({ messages, onSend, input = true }: Props) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
@@ -33,7 +40,7 @@ export function ChatView({ messages, onSend }: { messages: Message[]; onSend: (t
           messages.map((message, i) => <Bubble key={i} message={message} />)
         )}
       </div>
-      <ChatInput onSend={onSend} />
+      {input ? <ChatInput onSend={onSend} /> : null}
     </div>
   );
 }

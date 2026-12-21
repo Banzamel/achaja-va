@@ -1,5 +1,5 @@
-// The Today column: Slack (the newest messages, unfolding to the message as written) and the
-// week's calendar (Monday to Sunday; today as the day's timeline) always; on wide screens also my
+// The Today column: "Waiting for you" (what needs an answer, with the rest of Slack folded under
+// it) and the week's calendar (Monday to Sunday; today as the day's timeline) always; on wide screens also my
 // Jira issues, the Claude limit, today's important mail and the agents at work (two columns).
 import { MONTHLY_SPEND } from '../../../core/claude/format.ts';
 import { timeline } from '../../../core/today/timeline.ts';
@@ -7,15 +7,15 @@ import { todayPlan } from '../../../core/today/today.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { usePoll } from '../../../shared/hooks/usePoll.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { AssistantService } from '../../assistant/index.ts';
 import { isoDay } from '../clock.ts';
 import { useDetails } from '../hooks/useDetails.ts';
 import { TodayService, type TodayState } from '../TodayService.ts';
-import { CheckNow } from './CheckNow.tsx';
 import { JiraCard } from './JiraCard.tsx';
 import { LimitsCard } from './LimitsCard.tsx';
 import { MailCard } from './MailCard.tsx';
-import { SlackCard } from './SlackCard.tsx';
 import { TodayCard } from './TodayCard.tsx';
+import { WaitingCard } from './WaitingCard.tsx';
 import { WeekCard } from './WeekCard.tsx';
 
 const POLL_MS = 5000;
@@ -54,6 +54,8 @@ export function TodayPanel() {
   const t = useT();
   const service = useService(TodayService);
   const today = useStore(service.store);
+  const assistant = useService(AssistantService);
+  const { key } = useStore(assistant.store);
   usePoll(() => {
     const every = service.checking() ? CHECKING_REFRESH_MS : REFRESH_MS;
     if (Date.now() - service.store.get().loadedAt > every) void service.refresh();
@@ -77,7 +79,12 @@ export function TodayPanel() {
 
   return (
     <aside className="shell-today" aria-label={t('today.title')}>
-      <SlackCard news={today.news} onAsk={details.askNews} action={<CheckNow />} />
+      <WaitingCard
+        news={today.news}
+        approval={key === 'wait' || key === 'dialog'}
+        onAsk={details.askNews}
+        onTerminal={() => assistant.setTab('term')}
+      />
       <WeekCard
         week={today.phone?.week ?? []}
         todayEvents={sources.events}

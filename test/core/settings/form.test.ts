@@ -65,6 +65,7 @@ const form = (): SettingsForm => ({
     slack: true,
     slack_minutes: 5,
     slack_live: true,
+    board_minutes: 10,
     slack_dm: true,
     slack_mentions: true,
     slack_channels: '',

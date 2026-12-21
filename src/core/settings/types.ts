@@ -108,6 +108,8 @@ export interface NewsForm {
   dossiers: boolean;
   slack: boolean;
   slack_minutes: number;
+  // how often the Tasks board reads Jira and Confluence
+  board_minutes: number;
   // Slack every minute in the working hours (near real time)
   slack_live: boolean;
   slack_dm: boolean;

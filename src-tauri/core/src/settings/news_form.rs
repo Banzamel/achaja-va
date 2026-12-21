@@ -13,6 +13,8 @@ pub struct NewsForm {
     pub enabled: bool,
     pub jira: bool,
     pub jira_minutes: f64,
+    /// How often the Tasks board reads Jira and Confluence, in minutes.
+    pub board_minutes: f64,
     /// Keep the knowledge base of my Jira issues (their comments, files and Slack messages).
     pub dossiers: bool,
     pub slack: bool,
@@ -41,6 +43,7 @@ impl Default for NewsForm {
             enabled: false,
             jira: true,
             jira_minutes: 15.0,
+            board_minutes: 10.0,
             dossiers: true,
             slack: true,
             slack_minutes: 5.0,
@@ -65,6 +68,7 @@ pub fn load(config: &Config) -> NewsForm {
         enabled: config.bool_or("news.enabled", defaults.enabled),
         jira: config.bool_or("news.jira", defaults.jira),
         jira_minutes: config.f64_or("news.jira_minutes", defaults.jira_minutes),
+        board_minutes: config.f64_or("news.board_minutes", defaults.board_minutes),
         dossiers: config.bool_or("news.dossiers", defaults.dossiers),
         slack: config.bool_or("news.slack", defaults.slack),
         slack_minutes: config.f64_or("news.slack_minutes", defaults.slack_minutes),
@@ -104,6 +108,7 @@ pub fn apply(config: &mut Value, form: &NewsForm) {
         ("enabled", json!(form.enabled)),
         ("jira", json!(form.jira)),
         ("jira_minutes", json!(form.jira_minutes.clamp(5.0, 240.0))),
+        ("board_minutes", json!(form.board_minutes.clamp(5.0, 240.0))),
         ("dossiers", json!(form.dossiers)),
         ("slack", json!(form.slack)),
         ("slack_minutes", json!(form.slack_minutes.clamp(2.0, 120.0))),
@@ -140,6 +145,7 @@ mod tests {
         apply(&mut config, &form);
         assert_eq!(config["news"]["model"], "haiku", "keys the form does not show stay");
         assert_eq!(config["news"]["slack_minutes"], 2.0);
+        assert_eq!(config["news"]["board_minutes"], 10.0);
         assert_eq!(config["news"]["slack_channels"], json!(["dev", "ogólne"]));
         let back = load(&Config::new(config));
         assert!(back.enabled && back.slack_dm);

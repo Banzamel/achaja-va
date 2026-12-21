@@ -29,7 +29,6 @@ export function useMenuActions(service: AssistantService): (MenuItem | null)[] {
     { icon: '＋', label: t('menu.new'), run: () => service.newConversation() },
     { icon: '↻', label: t('menu.repeat'), run: () => void commands.repeatLast() },
     null,
-    { icon: '⚙', label: t('menu.settings'), run: () => service.setTab('settings') },
     { icon: '✎', label: t('menu.edit_config'), run: () => void commands.editConfig() },
     null,
     { icon: '▣', label: t('menu.console'), run: () => void commands.toggleConsole() },

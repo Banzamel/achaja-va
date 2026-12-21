@@ -1,6 +1,7 @@
 // Projects with Claude sessions (size, last work); opening one lists its sessions with their
 // title and flags (active, Achaja's current, an agent's). Each row has a checkbox: a click ticks or
-// unticks it, so several are picked without a modifier key; Achaja's current session cannot be picked.
+// unticks it, so several are picked without a modifier key; a ticked project ticks its sessions.
+// Achaja's current session cannot be picked, and deleting a project leaves the sessions in use.
 import type { ReactNode } from 'react';
 import { baseName, human, shortDate } from '../../../core/claude/format.ts';
 import type { Session } from '../../../platform/index.ts';
@@ -25,39 +26,35 @@ export function SessionTree() {
     depth: number,
     project?: string,
     locked = false,
-  ): ReactNode => (
-    <div
-      key={key}
-      className={`tree-row ${claude.selected.includes(key) ? 'selected' : ''}`}
-      style={{ paddingLeft: ROW_PADDING_PX + depth * INDENT_PX }}
-      onClick={locked ? undefined : () => service.select(key)}
-      onDoubleClick={project ? () => void service.toggle(project) : undefined}
-    >
-      <input
-        type="checkbox"
-        className="tree-check"
-        checked={claude.selected.includes(key)}
-        disabled={locked}
-        readOnly
-        tabIndex={-1}
-      />
-      {project ? (
-        <button
-          type="button"
-          className="tree-toggle"
-          onClick={(e) => {
-            e.stopPropagation();
-            void service.toggle(project);
-          }}
-        >
-          {claude.open.includes(project) ? '▾' : '▸'}
-        </button>
-      ) : null}
-      <span className="grow ellipsis">{label}</span>
-      <span className="tree-size">{human(size)}</span>
-      <span className="tree-date">{shortDate(when)}</span>
-    </div>
-  );
+  ): ReactNode => {
+    const ticked = service.ticked(key, locked);
+    return (
+      <div
+        key={key}
+        className={`tree-row ${ticked ? 'selected' : ''}`}
+        style={{ paddingLeft: ROW_PADDING_PX + depth * INDENT_PX }}
+        onClick={locked ? undefined : () => service.select(key)}
+        onDoubleClick={project ? () => void service.toggle(project) : undefined}
+      >
+        <input type="checkbox" className="tree-check" checked={ticked} disabled={locked} readOnly tabIndex={-1} />
+        {project ? (
+          <button
+            type="button"
+            className="tree-toggle"
+            onClick={(e) => {
+              e.stopPropagation();
+              void service.toggle(project);
+            }}
+          >
+            {claude.open.includes(project) ? '▾' : '▸'}
+          </button>
+        ) : null}
+        <span className="grow ellipsis">{label}</span>
+        <span className="tree-size">{human(size)}</span>
+        <span className="tree-date">{shortDate(when)}</span>
+      </div>
+    );
+  };
 
   // "● title  [current, agent X]": the dot marks a session in use right now.
   const sessionLabel = (session: Session): string => {

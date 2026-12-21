@@ -77,6 +77,8 @@ pub async fn claude_sessions(app_state: StateRef<'_>, project: String) -> Result
 pub struct Deleted {
     freed: u64,
     errors: Vec<String>,
+    /// sessions of the chosen projects left alone because they are in use
+    kept: usize,
 }
 
 /// projects: whole projects; sessions: [project, session] pairs.
@@ -91,12 +93,12 @@ pub async fn claude_delete(
         let mut out = Deleted {
             freed: 0,
             errors: Vec::new(),
+            kept: 0,
         };
         for project in &projects {
-            match cleanup::delete_project(&paths, project) {
-                Ok(freed) => out.freed += freed,
-                Err(e) => out.errors.push(e.to_string()),
-            }
+            let deleted = cleanup::delete_project(&paths, project);
+            out.freed += deleted.freed;
+            out.kept += deleted.kept;
         }
         for (project, session) in sessions.iter().filter(|(project, _)| !projects.contains(project)) {
             match cleanup::delete_session(&paths, project, session) {

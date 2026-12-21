@@ -1,14 +1,20 @@
-// Notifications · work news: Jira and Slack (each greyed out without its connector), the Slack
-// channels to watch, speaking them aloud, the morning review and the hours they are checked in.
+// Notifications · work news: Jira and Slack (each greyed out without its connector), how often each
+// is checked (and the Tasks board synchronized), the Slack channels to watch, speaking them aloud,
+// the morning review and the hours they are checked in.
 import { connected } from '../../../core/integrations/groups.ts';
 import type { Integrations } from '../../../core/integrations/types.ts';
 import type { NewsForm } from '../../../core/settings/types.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Toggle } from '../../../shared/ui/Toggle.tsx';
+import { IntervalSelect } from './IntervalSelect.tsx';
 import { SettingsService } from '../SettingsService.ts';
 import { SetRow } from './SetRow.tsx';
 import { SetSection } from './SetSection.tsx';
+
+const JIRA_STEPS = [5, 10, 15, 30, 60, 120];
+const BOARD_STEPS = [5, 10, 15, 30, 60, 120];
+const SLACK_STEPS = [2, 5, 10, 15, 30, 60];
 
 export function WorkNewsSection({ data }: { data: Integrations | null }) {
   const t = useT();
@@ -36,6 +42,26 @@ export function WorkNewsSection({ data }: { data: Integrations | null }) {
             {toggle('Jira', news.jira, (on) => set({ jira: on }), !jira)}
           </SetRow>
           {jira && news.jira ? (
+            <>
+              <SetRow label={t('not.jira_every')} hint={t('not.jira_every_hint')}>
+                <IntervalSelect
+                  label={t('not.jira_every')}
+                  minutes={news.jira_minutes}
+                  steps={JIRA_STEPS}
+                  onChange={(jira_minutes) => set({ jira_minutes })}
+                />
+              </SetRow>
+              <SetRow label={t('not.board_every')} hint={t('not.board_every_hint')}>
+                <IntervalSelect
+                  label={t('not.board_every')}
+                  minutes={news.board_minutes}
+                  steps={BOARD_STEPS}
+                  onChange={(board_minutes) => set({ board_minutes })}
+                />
+              </SetRow>
+            </>
+          ) : null}
+          {jira && news.jira ? (
             <SetRow label={t('not.dossiers')} hint={t('not.dossiers_hint')}>
               {toggle(t('not.dossiers'), news.dossiers, (dossiers) => set({ dossiers }))}
             </SetRow>
@@ -46,6 +72,16 @@ export function WorkNewsSection({ data }: { data: Integrations | null }) {
           {slack && news.slack ? (
             <SetRow label={t('not.slack_live')} hint={t('not.slack_live_hint')}>
               {toggle(t('not.slack_live'), news.slack_live, (slack_live) => set({ slack_live }))}
+            </SetRow>
+          ) : null}
+          {slack && news.slack && !news.slack_live ? (
+            <SetRow label={t('not.slack_every')} hint={t('not.slack_every_hint')}>
+              <IntervalSelect
+                label={t('not.slack_every')}
+                minutes={news.slack_minutes}
+                steps={SLACK_STEPS}
+                onChange={(slack_minutes) => set({ slack_minutes })}
+              />
             </SetRow>
           ) : null}
           {slack && news.slack ? (

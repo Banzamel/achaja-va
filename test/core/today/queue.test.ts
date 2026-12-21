@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildQueue, type QueueInput } from '../../../src/core/today/queue';
+import { buildQueue, needsAnswer, type QueueInput } from '../../../src/core/today/queue';
 
 const now = new Date(2026, 11, 21, 10, 0);
 const nowSec = now.getTime() / 1000;
 
 const slack = (id: string, reply: boolean, urgency: 'high' | 'normal' | 'low', ago = 60) => ({
   source: 'slack',
-  title: `Slack: ${id}`,
+  title: `Slack: Ola #${id}`,
   text: 'pyta o termin',
   original: '',
   url: '',
@@ -17,22 +17,20 @@ const slack = (id: string, reply: boolean, urgency: 'high' | 'normal' | 'low', a
   suggestion: 'Sprawdzę i dam znać.',
 });
 
-const input = (patch: Partial<QueueInput>): QueueInput => ({
-  approval: false,
-  recent: [],
-  waiting: [],
-  issues: [],
-  events: [],
-  mail: [],
-  now,
-  ...patch,
-});
+const input = (patch: Partial<QueueInput>): QueueInput => ({ approval: false, recent: [], waiting: [], now, ...patch });
 
 describe('waiting for you', () => {
   it('keeps only Slack messages that wait or are urgent, urgent first', () => {
     const recent = [slack('a', true, 'normal'), slack('b', false, 'low'), slack('c', false, 'high')];
     const ids = buildQueue(input({ recent }), new Set()).map((item) => item.id);
     expect(ids).toEqual(['slack:c', 'slack:a']);
+    expect(recent.map(needsAnswer)).toEqual([true, false, true]);
+  });
+
+  it('shows who wrote and what about, without the source prefix', () => {
+    const [item] = buildQueue(input({ recent: [slack('a', true, 'normal')] }), new Set());
+    expect(item.who).toBe('Ola #a');
+    expect(item.text).toBe('pyta o termin');
   });
 
   it('puts the approval on top and leaves out what was ticked off or is old', () => {
@@ -41,38 +39,9 @@ describe('waiting for you', () => {
     expect(items.map((item) => item.kind)).toEqual(['approval']);
   });
 
-  it('joins waiting issues and mentions without repeating an issue', () => {
+  it('lists the issues where someone waits, with the next step', () => {
     const waiting = [{ key: 'A-1', title: 'Opis', url: '', waiting: 'Ola czeka', next: 'Odpisz' }];
-    const issue = (key: string, by: string) => ({
-      key,
-      title: 't',
-      due: '',
-      status: '',
-      priority: '',
-      url: '',
-      mention_by: by,
-      mention_text: '?',
-    });
-    const items = buildQueue(
-      input({ waiting, issues: [issue('A-1', 'Ola'), issue('B-2', 'Marek'), issue('C-3', '')] }),
-      new Set(),
-    );
-    expect(items.map((item) => item.id)).toEqual(['jira:A-1', 'mention:B-2']);
-    expect(items[0].suggestion).toBe('Odpisz');
-  });
-
-  it('shows a meeting that starts within a quarter of an hour', () => {
-    const event = (minutes: number) => ({
-      title: `Spotkanie ${minutes}`,
-      start: new Date(now.getTime() + minutes * 60_000).toISOString(),
-      location: '',
-      end: '',
-      about: '',
-      people: '',
-      link: 'https://meet.google.com/x',
-      url: '',
-    });
-    const items = buildQueue(input({ events: [event(10), event(60), event(-30)] }), new Set());
-    expect(items.map((item) => item.title)).toEqual(['Spotkanie 10']);
+    const [item] = buildQueue(input({ waiting }), new Set());
+    expect(item).toMatchObject({ id: 'jira:A-1', who: 'A-1', text: 'Opis — Ola czeka', suggestion: 'Odpisz' });
   });
 });

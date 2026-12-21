@@ -6,6 +6,13 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Start like the design:** the band on top (in Orzeł the blue band with its curves) with the greeting, Achaja's state in one line and the command bar, and the conversation filling the middle of the screen again.
+- **Nothing twice:** "Waiting for you" is the first card of the Today column, in place of the Slack card - what waits for an answer, each row with who wrote and what about in two lines, a click for the draft and the actions; the rest of Slack is folded under it. Meetings, mail and Jira mentions stay on their own cards. The quick commands leave out Mute and the console (they are in the top bar and its menu), the menu leaves out Settings (the gear), and the morning review chip is gone from Start (it is in the calendar).
+- **Light and dark:** a sun/moon button in the top bar switches the theme at once; Settings → Look → Theme also offers "like the system".
+- **Fits every screen:** the middle takes the free width (the sections no longer keep a column as wide as the Today one), the Classic orb shrinks on smaller screens so the command bar stays readable, the bridge chip is short ("✓ Bridge", the details in its tooltip), and the window can no longer slide sideways and hide the sections.
+- **Claude tab: deleting a project deletes what it can:** a ticked project ticks its sessions, unticking one keeps the others, and deleting leaves only the sessions in use (Achaja's current conversation, work in progress) - before, one such session stopped the whole project from being deleted.
+- **Settings: how often Jira and Slack are checked:** Notifications → Work news sets the Jira news interval, the Tasks board sync and, with "Slack in real time" off, the Slack interval.
+
 ## [0.23.0] - 2026-12-21
 
 - **Achaja is an assistant:** no longer "a voice assistant" - voice is one of its many features (the window, the installer, the descriptions).

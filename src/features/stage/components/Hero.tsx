@@ -1,6 +1,6 @@
-// The centre of the stage: the big mic orb with the voice's bars (click = Talk, or Send while
-// recording), the state and the hint of voice commands, and what is being dictated or done right
-// now. The name is not repeated here: the sidebar shows it with the logo.
+// Achaja's state on Start: the big mic orb with the voice's bars (click = Talk, or Send while
+// recording; the Classic style), the state and the hint of voice commands, and what is being
+// dictated or done right now. "compact" leaves the orb out - the command bar's mic does its job.
 import { busyFor, liveText } from '../../../core/assistant/stateKey.ts';
 import { STATE_COLORS, type StateKey } from '../../../core/assistant/types.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
@@ -13,7 +13,7 @@ const DIM: StateKey[] = ['muted', 'paused', 'off', 'closed', 'error'];
 const BAR_COUNT = 7;
 const BARS = Array.from({ length: BAR_COUNT }, (_, i) => i);
 
-export function Hero() {
+export function Hero({ compact = false }: { compact?: boolean }) {
   const t = useT();
   const service = useService(AssistantService);
   const { key, tick, info } = useStore(service.store);
@@ -38,20 +38,22 @@ export function Hero() {
   const live = liveLine();
 
   return (
-    <div className="hero">
-      <button
-        type="button"
-        className={orbClass}
-        style={{ ['--orb-ring' as string]: color }}
-        onClick={() => service.talk()}
-        aria-label={key === 'rec' ? t('btn.send_rec') : t('btn.talk')}
-      >
-        <span className="hero-bars" aria-hidden="true">
-          {BARS.map((i) => (
-            <i key={i} />
-          ))}
-        </span>
-      </button>
+    <div className={`hero ${compact ? 'compact' : ''}`}>
+      {compact ? null : (
+        <button
+          type="button"
+          className={orbClass}
+          style={{ ['--orb-ring' as string]: color }}
+          onClick={() => service.talk()}
+          aria-label={key === 'rec' ? t('btn.send_rec') : t('btn.talk')}
+        >
+          <span className="hero-bars" aria-hidden="true">
+            {BARS.map((i) => (
+              <i key={i} />
+            ))}
+          </span>
+        </button>
+      )}
       <div className="hero-status">
         <span className="state-dot" style={{ background: color }} />
         <b>{status}</b>

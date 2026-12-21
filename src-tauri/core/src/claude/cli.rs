@@ -197,12 +197,18 @@ pub fn run(paths: &Paths, cmd: ClaudeCmd) -> Result<i32> {
         }
         ClaudeCmd::DeleteProject { project } => {
             let project = find_project(&project)?;
-            let freed = delete_project(paths, &project.id)?;
+            let deleted = delete_project(paths, &project.id);
             println!(
                 "Usunieto sesje projektu {} ({}). Pliki projektu zostaly.",
                 project.path,
-                human(freed)
+                human(deleted.freed)
             );
+            if deleted.kept > 0 {
+                println!(
+                    "Zostawiono {} sesji w uzyciu (biezaca rozmowa lub praca w toku).",
+                    deleted.kept
+                );
+            }
         }
         ClaudeCmd::Clean { days, apply } => print_clean(paths, days, apply),
     }

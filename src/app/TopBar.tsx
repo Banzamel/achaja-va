@@ -1,10 +1,12 @@
 // The top of the full-screen window, as in the approved design: the brand, the connectors' chips,
-// the clock and date, the menu, Settings, minimize and close (a full-screen app has no title bar).
+// the clock and date, the menu, light/dark, Mute, Settings, minimize and close (a full-screen app
+// has no title bar).
 import { useEffect, useState } from 'react';
 import classicLogo from '../assets/achaja.svg';
 import orzelLogo from '../assets/orzel.svg';
 import { LookService } from '../features/look/index.ts';
 import { BridgeChip } from './BridgeChip.tsx';
+import { ThemeToggle } from './ThemeToggle.tsx';
 import { AppMenu, AssistantService } from '../features/assistant/index.ts';
 import { TodayService } from '../features/today/index.ts';
 import { windowFrame } from '../platform/index.ts';
@@ -76,6 +78,7 @@ export function TopBar() {
       </div>
       <div className="top-buttons">
         <AppMenu />
+        <ThemeToggle />
         <button
           type="button"
           className={`top-btn glass ${muted ? 'busy' : ''}`}

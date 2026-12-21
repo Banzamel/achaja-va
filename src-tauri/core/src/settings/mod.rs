@@ -4,6 +4,7 @@ pub mod apply;
 pub mod form;
 pub mod look_form;
 pub mod news_form;
+pub mod theme;
 pub mod work_form;
 
 pub use apply::apply;

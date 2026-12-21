@@ -70,11 +70,38 @@ export class ClaudeService {
     this.store.set((state) => ({ sessions: { ...state.sessions, [id]: list } }));
   }
 
-  // ticks a row's checkbox or unticks it
+  // ticks a row's checkbox or unticks it; a ticked project ticks its sessions too, and unticking
+  // one of them leaves the project's other sessions ticked one by one
   select(key: string) {
+    const { selected, sessions } = this.store.get();
+    if (key.startsWith('p:')) {
+      const project = key.slice(2);
+      const inside = (x: string) => x.startsWith(`s:${project}:`);
+      const toggled = selected.includes(key)
+        ? selected.filter((x) => x !== key)
+        : [...selected.filter((x) => !inside(x)), key];
+      this.store.set({ selected: toggled });
+      return;
+    }
+    const [, project] = key.split(':');
+    if (!selected.includes(`p:${project}`)) {
+      const toggled = selected.includes(key) ? selected.filter((x) => x !== key) : [...selected, key];
+      this.store.set({ selected: toggled });
+      return;
+    }
+    const others = (sessions[project] ?? [])
+      .filter((session) => !session.current)
+      .map((session) => `s:${project}:${session.id}`)
+      .filter((x) => x !== key);
+    this.store.set({ selected: [...selected.filter((x) => x !== `p:${project}`), ...others] });
+  }
+
+  // a session row shows ticked when it or its whole project is ticked (never Achaja's current one)
+  ticked(key: string, locked: boolean): boolean {
     const selected = this.store.get().selected;
-    const toggled = selected.includes(key) ? selected.filter((x) => x !== key) : [...selected, key];
-    this.store.set({ selected: toggled });
+    if (selected.includes(key)) return true;
+    const [, project] = key.split(':');
+    return key.startsWith('s:') && !locked && selected.includes(`p:${project}`);
   }
 
   clearSelection() {
@@ -95,7 +122,7 @@ export class ClaudeService {
     return { projects, sessions };
   }
 
-  async remove(): Promise<{ freed: number; errors: string[] }> {
+  async remove(): Promise<{ freed: number; errors: string[]; kept: number }> {
     const { projects, sessions } = this.targets();
     const out = await commands.claudeDelete(projects, sessions);
     await this.refresh();

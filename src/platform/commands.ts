@@ -242,7 +242,7 @@ export const commands = {
   claudeProjects: () => invoke<{ projects: Project[]; total: number }>('claude_projects'),
   claudeSessions: (project: string) => invoke<Session[]>('claude_sessions', { project }),
   claudeDelete: (projects: string[], sessions: [string, string][]) =>
-    invoke<{ freed: number; errors: string[] }>('claude_delete', { projects, sessions }),
+    invoke<{ freed: number; errors: string[]; kept: number }>('claude_delete', { projects, sessions }),
   claudeCleanPreview: (days: number) => invoke<[number, number, number]>('claude_clean_preview', { days }),
   claudeClean: (days: number) => invoke<number>('claude_clean', { days }),
   claudeOpenDir: (project: string | null) => invoke<void>('claude_open_dir', { project }),
@@ -262,6 +262,7 @@ export const commands = {
   connectorSwitch: (server: string, off: boolean) => invoke<void>('connector_switch', { server, off }),
   sessionRestart: () => invoke<void>('session_restart'),
   lookInfo: () => invoke<Look>('look_info'),
+  setTheme: (theme: string) => invoke<void>('set_theme', { theme }),
   wallpaperBytes: () => invoke<ArrayBuffer>('wallpaper_bytes'),
   newsOverview: () => invoke<NewsOverview>('news_overview'),
   todayRefresh: () => invoke<void>('today_refresh'),
