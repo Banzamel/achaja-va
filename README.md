@@ -372,3 +372,5 @@ Rafał Polak ([@Banzamel](https://github.com/Banzamel)). Questions and ideas: [o
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+The Orzeł style uses the [Figtree](https://github.com/erikdkennedy/figtree) typeface, under the SIL Open Font License 1.1 — see [resources/licenses/Figtree-OFL.txt](resources/licenses/Figtree-OFL.txt) (installed with the program).
