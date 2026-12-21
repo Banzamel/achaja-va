@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-21
+
 - **Achaja is an assistant:** no longer "a voice assistant" - voice is one of its many features (the window, the installer, the descriptions).
 - **The Orzeł style:** Settings → General → Look → Style chooses Classic (violet, glass) or Orzeł - inFakt's colours, light and dark, solid surfaces with blue accents, the Figtree typeface (bundled, its OFL licence installed in `resources\licenses`) and its own logo in the top bar (`app.style`). The program's icon stays the same.
 - **Profiles IT and Business:** Settings → Look → Profile. Business hides the technical sections (Agents, Terminal, Claude, Log) from the menu, nothing is switched off (`app.profile`). The menu on the left groups them under "Technical"; the greeting moved to Start.
@@ -506,7 +508,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.22.1...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/Banzamel/achaja-va/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/Banzamel/achaja-va/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/Banzamel/achaja-va/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Banzamel/achaja-va/compare/v0.20.6...v0.21.0
