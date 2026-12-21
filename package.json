@@ -1,7 +1,7 @@
 {
   "name": "achaja",
   "productName": "Achaja",
-  "version": "0.23.0",
+  "version": "0.23.1",
   "description": "An assistant for Windows and macOS, built on Claude Code: voice, work news from Jira and Slack, agents, mail and Home Assistant.",
   "type": "module",
   "author": "Rafał Polak (Banzamel)",

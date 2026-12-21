@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-21
+
 - **Start like the design:** the band on top (in Orzeł the blue band with its curves) with the greeting, Achaja's state in one line and the command bar, and the conversation filling the middle of the screen again.
 - **Nothing twice:** "Waiting for you" is the first card of the Today column, in place of the Slack card - what waits for an answer, each row with who wrote and what about in two lines, a click for the draft and the actions; the rest of Slack is folded under it. Meetings, mail and Jira mentions stay on their own cards. The quick commands leave out Mute and the console (they are in the top bar and its menu), the menu leaves out Settings (the gear), and the morning review chip is gone from Start (it is in the calendar).
 - **Light and dark:** a sun/moon button in the top bar switches the theme at once; Settings → Look → Theme also offers "like the system".
@@ -515,7 +517,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.23.1...HEAD
+[0.23.1]: https://github.com/Banzamel/achaja-va/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/Banzamel/achaja-va/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/Banzamel/achaja-va/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/Banzamel/achaja-va/compare/v0.21.0...v0.22.0
