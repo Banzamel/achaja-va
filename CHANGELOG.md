@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-28
+
 - **The bridge asks, and understands the answer:** when a message from another Achaja needs the user, it is said aloud (or comes as a notification away from the window) as a question that can be answered with yes or no, and the original message goes with it. A plain "yes", typed or spoken, now reaches Claude together with the messages it may refer to. Answers to what you had Achaja ask over the bridge are shown to you as well.
 - **Slack, Jira, mail, calendar and bridge messages look like messages:** on the left, with the sender, the time, a link and the text as written, instead of a centred note.
 - **Threads:** "Reply in thread" under any message; Achaja answers under it and the main conversation stays as it was.
@@ -528,7 +530,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.23.2...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/Banzamel/achaja-va/compare/v0.23.2...v0.24.0
 [0.23.2]: https://github.com/Banzamel/achaja-va/compare/v0.23.1...v0.23.2
 [0.23.1]: https://github.com/Banzamel/achaja-va/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/Banzamel/achaja-va/compare/v0.22.1...v0.23.0
