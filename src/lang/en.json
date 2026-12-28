@@ -109,6 +109,11 @@
   "chat.placeholder": "Write to Achaja (Enter sends, Shift+Enter adds a line)",
   "chat.copy": "Copy",
   "chat.copied": "Copied",
+  "chat.original": "The message as written",
+  "chat.open": "Open",
+  "chat.reply": "Reply in thread",
+  "chat.replies": "Thread ({count})",
+  "chat.thread_placeholder": "Reply in the thread (Enter sends)",
   "chat.empty_title": "Hi, this is Achaja",
   "chat.empty": "Say the wake word or type a message below.",
 

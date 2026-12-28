@@ -109,6 +109,11 @@
   "chat.placeholder": "Napisz do Achai (Enter wysyła, Shift+Enter nowa linia)",
   "chat.copy": "Kopiuj",
   "chat.copied": "Skopiowano",
+  "chat.original": "Treść wiadomości",
+  "chat.open": "Otwórz",
+  "chat.reply": "Odpowiedz w wątku",
+  "chat.replies": "Wątek ({count})",
+  "chat.thread_placeholder": "Odpowiedz w wątku (Enter wysyła)",
   "chat.empty_title": "Cześć, tu Achaja",
   "chat.empty": "Powiedz słowo wybudzenia albo napisz wiadomość poniżej.",
 

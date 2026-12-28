@@ -1,6 +1,7 @@
 // Chat lines from state\chat.jsonl turned into what the conversation shows: the user's prompts
-// on the right; Achaja's answers on the left, split into the text and the spoken [GŁOS] part;
-// notes (a background task ended) in between. A "clear" line marks a new conversation (/clear).
+// on the right; Achaja's answers on the left, split into the text and the spoken [GŁOS] part, and
+// so are the notices from the bridge, Slack, Jira, mail and the calendar, under their sender's
+// name; notes (a background task ended) in between. A "clear" line marks a new conversation.
 import type { ChatLine, Message } from './types.ts';
 
 export const CLEAR_ROLE = 'clear';
@@ -24,9 +25,14 @@ export function toMessage(line: ChatLine): Message {
   const time = clock(line.at || Date.now() / 1000);
   // e.g. "Agent vector finished": Claude Code's own turn, not something the user said
   if (line.role === 'note') return { kind: 'note', body: line.text.trim() };
-  if (line.role === 'user') return { kind: 'msg', role: 'user', time, body: line.text.trim(), voice: '' };
+  const place = { id: line.id, thread: line.thread };
+  if (line.role === 'user') return { kind: 'msg', role: 'user', time, body: line.text.trim(), voice: '', ...place };
+  if (line.role === 'notice') {
+    const { source, title, original, url } = line;
+    return { kind: 'msg', role: 'notice', time, body: line.text.trim(), source, title, original, url, ...place };
+  }
   const { body, voice } = splitVoice(line.text);
-  return { kind: 'msg', role: 'ai', time, body, voice };
+  return { kind: 'msg', role: 'ai', time, body, voice, ...place };
 }
 
 // The conversation keeps its last 200 messages once it passes 300 (trimmed in a batch, not on

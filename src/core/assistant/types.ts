@@ -20,6 +20,15 @@ export interface ChatLine {
   role: string;
   text: string;
   at: number;
+  // empty in lines written before threads existed
+  id?: string;
+  // the message this one is a reply to (empty: the main conversation)
+  thread?: string;
+  // a notice only (the bridge, Slack, Jira, mail, the calendar)
+  source?: string;
+  title?: string;
+  original?: string;
+  url?: string;
 }
 
 export interface UpdateView {
@@ -85,8 +94,14 @@ export const STATE_COLORS: Record<StateKey, string> = {
 
 export interface Message {
   kind: 'msg' | 'note';
-  role?: 'user' | 'ai';
+  role?: 'user' | 'ai' | 'notice';
   time?: string;
   body: string;
   voice?: string;
+  id?: string;
+  thread?: string;
+  source?: string;
+  title?: string;
+  original?: string;
+  url?: string;
 }

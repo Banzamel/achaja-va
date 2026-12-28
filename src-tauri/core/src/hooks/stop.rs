@@ -2,17 +2,18 @@
 //! Achaja session's turn is stopped once and Claude is asked to add it; if it is still missing,
 //! the first sentences are read. An empty answer gets a spoken message. A question in the voice
 //! part switches on conversation mode (the listener records the reply after speaking). The
-//! gate's approval ends with the turn.
+//! gate's approval ends with the turn, and so does the thread the answer belongs to.
 
 use std::sync::OnceLock;
 
 use regex::{Regex, RegexBuilder};
 use serde_json::{json, Value};
 
-use crate::chat;
+use super::thread;
+use crate::chat::{self, ChatLine};
 use crate::config;
 use crate::paths::Paths;
-use crate::state::{self, APPROVAL, FOLLOWUP};
+use crate::state::{self, APPROVAL, FOLLOWUP, THREAD};
 use crate::voice::speak::say_reply;
 
 fn marker() -> Option<&'static Regex> {
@@ -83,7 +84,13 @@ pub fn handle(paths: &Paths, data: &Value, session: bool, job: bool) -> Option<V
     if session {
         state::set_work(paths, "idle", None);
         state::clear(paths, APPROVAL); // the approval lasts one turn
-        chat::append(paths, "assistant", message);
+        if !message.trim().is_empty() {
+            chat::add(
+                paths,
+                &ChatLine::new("assistant", message).in_thread(&thread::current(paths)),
+            );
+        }
+        state::clear(paths, THREAD);
         crate::tokens::transcript::schedule(
             paths,
             data,

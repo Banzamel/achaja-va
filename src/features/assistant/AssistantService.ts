@@ -5,6 +5,7 @@
 // conversation (/clear, however it was asked for) empties the chat once Claude confirms it.
 import { CLEAR_ROLE, appendMessages, toMessage } from '../../core/assistant/messages.ts';
 import { stateKey } from '../../core/assistant/stateKey.ts';
+import { threadPrompt } from '../../core/assistant/threads.ts';
 import type { Message, StateKey, Tick } from '../../core/assistant/types.ts';
 import { commands, onEvent, type AppInfo } from '../../platform/index.ts';
 import type { I18nService } from '../../shared/i18n/I18nService.ts';
@@ -123,6 +124,11 @@ export class AssistantService {
   request(action: string) {
     if (action.trim() === `type:${CLEAR_COMMAND}`) return this.newConversation();
     void commands.request(action);
+  }
+
+  // A reply under a message: Achaja's answer comes to the same thread, not to the conversation.
+  reply(thread: string, text: string) {
+    void commands.request(`type:${threadPrompt(thread, text)}`);
   }
 
   // /clear in the Claude session: the next question starts without the earlier context, so it

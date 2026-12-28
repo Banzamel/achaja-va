@@ -1,4 +1,4 @@
-//! Where news goes. Always: a line in the conversation; a desktop notification while Achaja's
+//! Where news goes. Always: a message in the conversation; a desktop notification while Achaja's
 //! window is not on the screen (notice.rs). When the user wants it: said aloud, only while the
 //! window is on the screen (inside news.voice_hours and never while they talk to Achaja - then
 //! the line is enough), and pushed to the phone through Home Assistant (when phone alerts are set
@@ -57,20 +57,13 @@ pub async fn deliver(
     for alert in &list {
         crate::notice::push(paths, alert);
     }
-    // away from the window nothing is read aloud: the notifications say it
-    let speak_now = settings.voice
-        && crate::notice::window_on_screen(paths)
-        && (settings.voice_hours.trim().is_empty()
-            || crate::mail::watch::announce::inside(&settings.voice_hours, chrono::Local::now().time()))
-        && !crate::state::user_busy(paths);
-    if speak_now {
+    if settings.voice {
         let text = list
             .iter()
             .filter_map(|alert| alert["voice"].as_str())
             .collect::<Vec<_>>()
             .join(" ");
-        crate::state::set_last_voice(paths, &text);
-        crate::voice::speak::say(paths, &text);
+        crate::notice::say(paths, &settings.voice_hours, &text);
     }
     let phone = crate::phone::settings(config);
     if settings.phone && phone.enabled && !phone.service.is_empty() {

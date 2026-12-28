@@ -1,11 +1,12 @@
 //! Something new from the background - important mail, a meeting about to start, work news - as a
-//! short line in the conversation, always, and as a desktop notification (a macOS notification,
-//! a Windows toast) only while Achaja's window is not on the screen: minimized, hidden or not
-//! running. Notices are never spoken; the window says whether it is on the screen in
-//! state/window.json.
+//! message in the conversation (the user can reply to it in its thread), always, and as a desktop
+//! notification (a macOS notification, a Windows toast) only while Achaja's window is not on the
+//! screen: minimized, hidden or not running. The window says whether it is on the screen in
+//! state/window.json; what is worth saying aloud is said only then.
 
 use serde_json::{json, Value};
 
+use crate::chat::{self, ChatLine};
 use crate::paths::Paths;
 use crate::state;
 
@@ -24,32 +25,38 @@ pub fn window_on_screen(paths: &Paths) -> bool {
     window["visible"] == json!(true) && crate::process::pid_alive(pid)
 }
 
-fn icon(source: &str) -> &'static str {
-    match source {
-        "mail" => "✉️",
-        "calendar" => "📅",
-        "jira" => "🧩",
-        "slack" => "💬",
-        _ => "🔔",
+/// The message in the conversation: the title is who or what it is from, the text what it says.
+pub fn line(alert: &Value) -> ChatLine {
+    let field = |name: &str| alert[name].as_str().unwrap_or("").trim().to_string();
+    let (title, text) = (field("title"), field("text"));
+    let body = if text.is_empty() { &title } else { &text };
+    ChatLine {
+        source: field("source"),
+        original: field("original"),
+        url: field("url"),
+        origin_id: field("id"),
+        thread: field("thread"),
+        title: title.clone(),
+        ..ChatLine::new(chat::NOTICE, body)
     }
 }
 
-/// The line in the conversation: "📅 In 15 min: Daily — 09:00, Room 4".
-pub fn line(alert: &Value) -> String {
-    let source = alert["source"].as_str().unwrap_or("");
-    let title = alert["title"].as_str().unwrap_or("").trim();
-    let text = alert["text"].as_str().unwrap_or("").trim();
-    let body = if text.is_empty() || text == title {
-        title.to_string()
-    } else {
-        format!("{title} — {text}")
-    };
-    format!("{} {body}", icon(source))
+/// The message in the conversation only (the rest of a burst, past the notifications shown).
+pub fn note(paths: &Paths, alert: &Value) {
+    let line = line(alert);
+    if !line.text.is_empty() {
+        chat::add(paths, &line);
+    }
 }
 
-/// The line in the conversation only (the rest of a burst, past the notifications shown).
-pub fn note(paths: &Paths, alert: &Value) {
-    crate::chat::append(paths, "note", &line(alert));
+/// Said aloud only while the window is on the screen (away from it the notifications say it),
+/// inside `hours` (empty = always) and never while the user talks to Achaja.
+pub fn say(paths: &Paths, hours: &str, text: &str) {
+    let in_hours = hours.trim().is_empty() || crate::mail::watch::announce::inside(hours, chrono::Local::now().time());
+    if in_hours && window_on_screen(paths) && !state::user_busy(paths) {
+        state::set_last_voice(paths, text);
+        crate::voice::speak::say(paths, text);
+    }
 }
 
 /// The desktop notification only, when the window is not on the screen.
@@ -59,7 +66,7 @@ pub fn push(paths: &Paths, alert: &Value) {
     }
 }
 
-/// Both: the line in the conversation and, away from the window, the notification.
+/// Both: the message in the conversation and, away from the window, the notification.
 pub fn post(paths: &Paths, alert: &Value) {
     note(paths, alert);
     push(paths, alert);
@@ -70,12 +77,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn lines_with_an_icon_and_without_repeats() {
-        let reminder = json!({"source": "calendar", "title": "Za 15 min: Daily", "text": "09:00, Sala 4"});
-        assert_eq!(line(&reminder), "📅 Za 15 min: Daily — 09:00, Sala 4");
-        let only = json!({"source": "mail", "title": "Ważny mail", "text": "Ważny mail"});
-        assert_eq!(line(&only), "✉️ Ważny mail");
-        assert_eq!(line(&json!({"title": "x"})), "🔔 x");
+    fn a_notice_is_a_message_from_its_source() {
+        let slack = line(&json!({"source": "slack", "id": "C1:2", "title": "Slack: Ola", "text": "Pyta o urlop"}));
+        assert_eq!(
+            (slack.role.as_str(), slack.source.as_str(), slack.origin_id.as_str()),
+            (chat::NOTICE, "slack", "C1:2")
+        );
+        assert_eq!(
+            (slack.title.as_str(), slack.text.as_str()),
+            ("Slack: Ola", "Pyta o urlop")
+        );
+        assert_eq!(line(&json!({"title": "x"})).text, "x");
     }
 
     #[test]

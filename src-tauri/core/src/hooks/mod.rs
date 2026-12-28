@@ -3,11 +3,13 @@
 //! confirmation gate and the guard for locks and gates. Each reads the event JSON on stdin and
 //! answers on stdout; they must be quick and must never let a gated action through by failing.
 
+pub mod context;
 pub mod event;
 pub mod gate;
 pub mod home_guard;
 pub mod injected;
 pub mod stop;
+pub mod thread;
 pub mod yes;
 
 use std::io::Read;
@@ -32,7 +34,11 @@ pub fn run(paths: &Paths, name: &str) -> i32 {
     let session = std::env::var_os("ACHAJA_SESSION").is_some();
     let job = std::env::var("ACHAJA_JOB").ok();
     match name {
-        "event" if session => event::handle(paths, &data),
+        "event" if session => {
+            if let Some(out) = event::handle(paths, &data) {
+                emit(&out);
+            }
+        }
         "stop" => {
             if let Some(out) = stop::handle(paths, &data, session, job.is_some()) {
                 emit(&out);

@@ -10,6 +10,7 @@ use crate::process::pid_alive;
 
 pub const WORK: &str = "achaja_state.json"; // {state: idle|busy|waiting, since, kind}
 pub const APPROVAL: &str = "approval.json"; // the gate's yes for one turn
+pub const THREAD: &str = "thread.json"; // {id}: the thread this turn answers in (none: the main conversation)
 pub const FOLLOWUP: &str = "followup.json"; // Achaja asked a question: listen after speaking
 pub const SPEECH_DONE: &str = "speech_done.json";
 pub const TTS_PID: &str = "tts.pid";

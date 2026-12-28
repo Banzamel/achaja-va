@@ -20,6 +20,18 @@ describe('messages', () => {
     expect(note).toEqual({ kind: 'note', body: 'Agent vector skończył pracę.' });
   });
 
+  it('shows a notice as a message from its sender', () => {
+    const slack = toMessage({
+      role: 'notice',
+      text: 'Pyta o urlop',
+      at: 0,
+      id: 'a1',
+      source: 'slack',
+      title: 'Slack: Ola',
+    });
+    expect([slack.kind, slack.role, slack.title, slack.body]).toEqual(['msg', 'notice', 'Slack: Ola', 'Pyta o urlop']);
+  });
+
   it('keeps the newest 200 once past 300 and skips empty ones', () => {
     const many: Message[] = Array.from({ length: 301 }, (_, i) => ({ kind: 'note', body: String(i) }));
     const out = appendMessages([], many);

@@ -77,6 +77,60 @@
   padding: 2px 4px;
   cursor: pointer;
 }
+.chat-msg.notice .bubble {
+  border-left: 3px solid var(--c-accent);
+}
+.chat-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--c-text);
+}
+.chat-open {
+  border: 0;
+  background: transparent;
+  color: var(--c-accent-text);
+  font: inherit;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.bubble-original {
+  margin-top: 6px;
+  color: var(--c-muted);
+  font-size: 13px;
+}
+.bubble-original summary {
+  cursor: pointer;
+}
+.chat-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* the replies under a message */
+.thread {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  margin: 2px 0 6px 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--c-border);
+}
+.thread-input {
+  margin-top: 8px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--c-border);
+  outline: 0;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  user-select: text;
+}
+.thread-input:focus {
+  border-color: var(--c-accent);
+}
+
 .chat-note {
   align-self: center;
   color: var(--c-note);

@@ -28,7 +28,12 @@ export function StageView() {
             ＋ {t('menu.new')}
           </button>
         </div>
-        <ChatView messages={messages} onSend={(text) => service.request(`type:${text}`)} input={false} />
+        <ChatView
+          messages={messages}
+          onSend={(text) => service.request(`type:${text}`)}
+          onReply={(thread, text) => service.reply(thread, text)}
+          input={false}
+        />
         <StageInput />
       </section>
     </div>

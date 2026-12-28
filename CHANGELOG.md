@@ -6,6 +6,10 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **The bridge asks, and understands the answer:** when a message from another Achaja needs the user, it is said aloud (or comes as a notification away from the window) as a question that can be answered with yes or no, and the original message goes with it. A plain "yes", typed or spoken, now reaches Claude together with the messages it may refer to. Answers to what you had Achaja ask over the bridge are shown to you as well.
+- **Slack, Jira, mail, calendar and bridge messages look like messages:** on the left, with the sender, the time, a link and the text as written, instead of a centred note.
+- **Threads:** "Reply in thread" under any message; Achaja answers under it and the main conversation stays as it was.
+
 ## [0.23.2] - 2026-12-21
 
 - **Start as a chat:** the command bar (mic, text, Execute) is at the bottom of the conversation; the band on top keeps the greeting, the state and the quick commands.

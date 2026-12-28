@@ -5,7 +5,7 @@
 
 use super::folder::Folder;
 use super::status::{self, Status};
-use super::{inbox, process, Settings};
+use super::{asked, inbox, process, Settings};
 use crate::json::{now, write_json};
 use crate::paths::Paths;
 use crate::process::single_instance;
@@ -68,18 +68,13 @@ pub fn tick(paths: &Paths, config: &crate::config::Config, settings: &Settings) 
         status.reading_from = post.from.clone();
         status::write(paths, &status);
         let outcome = process::read_post(paths, config, settings, &post);
-        if !outcome.note.is_empty() {
-            process::tell(paths, &post.from, &outcome.note);
+        let asked = asked::thread(paths, &post.reply_to);
+        let text = process::message_for(&outcome, &post, asked.is_some());
+        if !text.is_empty() {
+            process::tell(paths, config, &post, &text, &asked.unwrap_or_default());
         }
         // a failed read is marked too: a post the model cannot handle must not cost tokens every
-        // few seconds forever; the user gets a note instead
-        if !outcome.ok {
-            process::tell(
-                paths,
-                &post.from,
-                "nie udało się przeczytać wiadomości z mostu (szczegóły: achaja bridge inbox).",
-            );
-        }
+        // few seconds forever; the user has got a message about it instead
         let _ = folder.mark_read(&settings.name, std::slice::from_ref(&post.id));
         status.unread = status.unread.saturating_sub(1);
         status.last_read_at = now();

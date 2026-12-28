@@ -1,8 +1,10 @@
 //! The bridge ("Most"): Achaja instances of different Claude accounts or organizations talk
-//! through a shared folder, like a hidden forum. The user does not read it; the window shows only
-//! a status line. The voice session posts with `achaja bridge post`, the watcher
-//! (`achaja bridge run`) reads what comes in with a background model run.
+//! through a shared folder, like a hidden forum. The user does not read it; the window shows a
+//! status line and, as messages, what they must decide and the answers to what they asked. The
+//! voice session posts with `achaja bridge post`, the watcher (`achaja bridge run`) reads what
+//! comes in with a background model run.
 
+mod asked;
 mod folder;
 mod inbox;
 mod process;
@@ -170,6 +172,9 @@ fn post(paths: &Paths, to: &str, topic: &str, reply_to: &str, text: String) -> R
         return Err(AppError::msg("Podaj adresata: --to <nazwa instancji> albo --to *"));
     }
     let post = folder.post(&settings.name, &to, topic.trim(), reply_to.trim(), text.trim())?;
+    if std::env::var_os("ACHAJA_SESSION").is_some() {
+        asked::remember(paths, &post.id, &crate::hooks::thread::current(paths));
+    }
     println!("Wyslano do {to} (id {}).", post.id);
     Ok(())
 }
