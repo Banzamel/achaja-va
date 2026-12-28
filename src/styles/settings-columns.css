@@ -110,9 +110,7 @@
   border: 0;
   padding: 0;
 }
-.section-drawer.wide {
-  width: min(1180px, 100%);
-}
+
 .section-body > .settings .settings-body {
   overflow: auto;
 }

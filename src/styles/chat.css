@@ -73,9 +73,17 @@
   border: 0;
   background: transparent;
   color: var(--c-accent-text);
-  font-size: 12px;
-  padding: 2px 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 3px 6px;
+  border-radius: 6px;
   cursor: pointer;
+}
+.copy-link:hover {
+  background: var(--c-hover);
 }
 .chat-msg.notice .bubble {
   border-left: 3px solid var(--c-accent);
@@ -104,7 +112,9 @@
 }
 .chat-actions {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
 }
 
 /* the replies under a message */
@@ -192,5 +202,5 @@
     monospace;
   padding: 1px 5px;
   border-radius: 5px;
-  background: rgba(238, 240, 245, 0.08);
+  background: color-mix(in srgb, var(--c-text) 10%, transparent);
 }

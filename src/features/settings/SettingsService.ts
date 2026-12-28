@@ -29,6 +29,8 @@ export class SettingsService {
   });
 
   private listening = false;
+  // the form as last read or saved, to tell whether anything was changed since
+  private saved: SettingsForm | null = null;
 
   // onSaved: the window takes the saved language and theme at once.
   constructor(private readonly onSaved: () => Promise<void> = async () => {}) {}
@@ -36,6 +38,7 @@ export class SettingsService {
   // Fresh from config.json each time the view opens (an editor may have changed it meanwhile).
   async load() {
     const form = await commands.settingsLoad();
+    this.saved = form;
     this.store.set({ form, index: 0, status: '' });
     void this.checkModel(form.language);
     void commands.audioDevices().then((devices) => this.store.set({ devices }));
@@ -61,6 +64,11 @@ export class SettingsService {
   update(change: (form: SettingsForm) => SettingsForm) {
     const form = this.store.get().form;
     if (form) this.store.set({ form: change(form) });
+  }
+
+  unsaved(): boolean {
+    const { form } = this.store.get();
+    return !!form && JSON.stringify(form) !== JSON.stringify(this.saved);
   }
 
   setStatus(status: string) {
@@ -91,6 +99,7 @@ export class SettingsService {
     if (!form) return false;
     try {
       await commands.settingsSave(form);
+      this.saved = form;
       await this.onSaved().catch(() => undefined);
       return true;
     } catch (e) {

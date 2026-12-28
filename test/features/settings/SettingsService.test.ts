@@ -51,4 +51,16 @@ describe('SettingsService (the Settings view of the one window)', () => {
     expect(service.store.get().missingModel).toBe('vosk-model-small-pl-0.22');
     expect(onSaved).not.toHaveBeenCalled();
   });
+
+  it('knows about changes not saved yet', async () => {
+    const service = new SettingsService();
+    expect(service.unsaved()).toBe(false);
+    await service.load();
+    expect(service.unsaved()).toBe(false);
+    service.update((form) => ({ ...form, language: 'en' }));
+    expect(service.unsaved()).toBe(true);
+    calls.save.mockResolvedValue(undefined);
+    await service.save();
+    expect(service.unsaved()).toBe(false);
+  });
 });

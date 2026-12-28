@@ -14,10 +14,7 @@
   gap: 24px;
   padding: 20px 24px;
 }
-.start-hero .hero-orb {
-  width: 120px;
-  height: 120px;
-}
+
 .start-ask {
   position: relative;
   flex: 1;
@@ -46,6 +43,18 @@
 .start-greeting span {
   color: var(--c-muted);
   font-size: 15px;
+}
+/* on the coloured band of both styles: white, without the halo meant for text on a picture; what is
+   being dictated is on a dark strip */
+:root[data-style] .start-hero :is(.hero-status, .hero .hint, .hero-busy, .hero-live) {
+  color: #fff;
+  text-shadow: none;
+}
+:root[data-style][data-glass] .start-hero .hero-live.glass {
+  margin: 0;
+  background: rgb(0 0 0 / 28%);
+  border: 0;
+  backdrop-filter: none;
 }
 .hero.compact {
   flex-direction: row;
@@ -92,6 +101,11 @@
 .start-chat-head h2 {
   margin: 0;
   font-size: 17px;
+}
+.start-chat-head .btn-ghost {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 10px;
 }
 .start-chat .tab-page.chat {
   flex: 1;
@@ -247,23 +261,5 @@
 @media (min-width: 1101px) {
   .shell {
     grid-template-columns: max-content minmax(0, 1fr) var(--today-w);
-  }
-}
-
-/* Classic: the orb beside the greeting keeps to a narrow column, the command bar gets the rest */
-.start-hero > .hero {
-  flex: none;
-  width: 168px;
-}
-@media (max-width: 1400px) {
-  .start-hero > .hero {
-    width: 128px;
-  }
-  .start-hero .hero-orb {
-    width: 88px;
-    height: 88px;
-  }
-  .start-hero .hero-status {
-    font-size: 14px;
   }
 }

@@ -3,8 +3,11 @@
 import { useState } from 'react';
 import type { Thread } from '../../../core/assistant/threads.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { Icon } from '../../../shared/ui/Icon.tsx';
 import { Bubble } from './Bubble.tsx';
 import { ThreadInput } from './ThreadInput.tsx';
+
+const LINK_ICON_SIZE = 13;
 
 interface Props {
   thread: Thread;
@@ -23,7 +26,8 @@ export function ThreadView({ thread, onReply }: Props) {
     <>
       <Bubble message={message}>
         <button type="button" className="copy-link" aria-expanded={open} onClick={() => setOpen(!open)}>
-          💬 {label}
+          <Icon name="chat" size={LINK_ICON_SIZE} />
+          {label}
         </button>
       </Bubble>
       {open ? (

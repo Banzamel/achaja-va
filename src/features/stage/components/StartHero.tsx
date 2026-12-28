@@ -1,10 +1,11 @@
-// The band on top of Start: the greeting and the date, Achaja's state in one line (in the Classic
-// style next to the mic orb) and the quick commands. In the Orzeł style it is the blue band of the
-// design, with its curves. The command bar is under the conversation, as in a chat.
+// The band on top of Start, with the design's curves in the style's colour: the greeting and the
+// date, Achaja's state in one line and the quick commands; the Classic style adds its mic orb. The
+// command bar is under the conversation, as in a chat.
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { LookService } from '../../look/index.ts';
 import { Hero } from './Hero.tsx';
+import { HeroOrb } from './HeroOrb.tsx';
 import { QuickTiles } from './QuickTiles.tsx';
 
 // The evening greeting runs from 18:00 until 5:00 in the morning.
@@ -37,8 +38,8 @@ export function StartHero() {
   const today = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <section className="start-hero glass">
-      {orzel ? <Curves /> : null}
-      {orzel ? null : <Hero />}
+      <Curves />
+      {orzel ? null : <HeroOrb />}
       <div className="start-ask">
         <div className="start-greeting">
           <h1>
@@ -46,7 +47,7 @@ export function StartHero() {
           </h1>
           <span>{today}</span>
         </div>
-        {orzel ? <Hero compact /> : null}
+        <Hero />
         <QuickTiles />
       </div>
     </section>

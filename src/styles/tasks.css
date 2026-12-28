@@ -1,10 +1,6 @@
 /* The Tasks section: the board's progress on top, a column of cards per Jira status below,
    scrolled sideways when they do not all fit (accent colour only, as everywhere) */
-/* many columns: the window is wider than Settings' */
-.section-drawer.wide:has(.tasks-page) {
-  width: min(1700px, 95vw);
-  height: calc(100vh - 160px);
-}
+
 .tasks-page {
   gap: 12px;
   min-height: 0;
@@ -32,7 +28,7 @@
 }
 .tasks-bar > .doing,
 .tasks-legend > .doing {
-  background: var(--c-accent-soft);
+  background: color-mix(in srgb, var(--c-accent) 45%, var(--c-surface2));
 }
 .tasks-legend {
   display: flex;

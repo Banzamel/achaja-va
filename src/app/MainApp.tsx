@@ -9,7 +9,7 @@ import { ClaudeView } from '../features/claudeAccount/index.ts';
 import { LogView } from '../features/log/index.ts';
 import { Backdrop } from '../features/look/index.ts';
 import { PlanView } from '../features/plan/index.ts';
-import { SettingsView } from '../features/settings/index.ts';
+import { SettingsService, SettingsView } from '../features/settings/index.ts';
 import { StageView } from '../features/stage/index.ts';
 import { TasksView } from '../features/tasks/index.ts';
 import { TerminalView } from '../features/terminal/index.ts';
@@ -17,6 +17,7 @@ import { TodayPanel } from '../features/today/index.ts';
 import { useService, useStore } from '../shared/hooks/services.tsx';
 import { useT } from '../shared/i18n/useT.ts';
 import { ModalHost } from '../shared/ui/modal/ModalHost.tsx';
+import { ModalService } from '../shared/ui/modal/ModalService.ts';
 import { SectionDrawer } from './SectionDrawer.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { TopBar } from './TopBar.tsx';
@@ -24,6 +25,8 @@ import { TopBar } from './TopBar.tsx';
 export function MainApp() {
   const t = useT();
   const assistant = useService(AssistantService);
+  const settings = useService(SettingsService);
+  const modal = useService(ModalService);
   const state = useStore(assistant.store);
   const note = (text: string) => assistant.note(text);
   const closeSettings = (saved: boolean) => {
@@ -32,6 +35,13 @@ export function MainApp() {
     if (saved && state.info) assistant.store.set({ info: { ...state.info, first_run: false } });
   };
   const back = useCallback(() => assistant.setTab('chat'), [assistant]);
+  // changes in Settings not saved yet are not dropped without asking
+  const leave = async (go: () => void) => {
+    const unsaved = state.tab === 'settings' && settings.unsaved();
+    if (unsaved && !(await modal.confirm(t('set.leave_ask'), t('set.leave'), t('set.stay')))) return;
+    go();
+  };
+  const onTab = (tab: TabKey) => void leave(() => assistant.setTab(tab === state.tab ? 'chat' : tab));
   const views: Record<Exclude<TabKey, 'chat'>, () => ReactNode> = {
     term: () => (
       <TerminalView screen={state.tick?.screen ?? null} dialog={state.key === 'dialog' || state.key === 'wait'} />
@@ -49,13 +59,13 @@ export function MainApp() {
       <Backdrop />
       <TopBar />
       <div className="shell">
-        <Sidebar tab={state.tab} onTab={(tab) => assistant.setTab(tab === state.tab ? 'chat' : tab)} />
+        <Sidebar tab={state.tab} onTab={onTab} />
         <main className="shell-main stage-main">
           <StageView />
           <SectionDrawer
             title={section ? t(`tab.${section}`) : null}
             wide={section === 'settings' || section === 'tasks'}
-            onClose={section === 'settings' ? () => closeSettings(false) : back}
+            onClose={section === 'settings' ? () => void leave(() => closeSettings(false)) : back}
           >
             {section ? views[section]() : null}
           </SectionDrawer>

@@ -1,0 +1,102 @@
+/* The Classic style: violet over the night sky, laid out as carefully as Orzeł - the violet band of
+   Start with its curves and the mic orb, surfaces dense enough to read over any sky or picture,
+   and filled main buttons. The palettes are in core/theme/palettes.ts. */
+:root[data-style='classic'][data-glass='on'] .glass {
+  background: color-mix(in srgb, var(--c-surface) 86%, transparent);
+  border-color: var(--c-border);
+}
+:root[data-style='classic'] .btn-accent {
+  background: var(--c-accent) !important;
+  border-color: var(--c-accent);
+  color: var(--c-on-accent);
+}
+:root[data-style='classic'] .btn-accent:hover:not(:disabled) {
+  background: var(--c-accent-hover) !important;
+  color: var(--c-on-accent);
+}
+:root[data-style='classic'] .btn-accent:disabled {
+  opacity: 0.5;
+}
+:root[data-style='classic'] .start-chat .bubble,
+:root[data-style='classic'] .start-chat .chat-note {
+  font-size: 15px;
+  line-height: 1.5;
+}
+/* a bubble stands out from the panel it is on */
+:root[data-style='classic'][data-theme='dark'] .chat-msg.theirs .bubble {
+  background: var(--c-hover);
+}
+:root[data-style='classic'][data-theme='light'] .chat-msg.theirs .bubble {
+  background: var(--c-surface2);
+}
+
+/* the band: white text on violet, the state in one line */
+:root[data-style='classic'] .start-hero.glass {
+  --band-curve: #a98bf0;
+  background: linear-gradient(100deg, #6a3fc9, #7c4ddb 55%, #6236c4);
+  border: 0;
+  color: #fff;
+  backdrop-filter: none;
+}
+:root[data-style='classic'][data-theme='dark'] .start-hero.glass {
+  --band-curve: #7c5ac9;
+  background: linear-gradient(100deg, #3a2570, #4b3190 55%, #33215f);
+}
+:root[data-style='classic'] .start-curves g {
+  stroke: var(--band-curve);
+}
+:root[data-style='classic'] .start-hero :is(.hero-status, .hero-status b, .start-greeting span) {
+  color: #fff;
+}
+:root[data-style='classic'] .start-hero .start-greeting span {
+  opacity: 0.85;
+}
+:root[data-style='classic'] .start-hero .state-dot {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 70%);
+}
+:root[data-style='classic'] .start-hero .quick-tile {
+  background: rgb(255 255 255 / 16%);
+  border: 1px solid rgb(255 255 255 / 38%);
+  color: #fff;
+  backdrop-filter: none;
+}
+:root[data-style='classic'] .start-hero .quick-tile svg {
+  color: #fff;
+}
+:root[data-style='classic'] .start-hero .quick-tile:hover {
+  background: rgb(255 255 255 / 28%);
+}
+.start-hero .hero-orb {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  background: rgb(255 255 255 / 12%);
+}
+.start-hero .hero-orb::before {
+  inset: 14px;
+  border-color: rgb(255 255 255 / 35%);
+}
+.start-hero .hero-orb::after {
+  opacity: 0.9;
+}
+.start-hero .hero-orb:hover {
+  background: rgb(255 255 255 / 20%);
+}
+.start-hero .hero-bars {
+  height: 42px;
+}
+.start-hero .hero-bars i {
+  width: 5px;
+  background: #fff;
+}
+@media (max-height: 820px) {
+  .start-hero .hero-orb {
+    width: 84px;
+    height: 84px;
+  }
+}
+
+/* the dark palette's signs are pale: dark digits on them, not white */
+:root[data-theme='dark'] :is(.side-badge, .today-badge.urgent) {
+  color: #14161c;
+}

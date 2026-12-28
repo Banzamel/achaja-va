@@ -1,0 +1,98 @@
+/* What opens over the page - dialogs and the sections' panels - stands clear of it in every style: a
+   dimmed, blurred pane behind and an opaque, raised surface with a visible edge and a deep shadow. */
+:root {
+  --pane: rgb(20 28 44 / 50%);
+  --raised: var(--c-surface);
+  --raised-line: color-mix(in srgb, var(--c-border) 70%, var(--c-faint));
+  --raised-shadow: 0 24px 70px rgb(15 22 38 / 40%), 0 4px 14px rgb(15 22 38 / 18%);
+}
+:root[data-theme='dark'] {
+  --pane: rgb(4 6 11 / 66%);
+  --raised: color-mix(in srgb, var(--c-surface) 94%, #fff);
+  --raised-line: color-mix(in srgb, var(--c-border) 72%, #fff);
+  --raised-shadow: 0 28px 80px rgb(0 0 0 / 70%), 0 4px 14px rgb(0 0 0 / 45%);
+}
+@keyframes pane-fade {
+  from {
+    opacity: 0;
+  }
+}
+.modal-backdrop,
+.drawer-pane {
+  position: fixed;
+  inset: 0;
+  background: var(--pane);
+  backdrop-filter: blur(6px);
+  animation: pane-fade 0.16s ease-out;
+}
+
+.modal-backdrop {
+  font-size: 15px;
+}
+.modal.card {
+  background: var(--raised);
+  border: 1px solid var(--raised-line);
+  border-top: 3px solid var(--c-accent);
+  border-radius: 14px;
+  box-shadow: var(--raised-shadow);
+  padding: 20px 22px;
+  outline: 0;
+}
+.modal .card-title {
+  font-size: 17px;
+}
+.modal-text {
+  line-height: 1.5;
+}
+.modal .btn {
+  min-height: 36px;
+}
+.modal .btn:focus-visible {
+  outline: 2px solid var(--c-accent-text);
+  outline-offset: 2px;
+}
+.popup-menu.card {
+  background: var(--raised);
+  border-color: var(--raised-line);
+  box-shadow: var(--raised-shadow);
+}
+
+/* a section: over the pane, with the sections' menu left in front of it, so one can go straight to
+   another; the wide ones take the stage and the Today column and never cover the menu */
+.drawer-pane {
+  z-index: 5;
+}
+/* lighter by day: the top bar's dark text stays on it */
+:root[data-theme='light'] .drawer-pane {
+  background: rgb(20 28 44 / 30%);
+}
+.shell-side {
+  position: relative;
+  z-index: 6;
+}
+:root[data-style][data-glass] .section-drawer.glass {
+  z-index: 7;
+  background: var(--raised);
+  border: 1px solid var(--raised-line);
+  backdrop-filter: none;
+}
+.section-drawer.open {
+  box-shadow: var(--raised-shadow);
+}
+.section-drawer.wide {
+  left: 0;
+  right: calc(-1 * (var(--today-w) + 48px));
+  width: auto;
+}
+/* no Today column in small windows */
+@media (max-width: 1100px) {
+  .section-drawer.wide {
+    right: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop,
+  .drawer-pane {
+    animation: none;
+  }
+}

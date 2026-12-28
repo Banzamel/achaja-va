@@ -142,17 +142,13 @@
     transform 0.28s ease,
     opacity 0.2s ease;
 }
-.section-drawer.wide {
-  width: min(980px, 100%);
-}
+
 .section-drawer.open {
   transform: none;
   opacity: 1;
   pointer-events: auto;
 }
-:root[data-glass='on'] .section-drawer.glass {
-  background: color-mix(in srgb, var(--c-surface) 94%, transparent);
-}
+
 .section-body {
   flex: 1;
   min-height: 0;
@@ -188,9 +184,4 @@
   .shell {
     --today-w: 528px;
   }
-}
-.section-drawer.wide {
-  left: 0;
-  width: auto;
-  right: calc(-1 * (var(--today-w) + 48px));
 }

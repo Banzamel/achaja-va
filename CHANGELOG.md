@@ -6,6 +6,13 @@ GitHub release description.
 
 ## [Unreleased]
 
+- **Windows stand out from the page:** every dialog, section panel and menu opens over a dimmed, blurred pane, on a raised surface with a clear edge and shadow, in both styles, light and dark.
+- **Sections beside the menu:** Settings and Tasks take the whole room next to the sections' menu instead of covering half of it, so you can go straight from one section to another; a click beside the panel closes it.
+- **Esc closes one thing at a time:** first the dialog, then the section. Leaving Settings with unsaved changes asks first.
+- **The Classic style, finished:** the band on top of Start in violet with the mic orb, the greeting and the state in one line, denser surfaces, filled main buttons, readable badges and message links.
+- **Easier to read:** the hint and the dictated text while recording in Orzeł (they were white on white), pale secondary text in Classic, code in messages in the light theme, the "in progress" part of the Tasks bar.
+- **Small windows work again:** below 1100 px the conversation no longer collapses to a strip; the narrowest windows keep the sections as signs and the close button on the screen.
+
 ## [0.24.0] - 2026-12-28
 
 - **The bridge asks, and understands the answer:** when a message from another Achaja needs the user, it is said aloud (or comes as a notification away from the window) as a question that can be answered with yes or no, and the original message goes with it. A plain "yes", typed or spoken, now reaches Claude together with the messages it may refer to. Answers to what you had Achaja ask over the bridge are shown to you as well.

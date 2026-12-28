@@ -1,12 +1,13 @@
 // Everything Achaja knows about one Jira issue, in a window over the board: the summary, who waits
 // for me, the next step, what was agreed, my notes, and the sources (folded). "Ask Achaja" goes on
 // from here by voice.
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useState } from 'react';
 import type { Dossier } from '../../../core/tasks/dossier.ts';
 import { agoText } from '../../../core/today/today.ts';
 import { commands } from '../../../platform/index.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
+import { ModalFrame } from '../../../shared/ui/modal/ModalFrame.tsx';
 import { DossierSources } from './DossierSources.tsx';
 
 const SECOND_MS = 1000;
@@ -61,35 +62,25 @@ export function IssueDossier({ issueKey, onClose }: { issueKey: string; onClose:
     // the window is for one issue: it is mounted anew for another
   }, [issueKey]);
 
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape') return;
-    // Esc here closes only this window, not the whole section
-    e.stopPropagation();
-    onClose();
-  };
   const ask = () => {
     void commands.request(`type:${t('det.ask_issue', { key: issueKey })}`);
     onClose();
   };
   if (!dossier) return null;
   return (
-    <div className="modal-backdrop" onKeyDown={onKey}>
-      <div className="modal card wide dossier" role="dialog" aria-label={issueKey}>
-        <div className="card-title">
-          {dossier.key} {dossier.title}
-        </div>
-        <Overview dossier={dossier} />
-        <DossierSources dossier={dossier} />
-        <div className="modal-buttons">
-          <Button onClick={ask}>{t('det.ask')}</Button>
-          {dossier.url ? (
-            <Button onClick={() => void commands.openUrl(dossier.url)}>{t('det.open_jira')}</Button>
-          ) : null}
-          <Button variant="accent" autoFocus onClick={onClose}>
-            {t('btn.close')}
-          </Button>
-        </div>
+    <ModalFrame label={issueKey} className="wide dossier" onClose={onClose} closeOutside>
+      <div className="card-title">
+        {dossier.key} {dossier.title}
       </div>
-    </div>
+      <Overview dossier={dossier} />
+      <DossierSources dossier={dossier} />
+      <div className="modal-buttons">
+        <Button onClick={ask}>{t('det.ask')}</Button>
+        {dossier.url ? <Button onClick={() => void commands.openUrl(dossier.url)}>{t('det.open_jira')}</Button> : null}
+        <Button variant="accent" autoFocus onClick={onClose}>
+          {t('btn.close')}
+        </Button>
+      </div>
+    </ModalFrame>
   );
 }
