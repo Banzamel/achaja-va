@@ -6,6 +6,8 @@ GitHub release description.
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-28
+
 - **Windows stand out from the page:** every dialog, section panel and menu opens over a dimmed, blurred pane, on a raised surface with a clear edge and shadow, in both styles, light and dark.
 - **Sections beside the menu:** Settings and Tasks take the whole room next to the sections' menu instead of covering half of it, so you can go straight from one section to another; a click beside the panel closes it.
 - **Esc closes one thing at a time:** first the dialog, then the section. Leaving Settings with unsaved changes asks first.
@@ -537,7 +539,8 @@ GitHub release description.
 - **Fewer false wake-ups** — the wake word counts only in finished utterances, with a minimum confidence per word (`wake.wake_confidence`) and spoken on its own (`wake.wake_isolated`).
 - **"Słucham" / "Yes?" after the wake word** (`voice.wake_replies`) — played instantly from a trimmed clip in memory; recording starts only after it, so the reply never ends up in your prompt.
 
-[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/Banzamel/achaja-va/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/Banzamel/achaja-va/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Banzamel/achaja-va/compare/v0.23.2...v0.24.0
 [0.23.2]: https://github.com/Banzamel/achaja-va/compare/v0.23.1...v0.23.2
 [0.23.1]: https://github.com/Banzamel/achaja-va/compare/v0.23.0...v0.23.1
